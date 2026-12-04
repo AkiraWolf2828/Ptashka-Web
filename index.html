@@ -36,6 +36,9 @@ $('look').onclick=()=>{labels=!labels;render()};$('inventory').onclick=()=>modal
 for(let i=0;i<20;i++){const d=document.createElement('i');d.className='dust';d.style.left=(8+(i*37)%85)+'%';d.style.top=(10+(i*23)%75)+'%';d.style.animationDelay=-(i*.71)+'s';$('dust').append(d)}render();
 </script>
 <style id="immersive-style">
+#return-center{position:fixed;z-index:7;inset-block-start:max(10px,env(safe-area-inset-top));inset-inline-start:max(10px,env(safe-area-inset-left));padding:6px 12px;min-height:44px;background:#211913e8;border:1px solid #977344;box-shadow:0 2px 9px #0007;border-radius:8px;font-size:14px;touch-action:manipulation}
+#return-center[hidden]{display:none}
+#return-center:focus-visible{outline:2px solid #ffe3af;outline-offset:3px}
 body{overflow:hidden}#game{max-width:none;height:100dvh;min-height:0;position:relative;display:grid;place-items:center;background:#100e0c}#game>header,#game>footer,#location,#backview,#navigation,#actionbar,#custom{display:none!important}
 #stage{width:min(100vw,177.7778dvh);height:min(100dvh,56.25vw);aspect-ratio:16/9;overflow:hidden}
 #spots{position:absolute;inset:0;pointer-events:none}
@@ -58,6 +61,8 @@ const stage=$('stage'),panel=$('panel'),choices=$('choices'),custom=$('custom');
 const close=document.createElement('button');close.id='panel-close';close.textContent='×';close.setAttribute('aria-label','Закрыть окно действий');panel.prepend(close);
 function hide(){panel.hidden=true;custom.classList.remove('immersive-open')}
 function show(){panel.hidden=false}
+const center=document.createElement('button');center.type='button';center.id='return-center';center.textContent='← В центр';center.setAttribute('aria-label','В центр');center.hidden=true;
+$('game').append(center);center.onclick=()=>{move('middle');hide();stage.querySelector('[data-object="rug"]')?.focus({preventScroll:true});};
 close.onclick=hide;
 const oldRender=render, oldUpdate=updateView;
 const outlines={
@@ -164,7 +169,7 @@ if(o.id==='emperor'){button('Поклониться',bow);button('Посмотр
 if(o.id==='rug')button('Перейти в центр',()=>{move('middle');hide()});
 if(o.id==='exit')button('Вернуться к входу',()=>{move('entry');hide()});
 show()}
-updateView=function(){const changed=lastView!==positions[s.position][1];oldUpdate();if(changed||!$('spots').firstChild)drawObjects(s.position)};
+updateView=function(){const changed=lastView!==positions[s.position][1];oldUpdate();center.hidden=s.ended||s.position==='entry'||s.position==='middle';if(changed||!$('spots').firstChild)drawObjects(s.position)};
 render=function(){oldRender();custom.classList.remove('immersive-open');if(s.mode==='explore'&&!s.ended){choices.replaceChildren();button('Продолжить осмотр',hide)}else if(s.mode==='greeting'||s.mode==='decision'){button('Своя реплика',()=>{custom.classList.add('immersive-open');$('command').focus()})}show()};
 stage.addEventListener('click',e=>{if(e.target.closest('.object-outline'))return;if(!panel.hidden){hide();return}selfMenu()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modal').open){if(panel.hidden)selfMenu();else hide()}});
