@@ -17,7 +17,8 @@
  top.append(head,close);node.append(top);
  const tools=h('div',{class:'ptmap-tools'}), modes=h('div',{class:'ptmap-modes','aria-label':'Масштаб карты'});
  const overall=h('button',{type:'button','aria-pressed':'true'},'Весь дворец'),local=h('button',{type:'button','aria-pressed':'false'},'Ближайший участок');
- modes.append(overall,local);
+ const shinButton=h('button',{type:'button','aria-pressed':'false'},'Дорога к покоям');
+ modes.append(overall,local);if(plan.playable.shinWing)modes.append(shinButton);
  const markerInfo=h('span',{class:'ptmap-location','aria-live':'polite'});
  const zoomControls=h('div',{class:'ptmap-zoom','aria-label':'Приближение карты'});
  const minus=h('button',{type:'button','aria-label':'Уменьшить карту'},'−'),plus=h('button',{type:'button','aria-label':'Увеличить карту'},'+');
@@ -49,8 +50,9 @@
     const district=document.getElementById('walk')?.dataset.district;
     const wing=plan.playable.imperialWing;
     const addition=[...wing.courts,...wing.links,...wing.courts.flatMap(c=>c.rooms)].find(a=>a.id===district);
-    const label=addition?addition.label:district==='sideGallery'?'Боковая галерея':district==='eastGarden'?'Восточный сад':district==='eastGardenBridge'?'Мост в Восточном саду':district==='eastGardenPassage'?'Переход между садами':district==='gardenPavilion'?'Садовый павильон':district==='garden'?'Сад при покоях':district==='gardenPassage'?'Садовый проход':district==='privateCourt'?'Северный двор при покоях':district==='northPassage'?'Северный проход':district==='residence'?'Первый жилой двор':district==='eastPassage'?'Восточный проход':x>10.23?(surface==='bridge'?'Мост над водоёмом':surface==='grass'?'Газон внутреннего двора':'Внутренний двор'):x>8.04?'Порог внутреннего двора':x>1.92||z<-10.9?'Поворот галереи':z>6.1?'У двери кабинета':'Крытая галерея';
-    return {x,z,label,zone:'emperor',wing:'Крыло императора'};
+    const shin=plan.playable.shinWing?.labels?.[district];
+    const label=shin|| (addition?addition.label:district==='sideGallery'?'Боковая галерея':district==='eastGarden'?'Восточный сад':district==='eastGardenBridge'?'Мост в Восточном саду':district==='eastGardenPassage'?'Переход между садами':district==='gardenPavilion'?'Садовый павильон':district==='garden'?'Сад при покоях':district==='gardenPassage'?'Садовый проход':district==='privateCourt'?'Северный двор при покоях':district==='northPassage'?'Северный проход':district==='residence'?'Первый жилой двор':district==='eastPassage'?'Восточный проход':x>10.23?(surface==='bridge'?'Мост над водоёмом':surface==='grass'?'Газон внутреннего двора':'Внутренний двор'):x>8.04?'Порог внутреннего двора':x>1.92||z<-10.9?'Поворот галереи':z>6.1?'У двери кабинета':'Крытая галерея');
+    return {x,z,label,zone:shin?(district==='shinCourt'||district==='shinRoom'?'east-palaces':'approach-shin'):'emperor',wing:shin?'Восточное крыло':'Крыло императора'};
   }
   return null;
  }
@@ -58,7 +60,7 @@
    context=readPosition();if(!mapPos)return;
    const source=context||(mode==='local'?{x:0,z:7.64}:null);
    if(!context){mapPos.setAttribute('display','none');markerInfo.textContent='Обзорный план · вне игровой сцены';return;}
-   const point=mode==='local'?[source.x,source.z]:[source.x+plan.playable.origin[0],source.z+plan.playable.origin[1]];
+   const point=mode!=='all'?[source.x,source.z]:[source.x+plan.playable.origin[0],source.z+plan.playable.origin[1]];
    mapPos.removeAttribute('display');mapPos.setAttribute('transform','translate('+point.join(' ')+')');
    markerInfo.textContent='Вы здесь: '+context.label;
    mapPos.querySelector('title').textContent=markerInfo.textContent;
@@ -136,6 +138,10 @@
   map.append(connections);
   for(const [x,y,w,b] of hints)map.append(sv('rect',{x,y,width:w,height:b,rx:1,fill:'#bf9068','fill-opacity':'.12',stroke:'#947254','stroke-opacity':'.21'}));
   for(const z of plan.zones)map.append(designGroup(z));
+  if(plan.playable.shinWing){
+   const [ox,oz]=plan.playable.origin;
+   flooredRoute(plan.playable.shinWing.mapTrace.map(([x,z])=>[x+ox,z+oz]),2.1);
+  }
   map.append(sv('text',{x:-68,y:255,class:'ptmap-margin','text-anchor':'middle',transform:'rotate(-90 -68 255)'},'ВНУТРЕННИЙ ДВОРЕЦ'),sv('text',{x:-68,y:699,class:'ptmap-margin','text-anchor':'middle',transform:'rotate(-90 -68 699)'},'ВНЕШНИЙ ДВОР'));
   map.append(sv('path',{d:'M783 -12 V-42 M776 -32 L783 -43 L790 -32',stroke:'#e8c794','stroke-width':2.8,fill:'none'}),sv('text',{x:783,y:-50,'text-anchor':'middle',class:'ptmap-scale'},'С'));
   map.append(sv('path',{d:'M25 987v7h100v-7',fill:'none',stroke:'#e0bd88','stroke-width':1.7}),sv('text',{x:75,y:1009,'text-anchor':'middle',class:'ptmap-scale'},'100 м'));
@@ -212,10 +218,28 @@
   map.append(sv('path',{d:'M-12 20v.55h5v-.55',fill:'none',stroke:'#eac07f','stroke-width':'.19'}),text(-9.5,22,'5 м'));
   mapPos=mapMarker(.52);map.append(mapPos);
  }
+ function flooredRoute(line,w){
+  map.append(sv('polyline',{points:line.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#221912','stroke-width':w*2.35,'stroke-linejoin':'round','stroke-linecap':'round','pointer-events':'none'}));
+  map.append(sv('polyline',{points:line.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#ecc682','stroke-width':w,'stroke-linejoin':'round','stroke-linecap':'round','pointer-events':'none'}));
+ }
+ function shinRoute(){
+  near();
+  const p=plan.playable.shinWing;
+  map.setAttribute('viewBox','-13 -121 282 151');map.setAttribute('class','ptmap-svg ptmap-near ptmap-shin-route');
+  const bg=map.firstChild;bg.setAttribute('x','-13');bg.setAttribute('y','-121');bg.setAttribute('width','282');bg.setAttribute('height','151');
+  const area=(a,fill)=>map.append(sv('rect',{x:a.x0,y:a.z0,width:a.x1-a.x0,height:a.z1-a.z0,fill,stroke:'#b49771','stroke-width':'.24'}));
+  for(const a of p.arms)area(a,'#726043');
+  area(p.court,'#566647');area(p.room,'#8e5d43');
+  flooredRoute(p.mapTrace,.58);
+  for(const g of p.gates)map.append(sv('circle',{cx:g.x,cy:g.z,r:1.04,fill:'#32241c',stroke:'#e9c182','stroke-width':'.39'}));
+  const tag=(x,y,text)=>sv('text',{x,y,class:'ptmap-localtext','text-anchor':'middle',style:'font-size:3.0px;paint-order:stroke;stroke:#211a18;stroke-width:1.18px;stroke-linejoin:round',fill:'#f0cc92'},text);
+  map.append(tag(0,25.9,'Кабинет'),tag(81,-53.0,'Крыло императора'),tag(167,-25,'Поперечная галерея'),tag(227,-64.7,'Восточная галерея'),tag(247.5,-115.3,'Покои Шин Хе'));
+  map.append(mapPos);
+ }
  function draw(){
   map.replaceChildren();
-  if(mode==='local')near();else overview();
-  overall.setAttribute('aria-pressed',String(mode==='all'));local.setAttribute('aria-pressed',String(mode==='local'));
+  if(mode==='local')near();else if(mode==='shin')shinRoute();else overview();
+  overall.setAttribute('aria-pressed',String(mode==='all'));local.setAttribute('aria-pressed',String(mode==='local'));shinButton.setAttribute('aria-pressed',String(mode==='shin'));
   zoom=0;applyZoom(false);refreshPosition();mapReady=true;
  }
  function applyZoom(recenter){
@@ -227,7 +251,7 @@
    const v=map.viewBox.baseVal;
    const box=map.getBoundingClientRect();
    const scale=Math.min(box.width/v.width,box.height/v.height);
-   const point=mode==='local'?[context?.x||0,context?.z||0]:[(z.x+z.w/2),(z.y+z.h/2)];
+   const point=mode!=='all'?[context?.x||0,context?.z||0]:[(z.x+z.w/2),(z.y+z.h/2)];
    frame.scrollLeft=(box.width-scale*v.width)/2+(point[0]-v.x)*scale-frame.clientWidth/2;
    frame.scrollTop=(box.height-scale*v.height)/2+(point[1]-v.y)*scale-frame.clientHeight/2;
   }
@@ -265,11 +289,11 @@
    details();
    if(focusSelect)gSelect.focus({preventScroll:true});
  }
- function setMode(next){mode=next;if(next==='local')selected='emperor';draw();details();}
- overall.onclick=()=>setMode('all');local.onclick=()=>setMode('local');
+ function setMode(next){mode=next;if(next==='local')selected='emperor';if(next==='shin')selected='east-palaces';draw();details();}
+ overall.onclick=()=>setMode('all');local.onclick=()=>setMode(context?.x>96&&plan.playable.shinWing?'shin':'local');shinButton.onclick=()=>setMode('shin');
  if(button){
   button.onclick=()=>{
-   context=readPosition();selected=context?.zone||'emperor';mode='all';
+   context=readPosition();selected=zones.has(context?.zone)?context.zone:'emperor';mode=context?.x>96&&plan.playable.shinWing?'shin':'all';
    // Cancel a key or thumb held down when the overlay takes focus.
    if(page==='corridor')window.dispatchEvent(new Event('blur'));
    draw();details();

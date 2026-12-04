@@ -5,6 +5,7 @@ import {gardenPlan,gardenAt} from './garden-v1.mjs';
 import {eastGardenAt,eastGardenElevation} from './east-garden-v1.mjs';
 import {sideGalleryPlan,sideGalleryAt} from './side-gallery-v1.mjs';
 import {imperialAt} from './imperial-wing-v1.mjs';
+import {shinWingAt} from './shin-wing-v1.mjs';
 // Fixed palace coordinates in metres (Y up). The yard and its lawn meet the gallery without a scene change.
 export const palace={
   rooms:{
@@ -35,14 +36,14 @@ export const palace={
 };
 const contains=({x0,x1,z0,z1},x,z)=>x>=x0&&x<=x1&&z>=z0&&z<=z1;
 export const courtyardAt=yardAt;
-export {courtyardElevation,residenceAt,northResidenceAt,gardenAt,eastGardenAt,sideGalleryAt,imperialAt};
+export {courtyardElevation,residenceAt,northResidenceAt,gardenAt,eastGardenAt,sideGalleryAt,imperialAt,shinWingAt};
 export const terrainElevation=(x,z)=>courtyardElevation(x,z)+eastGardenElevation(x,z);
 export function walkable(x,z){
- return !!imperialAt(x,z)||!!sideGalleryAt(x,z)||!!eastGardenAt(x,z)||!!gardenAt(x,z)||!!northResidenceAt(x,z)||!!residenceAt(x,z)||!!courtyardAt(x,z)||palace.rooms.gallery.walkable.some(a=>contains(a,x,z));
+ return !!shinWingAt(x,z)||!!imperialAt(x,z)||!!sideGalleryAt(x,z)||!!eastGardenAt(x,z)||!!gardenAt(x,z)||!!northResidenceAt(x,z)||!!residenceAt(x,z)||!!courtyardAt(x,z)||palace.rooms.gallery.walkable.some(a=>contains(a,x,z));
 }
-export function step(x,z,dx,dz){
+export function step(x,z,dx,dz,allow=()=>true){
  // Separate axes let a walker slide along a wall instead of getting stuck.
- if(walkable(x+dx,z))x+=dx;
- if(walkable(x,z+dz))z+=dz;
+ if(walkable(x+dx,z)&&allow(x+dx,z))x+=dx;
+ if(walkable(x,z+dz)&&allow(x,z+dz))z+=dz;
  return [x,z];
 }

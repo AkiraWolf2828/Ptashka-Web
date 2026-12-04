@@ -31,7 +31,7 @@ const courts=[
   rooms:[{id:'readingRoom',label:'Читальня',bounds:rect(11.53,25.24,-42.35,-34.62),door:gate('s',18.38),style:'reading',
    furniture:[{kind:'rack',x:12.48,z:-38.32,w:.68,d:4.69},{kind:'rack',x:24.27,z:-38.39,w:.68,d:4.69},{kind:'table',x:18.37,z:-39.86,w:3.15,d:1.24},{kind:'bookWall',x:15.41,z:-41.49,w:3.92,d:.52},{kind:'bookWall',x:21.33,z:-41.49,w:3.92,d:.52}]}]},
  {id:'chamberCourt',label:'Двор личных покоев',bounds:rect(68.22,93.49,-49.76,-11.72),
-  gates:[gate('w',-17.44),gate('w',-36.73),gate('e',-32.05,false,'К внутренним дворцам')],
+  gates:[gate('w',-17.44),gate('w',-36.73),gate('e',-32.05,true,'К покоям Шин Хе')],
   lawns:[rect(70.14,76.37,-48.12,-39.42),rect(79.80,91.74,-47.62,-38.86),rect(69.53,72.19,-32.22,-22.05),rect(80.04,91.09,-18.96,-13.02)],
   trees:[tree(72.57,-44.12,1),tree(87.87,-43.83,0),tree(70.69,-27.49,4),tree(87.27,-15.73,2)],lamps:[[70.19,-38.06],[76.2,-35.01],[77.55,-26.93],[77.55,-23.17],[71.04,-15.47]],
   rooms:[{id:'privateChamber',label:'Личные покои',bounds:rect(79.03,91.63,-29.82,-20.3),door:gate('w',-25.06),style:'private',

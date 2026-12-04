@@ -4,8 +4,9 @@ import {
  SRGBColorSpace,ACESFilmicToneMapping,MeshStandardMaterial,MeshBasicMaterial,AmbientLight,HemisphereLight,
  DirectionalLight,PointLight,AdditiveBlending,DoubleSide,PCFSoftShadowMap
 } from 'three';
-import {palace,walkable,step,courtyardAt,courtyardElevation,residenceAt,northResidenceAt,gardenAt,eastGardenAt,sideGalleryAt,imperialAt,terrainElevation} from './layout.mjs';
+import {palace,walkable,step,courtyardAt,courtyardElevation,residenceAt,northResidenceAt,gardenAt,eastGardenAt,sideGalleryAt,imperialAt,shinWingAt,terrainElevation} from './layout.mjs';
 import {imperialWing,imperialLabels} from './imperial-wing-v1.mjs';
+import {shinWing,approachGate,gateMotion} from './shin-wing-v1.mjs';
 import {sideGalleryPlan} from './side-gallery-v1.mjs';
 import {eastGardenPlan,eastGardenElevation} from './east-garden-v1.mjs';
 import {gardenPlan} from './garden-v1.mjs';
@@ -253,12 +254,14 @@ function start(){
   }
  }
  function door(anchor,{open=false,outer=false}={}){
+  const auto=gateAtAnchor(anchor[0],anchor[1]);
   const m=outer?red:carved;
   for(const s of [-1,1]){local(anchor,s*1.41,1.77,0,.20,3.54,.34,m);local(anchor,s*1.41,.2,0,.37,.31,.39,plinth);}
   local(anchor,0,3.38,0,3.03,.22,.41,m);
   local(anchor,0,3.54,0,3.26,.145,.49,gold);
   local(anchor,0,3.71,0,3.30,.155,.48,teal);
   local(anchor,0,.065,0,2.64,.12,.43,timber);
+  if(auto){installDoor(anchor,auto);return;}
   if(open){
    for(const s of [-1,1]){
     local(anchor,s*1.31,1.54,.56,.11,3.05,.96,red);
@@ -327,6 +330,101 @@ function start(){
  box(0,3.814,-15.03,4.22,.216,.104,ornament);
  box(0,3.971,-14.99,4.43,.040,.060,gold);
  box(0,1.67,9.47,4.51,3.35,.20,red);
+ // Lightweight, animated wooden leaves. The guards are ordinary scene props, not actors.
+ const routeDoors=[];
+ const guardCloth=surface('#474954',wood,.88),guardLeather=surface('#4b2824',wood,.79);
+ const guardPlate=surface('#534a41',null,.59,.16),guardSkin=surface('#a7836f',null,.91);
+ const guardSkinShade=surface('#846650',null,.91),guardHair=surface('#261d1e',null,.93);
+ const guardArmorGeo=new CylinderGeometry(.91,.70,1,7),guardCapGeo=new CylinderGeometry(.79,1,1,9);
+ const guardChoices=new Set();
+ function guardModel(anchor,side){
+  const [x,z]=rotateLocal(anchor,side*1.93,anchor[3]*.71);
+  const a=[x,z,anchor[2]+(anchor[3]<0?Math.PI:0)];
+  const b=(dx,y,dz,w,h,d,m)=>local(a,dx,y,dz,w,h,d,m);
+  const turn=(dx,y,dz,w,h,d,m,g=sphere,rx=0,rz=0)=>{
+   const [u,v]=rotateLocal(a,dx,dz);block(u,y,v,w,h,d,m,a[2],g,rx,rz);
+  };
+  for(const sign of [-1,1]){
+   b(sign*.105,.042,.032,.136,.075,.237,iron);
+   turn(sign*.105,.114,.055,.076,.092,.139,guardCloth);
+   turn(sign*.108,.199,-.026,.061,.14,.066,iron);
+  }
+  b(-.117,.295,0,.123,.064,.148,agedBrass);b(.117,.295,0,.123,.064,.148,agedBrass);
+  turn(0,.64,-.006,.288,.68,.193,guardCloth,guardArmorGeo);
+  turn(0,1.08,-.012,.330,.52,.201,guardLeather,guardArmorGeo);
+  for(let n=0;n<6;n++)for(const dz of [-.178,.175]){
+   const y=.891+n*.068,width=.266+.012*n;
+   b(0,y,dz,width,.049,.044,n%2?guardPlate:guardLeather);
+   for(const side of [-1,1])b(side*width*.34,y,dz+Math.sign(dz)*.027,.023,.024,.016,agedBrass);
+  }
+  for(const side of [-1,1]){
+   turn(side*.192,1.25,-.004,.113,.139,.151,guardLeather);
+   turn(side*.216,1.254,.064,.088,.072,.089,guardPlate);
+   turn(side*.202,1.025,.060,.094,.212,.086,guardCloth,sphere,0,side*.26);
+   turn(side*.109,.848,.178,.043,.066,.059,guardSkin);
+  }
+  b(0,.871,.035,.347,.091,.315,guardLeather);b(0,.876,.199,.092,.057,.032,agedBrass);
+  turn(0,1.357,.004,.064,.074,.061,guardSkinShade);
+  turn(0,1.515,.03,.106,.133,.105,guardSkin);
+  turn(0,1.48,.112,.032,.049,.036,guardSkinShade);
+  for(const side of [-1,1]){
+   turn(side*.107,1.512,.031,.023,.037,.026,guardSkinShade);
+   b(side*.041,1.537,.126,.026,.008,.013,guardHair);
+  }
+  turn(0,1.616,.023,.116,.112,.114,guardHair);
+  turn(0,1.658,.025,.129,.125,.125,guardLeather,guardCapGeo);
+  b(0,1.611,.042,.26,.034,.251,iron);
+  turn(0,1.733,.024,.047,.065,.044,guardLeather);
+  b(0,1.65,.145,.041,.046,.017,agedBrass);
+  return [x,z];
+ }
+ function installDoor(anchor,config){
+  if(guardChoices.has(config.id))return;
+  guardChoices.add(config.id);
+  const gate={...config,x:anchor[0],z:anchor[1]},group=new Group(),hinges=[],guards=[];
+  group.position.set(gate.x,0,gate.z);group.rotation.y=anchor[2];scene.add(group);
+  const leaf=(parent,x,y,z,w,h,d,m)=>{
+   const o=new Mesh(boxG,m);o.position.set(x,y,z);o.scale.set(w,h,d);o.castShadow=false;o.receiveShadow=litDesktop;parent.add(o);
+  };
+  for(const side of [-1,1]){
+   const pivot=new Group();pivot.position.x=side*1.28;group.add(pivot);hinges.push({pivot,side});
+   const x=-side*.64;leaf(pivot,x,1.657,0,1.267,2.994,.119,red);
+   for(const face of [-1,1]){
+    const z=face*.068;
+    leaf(pivot,x,1.0,z,1.046,1.015,.026,carved);
+    leaf(pivot,x,2.43,z,1.046,1.007,.026,carved);
+    for(const dy of [1.50,1.69,2.92])leaf(pivot,x,dy,z,1.206,.047,.081,mahogany);
+    for(const q of [-1,1]){
+     leaf(pivot,x+q*.503,2.43,z,.031,1.02,.051,beamTrim);
+     leaf(pivot,x+q*.491,1.00,z,.025,.99,.047,timber);
+    }
+    for(const u of [-.31,0,.31]){
+     leaf(pivot,x+u,2.43,z,.031,.896,.051,mahogany);
+    }
+    leaf(pivot,-side*1.03,1.387,z,.126,.163,.052,agedBrass);
+    leaf(pivot,-side*1.036,1.347,face*.107,.059,.071,.047,iron);
+   }
+  }
+  for(const s of config.pair?[-1,1]:[1])guards.push(guardModel([...anchor,config.guardSide],s));
+  routeDoors.push({gate,hinges,guards,open:0});
+ }
+ function gateAtAnchor(x,z){
+  return shinWing.gates.find(g=>Math.hypot(x-g.x,z-g.z)<.15);
+ }
+ function tickRouteDoors(x,z,dt,initial=false){
+  for(const d of routeDoors){
+   const q=approachGate(x,z,d.gate),target=q.near||(!q.clear&&d.open>.55);
+   d.open=gateMotion(d.open,target,dt,reduced||initial);
+   for(const {pivot,side} of d.hinges)pivot.rotation.y=side*d.open*1.48;
+  }
+ }
+ function travelClear(x,z){
+  return routeDoors.every(d=>{
+   const g=d.gate,q=approachGate(x,z,g),inner=g.id==='cross'||g.id==='screen';
+   if(inner&&Math.abs(q.along)<.19&&Math.abs(q.cross)>1.23&&Math.abs(q.cross)<shinWing.w+.06)return false;
+   return (d.open>=.78||q.clear)&&d.guards.every(([a,b])=>Math.hypot(x-a,z-b)>.27);
+  });
+ }
  door([0,9.30,0]);
  door([10.15,-12.95,Math.PI/2],{open:true,outer:true});
  for(const z of [-2.4,-7.2,-12.4,4.25]){
@@ -622,7 +720,7 @@ function start(){
  const R=residencePlan.bounds,rx=R.x1+.19,rn=R.z0-.18,rs=R.z1+.18;
  // Covered connection deliberately turns away from the public axis.
  // Wall openings and floors use the same metre grid as the movement bounds.
- function passageWall(x0,z0,x1,z1){
+ function passageWall(x0,z0,x1,z1,blank=false){
   const alongX=z0===z1,w=alongX?x1-x0:z1-z0;
   const x=(x0+x1)*.5,z=(z0+z1)*.5;
   box(x,1.9,z,alongX?w:.185,3.8,alongX?.185:w,plaster);
@@ -637,6 +735,7 @@ function start(){
   for(const yy of [3.51,3.65,3.87]){
    box(x,yy,z,alongX?w:.22,.075,alongX?.22:w,yy===3.65?ornament:carved);
   }
+  if(blank)return;
   for(const [q,axis] of [[.23,1],[.77,-1]]){
    const f=alongX?x0+w*q:x0,g=alongX?z0:z0+w*q,L=Math.min(1.05,w*.36);
    box(f,2.035,g,alongX?L:.226,1.35,alongX?.226:L,mahogany);
@@ -914,7 +1013,7 @@ function start(){
     wall(edge,Math.max(lo,g.axis-1.42));edge=g.axis+1.42;
     const px=axis==='z'?g.axis:fixed,pz=axis==='z'?fixed:g.axis;
     const angle=side==='n'?Math.PI:side==='s'?0:side==='e'?Math.PI/2:-Math.PI/2;
-    shutGate(px,pz,angle,g.open);
+    if(!g.skip)shutGate(px,pz,angle,g.open);
     if(!g.open)exteriorGateHints.push({x:px,z:pz,text:g.label});
    }
    wall(edge,hi);
@@ -1033,6 +1132,133 @@ function start(){
   for(const [x,z] of c.lamps)lanternStand(x,z);
   for(const r of c.rooms)paintSalon(r);
  }
+ // Passage to the women's compounds, a small enclosed yard and modest temporary quarters.
+ const route=shinWing;
+ const localSkirt=surface('#564739',stone,.91),guardianPaint=surface('#6d554b',wood,.83);
+ function makeShinHall(){
+  groundPaving.push(...route.arms);layerUnion(route.arms,4.33,.231,mahogany);
+  // Grounds beyond the balustrades, deliberately not walkable into adjacent compounds.
+  const skirt=[];
+  for(const r of route.arms)skirt.push({x0:r.x0-11.1,x1:r.x1+11.1,z0:r.z0-9.4,z1:r.z1+9.4});
+  layerUnion(skirt,-.188,.164,localSkirt);
+  wallZ(-30.63,120.4,232.3);wallZ(-10.35,120.4,234.0);
+  wallX(234.0,-81.4,-30.6);wallX(255.12,-80.4,-30.4);
+  wallX(120.41,-29.6,-24.8);wallZ(-41.12,97.32,114.3);
+  distantHall(132.03,-33.95,9.12,4.85);distantHall(154.7,-34.86,12.5,5.1);
+  distantHall(187.14,-34.7,11.8,5.0);distantHall(218.83,-7.42,12.1,4.9);
+  distantHall(260.96,-58.63,9.5,4.9);distantHall(228.4,-69.3,10.3,5.5);
+  const xC=[...new Set(route.arms.flatMap(a=>[a.x0,a.x1]))].sort((a,b)=>a-b),zC=[...new Set(route.arms.flatMap(a=>[a.z0,a.z1]))].sort((a,b)=>a-b);
+  const occupied=(x,z)=>route.arms.some(a=>x>a.x0&&x<a.x1&&z>a.z0&&z<a.z1);
+  function wallLine(a,c,k,alongX){
+   const d=c-a,u=(a+c)*.5;
+   if(d<.015)return;
+   if(!alongX&&Math.abs(k-route.line[0][0])<.52&&Math.abs(u-route.line[0][1])<=route.w)return;
+   if(alongX&&Math.abs(k-route.line.at(-1)[1])<.62&&Math.abs(u-route.line.at(-1)[0])<=route.w)return;
+   box(alongX?u:k,.68,alongX?k:u,alongX?d:.20,1.37,alongX?.20:d,plaster);
+   box(alongX?u:k,.158,alongX?k:u,alongX?d:.30,.30,alongX?.30:d,localSkirt);
+   box(alongX?u:k,1.376,alongX?k:u,alongX?d:.33,.12,alongX?.33:d,paleStone);
+   const count=Math.max(1,Math.ceil(d/3.62)),stride=d/count;
+   for(let j=0;j<count;j++){
+    const t=a+(j+.50)*stride,x=alongX?t:k,z=alongX?k:t;
+    box(x,.21,z,.34,.34,.35,borderStone);
+    cyl(x,2.07,z,.132,3.54,red);
+    box(x,3.96,z,.47,.23,.47,guardianPaint);
+    box(x,4.103,z,.53,.105,.52,teal);
+   }
+   box(alongX?u:k,4.09,alongX?k:u,alongX?d:.24,.23,alongX?.24:d,carved);
+   box(alongX?u:k,4.263,alongX?k:u,alongX?d+.07:.52,.112,alongX?.52:d+.07,darkRoof);
+  }
+  for(const x of xC)for(let j=1;j<zC.length;j++){
+   const a=zC[j-1],b=zC[j],m=(a+b)*.5;if(occupied(x-.008,m)!==occupied(x+.008,m))wallLine(a,b,x,false);
+  }
+  for(const z of zC)for(let j=1;j<xC.length;j++){
+   const a=xC[j-1],b=xC[j],m=(a+b)*.5;if(occupied(m,z-.008)!==occupied(m,z+.008))wallLine(a,b,z,true);
+  }
+  for(let i=1;i<route.line.length;i++){
+   const [x,z]=route.line[i-1],[a,b]=route.line[i],d=Math.hypot(a-x,b-z);
+   const n=Math.max(1,Math.ceil(d/2.42));
+   for(let j=0;j<n;j++){
+    const t=(j+.5)/n,u=x+(a-x)*t,v=z+(b-z)*t;
+    box(u,4.16,v,x===a?route.w*2+.18:.128,.133,x===a?.128:route.w*2+.18,j%3?timber:teal);
+   }
+   const lights=Math.max(1,Math.round(d/8.1));
+   for(let j=0;j<lights;j++){const t=(j+.50)/lights;lantern(x+(a-x)*t,z+(b-z)*t,60+i*7+j);}
+  }
+  for(const g of route.gates.filter(g=>g.id==='cross'||g.id==='screen')){
+   if(g.axis==='x'){wallX(g.x,g.z-route.w,g.z-1.42);wallX(g.x,g.z+1.42,g.z+route.w);}
+   else{wallZ(g.z,g.x-route.w,g.x-1.42);wallZ(g.z,g.x+1.42,g.x+route.w);}
+   shutGate(g.x,g.z,g.axis==='x'?Math.PI/2:Math.PI,true);
+   const sign=[g.x,g.z,g.axis==='x'?Math.PI/2:Math.PI];
+   local(sign,0,3.94,-.49,1.87,.30,.103,mahogany);
+   local(sign,0,3.78,-.56,1.91,.039,.096,beamTrim);
+  }
+ }
+ function makeShinYard(){
+  const B=route.court,O=route.room,opening=route.threshold;
+  groundPaving.push(B,O);pavingHoles.push(...route.lawns);
+  for(const a of route.lawns)boxArea(a,-.045,.106,lawnMaterial);
+  outlineRoom(B,[{side:'s',axis:244.7,open:true},{side:'n',axis:opening,open:true,skip:true}]);
+  for(const [x,z] of route.posts)lanternStand(x,z);
+  const zRoof=(O.z0+O.z1)/2,xRoof=(O.x0+O.x1)/2,wRoof=O.x1-O.x0,dRoof=O.z1-O.z0;
+  // The only window to the outside is on the east wall.
+  const windowZ=-110.57;
+  passageWall(O.x0,O.z0,O.x1,O.z0,true);
+  passageWall(O.x0,O.z0,O.x0,O.z1,true);
+  passageWall(O.x0,O.z1,opening-1.42,O.z1,true);
+  passageWall(opening+1.42,O.z1,O.x1,O.z1,true);
+  for(const [a,b] of [[O.z0,windowZ-.58],[windowZ+.58,O.z1]])passageWall(O.x1,a,O.x1,b,true);
+  box(O.x1,.63,windowZ,.229,1.26,1.16,plaster);
+  box(O.x1,3.266,windowZ,.214,1.068,1.16,plaster);
+  box(O.x1-.12,1.26,windowZ,.33,.13,1.29,borderStone);
+  lattice([O.x1-.118,windowZ,Math.PI/2],1.13,1.44,1.32,true);
+  // A low dark roof and painted timber; unlike Ka Min's cabinet these are plain guest quarters.
+  for(const zWall of [O.z0,O.z1]){
+   box(xRoof,3.994,zWall,wRoof,.426,.203,mahogany);
+   box(xRoof,4.11,zWall,wRoof,.044,.247,timber);
+  }
+  for(const xWall of [O.x0,O.x1]){
+   box(xWall,3.994,zRoof,.204,.426,dRoof,mahogany);
+   box(xWall,4.11,zRoof,.243,.044,dRoof,timber);
+  }
+  box(xRoof,4.29,zRoof,wRoof+.52,.30,dRoof+.51,mahogany);
+  ceilingTrim(xRoof,zRoof,4.12,wRoof-.66,dRoof-.39,true);
+  for(const sign of [-1,1])block(xRoof,4.88,zRoof+sign*dRoof*.26,wRoof+.98,.20,dRoof*.54+.5,darkRoof,0,boxG,sign*.27,0);
+  box(xRoof,5.25,zRoof,wRoof+1.04,.16,.17,edgeRoof);
+  shutGate(opening,route.gates.at(-1).z,0,true);
+  lantern(opening,-108.22,53);
+  const cloth=surface('#8f7a68',wood,.88),paperVeil=surface('#bcb0a0',null,.92,0,{transparent:true,opacity:.32,depthWrite:false,side:DoubleSide});
+  const ceramic=surface('#d6d3bc',null,.53,.03),rice=surface('#ebe1c5',null,.85),pork=surface('#825742',null,.91),tea=surface('#705b46',null,.60);
+  const mirror=surface('#9da497',null,.61,.27);
+  for(const f of route.furniture){
+   const {x,z,w,d}=f;
+   if(f.kind==='bed'){
+    box(x,.21,z,w,.40,d,mahogany);box(x,.45,z,w-.19,.18,d-.16,cloth);
+    box(x-.45,.557,z+.05,w*.63,.075,d*.88,cover);
+    for(const a of [-1,1])for(const b of [-1,1])box(x+a*(w*.5-.06),1.20,z+b*(d*.5-.057),.112,2.4,.113,carved);
+    box(x,2.41,z,w+.14,.13,d+.13,carved);
+    const panel=new Mesh(new PlaneGeometry(w-.12,1.81),paperVeil);panel.position.set(x,1.46,z-d*.48);scene.add(panel);
+    for(const a of [-1,1]){
+     const panel=new Mesh(new PlaneGeometry(d*.94,1.81),paperVeil);panel.position.set(x+a*w*.49,1.46,z);panel.rotation.y=Math.PI/2;scene.add(panel);
+    }
+   }else if(f.kind==='mirror'){
+    box(x,.43,z,w,.78,d,mahogany);box(x,.86,z,w+.07,.096,d+.06,carved);
+    block(x,1.303,z-.08,.37,.398,.039,agedBrass,0,sphere);
+    block(x,1.303,z-.053,.312,.335,.04,mirror,0,sphere);
+    box(x+.47,.968,z+.045,.29,.135,.271,carved);box(x-.51,.966,z+.12,.18,.124,.177,ceramic);
+   }else if(f.kind==='dinner'){
+    box(x,.72,z,w,.105,d,carved);
+    for(const a of [-1,1])for(const b of [-1,1])box(x+a*w*.383,.37,z+b*d*.386,.111,.68,.111,mahogany);
+    for(const [a,b,kind] of [[-.40,.00,rice],[.10,-.08,pork],[.414,.135,rice]]){
+     block(x+a,.807,z+b,.18,.073,.18,ceramic,0,hexBase);block(x+a,.848,z+b,.112,.046,.114,kind,0,sphere);
+    }
+    cyl(x+.571,.86,z-.24,.075,.132,tea);
+    block(x+.571,.964,z-.24,.09,.056,.09,ceramic,0,sphere);
+   }else{
+    box(x,.34,z,w,.63,d,mahogany);box(x,.67,z,w+.047,.10,d+.046,carved);box(x,.40,z+d*.52,.112,.083,.035,agedBrass);
+   }
+  }
+ }
+ makeShinHall();makeShinYard();
  flushPaving();
  flushWallSkirts();
 
@@ -1051,7 +1277,7 @@ function start(){
    }
   }
  }
- tree(92.11,-73.72,1);tree(92.04,-79.24,2);tree(5.54,4.9,0);tree(5.67,-3.0,1);for(const t of [...innerYard.trees,...residencePlan.trees,...northResidence.trees,...gardenPlan.trees,...eastGardenPlan.trees,...imperialWing.courts.flatMap(c=>c.trees)])tree(t.x,t.z,t.variant);
+ tree(92.11,-73.72,1);tree(92.04,-79.24,2);tree(5.54,4.9,0);tree(5.67,-3.0,1);for(const t of [...innerYard.trees,...residencePlan.trees,...northResidence.trees,...gardenPlan.trees,...eastGardenPlan.trees,...imperialWing.courts.flatMap(c=>c.trees),...shinWing.trees])tree(t.x,t.z,t.variant);
  for(const [x,z] of [[5.49,-3],[5.54,4.9]]){
   box(x,-.11,z,1.88,.18,1.63,plinth);box(x,-.016,z,1.60,.07,1.35,verdigris);
  }
@@ -1107,6 +1333,7 @@ function start(){
   if(!claim&&(!walkClaimed||snapshot===json))return;
   if(progress?.save('walk',spot,{claim})){snapshot=json;walkClaimed=true;}
  }
+ tickRouteDoors(x,z,0,true);
  const EYE_HEIGHT=1.67;
  const keys=new Set(), fwdV=new Vector2(), desired=new Vector2(), velocity=new Vector2(), target=new Vector2();
  const hint=()=>$('controls').classList.add('faded');
@@ -1154,14 +1381,16 @@ function start(){
   const q=palace.portals.cabinetDoor;
   const d=Math.hypot(x-q.at[0],z-q.at[2]);
   near=d<2.10 && (Math.cos(yaw)<-.22||z>8.38);
-  const extension=imperialAt(x,z)||(x>89.21?sideGalleryAt(x,z):null)||(x>64.38?eastGardenAt(x,z):null)||(z<-44.28?gardenAt(x,z):null)||(z<-24.62?northResidenceAt(x,z):null)||(x>34.54?residenceAt(x,z):null);
+  const extension=shinWingAt(x,z)||imperialAt(x,z)||(x>89.21?sideGalleryAt(x,z):null)||(x>64.38?eastGardenAt(x,z):null)||(z<-44.28?gardenAt(x,z):null)||(z<-24.62?northResidenceAt(x,z):null)||(x>34.54?residenceAt(x,z):null);
   const patch=extension||(x>10.23?courtyardAt(x,z):null);
-  const n=imperialLabels[extension?.id]?extension.id:extension?.id==='sideGallery'?'sideGallery':extension?.id==='eastGardenPassage'?'eastGardenPassage':extension?.id==='eastGarden'?(extension.surface==='bridge'?'eastGardenBridge':'eastGarden'):extension?.id==='gardenPassage'?'gardenPassage':extension?.id==='gardenPavilion'?'gardenPavilion':extension?.id==='garden'?'garden':extension?.id==='northPassage'?'northPassage':extension?.id==='privateCourt'?'privateCourt':extension?.id==='eastPassage'?'eastPassage':extension?.id==='residence'?'residence':patch?.surface==='bridge'?'bridge':patch?.surface==='grass'?'lawn':patch?'courtyard':x>8.04?'gate':x>1.92||z<-10.9?'turn':z>6.1?'cabinet':'gallery';
-  if(zone!==n){zone=n;$('place').textContent={...imperialLabels,sideGallery:'Боковая галерея',eastGardenPassage:'Переход между садами',eastGarden:'Восточный сад',eastGardenBridge:'Мост в Восточном саду',gardenPassage:'Садовый проход',gardenPavilion:'Садовый павильон',garden:'Сад при покоях',northPassage:'Северный проход',privateCourt:'Северный двор при покоях',eastPassage:'Восточный проход',residence:'Первый жилой двор',bridge:'Мост над водоёмом',lawn:'Газон внутреннего двора',courtyard:'Внутренний двор',gate:'Порог внутреннего двора',turn:'Поворот галереи',cabinet:'Дверь кабинета',gallery:'Дворцовая галерея'}[zone];}
+  const n=(shinWing.labels[extension?.id]||imperialLabels[extension?.id])?extension.id:extension?.id==='sideGallery'?'sideGallery':extension?.id==='eastGardenPassage'?'eastGardenPassage':extension?.id==='eastGarden'?(extension.surface==='bridge'?'eastGardenBridge':'eastGarden'):extension?.id==='gardenPassage'?'gardenPassage':extension?.id==='gardenPavilion'?'gardenPavilion':extension?.id==='garden'?'garden':extension?.id==='northPassage'?'northPassage':extension?.id==='privateCourt'?'privateCourt':extension?.id==='eastPassage'?'eastPassage':extension?.id==='residence'?'residence':patch?.surface==='bridge'?'bridge':patch?.surface==='grass'?'lawn':patch?'courtyard':x>8.04?'gate':x>1.92||z<-10.9?'turn':z>6.1?'cabinet':'gallery';
+  if(zone!==n){zone=n;$('place').textContent={...shinWing.labels,...imperialLabels,sideGallery:'Боковая галерея',eastGardenPassage:'Переход между садами',eastGarden:'Восточный сад',eastGardenBridge:'Мост в Восточном саду',gardenPassage:'Садовый проход',gardenPavilion:'Садовый павильон',garden:'Сад при покоях',northPassage:'Северный проход',privateCourt:'Северный двор при покоях',eastPassage:'Восточный проход',residence:'Первый жилой двор',bridge:'Мост над водоёмом',lawn:'Газон внутреннего двора',courtyard:'Внутренний двор',gate:'Порог внутреннего двора',turn:'Поворот галереи',cabinet:'Дверь кабинета',gallery:'Дворцовая галерея'}[zone];}
   enter.hidden=!near;
   const exterior=exteriorGateHints.find(g=>Math.hypot(g.x-x,g.z-z)<2.1);
-  const message=exterior?exterior.text+' · пока закрыто':n==='gate'?'Пруд можно обойти по берегу или перейти по каменному мосту.':n==='courtyard'&&x>33.37&&Math.abs(z-east.z)<1.9?'Восточные ворота ведут к жилому двору.':n==='privateCourt'&&z<-43.0&&Math.abs(x-NG.x)<1.9?'Ворота в сад открыты.':n==='garden'&&z<-70.3&&Math.abs(x-gn.x)<1.9?'Ворота ведут в дальнюю садовую галерею.':n==='eastGarden'&&x>88.1&&Math.abs(z-ee.z)<1.9?'Боковая галерея открыта.':n==='sideGallery'&&z<S.end.z+1.5?'Дальше открывается садовый двор.':n==='residence'&&z<-23.45&&Math.abs(x-narrowX)<1.9?'Северные ворота открыты.':n==='residence'&&x>60.10&&Math.abs(z-re.z)<1.7?'Проход к личным покоям открыт.':n==='courtyard'&&z>-5.68&&Math.abs(x-south.x)<1.9?'Южный проход ведёт к приёмной и стражам.':'';
+  const routeMarker=routeDoors.find(g=>approachGate(x,z,g.gate).near);
+  const message=routeMarker?routeMarker.gate.label:exterior?exterior.text+' · пока закрыто':n==='gate'?'Пруд можно обойти по берегу или перейти по каменному мосту.':n==='courtyard'&&x>33.37&&Math.abs(z-east.z)<1.9?'Восточные ворота ведут к жилому двору.':n==='privateCourt'&&z<-43.0&&Math.abs(x-NG.x)<1.9?'Ворота в сад открыты.':n==='garden'&&z<-70.3&&Math.abs(x-gn.x)<1.9?'Ворота ведут в дальнюю садовую галерею.':n==='eastGarden'&&x>88.1&&Math.abs(z-ee.z)<1.9?'Боковая галерея открыта.':n==='sideGallery'&&z<S.end.z+1.5?'Дальше открывается садовый двор.':n==='residence'&&z<-23.45&&Math.abs(x-narrowX)<1.9?'Северные ворота открыты.':n==='residence'&&x>60.10&&Math.abs(z-re.z)<1.7?'Проход к личным покоям открыт.':n==='courtyard'&&z>-5.68&&Math.abs(x-south.x)<1.9?'Южный проход ведёт к приёмной и стражам.':'';
   main.dataset.surface=patch?.surface||'stone';main.dataset.district=n==='eastGardenBridge'?n:extension?.id||'';
+  main.dataset.routeDoors=JSON.stringify(routeDoors.map(d=>[d.gate.id,+d.open.toFixed(3),d.guards.length]));
   if(message!==label.textContent){label.textContent=message;label.hidden=!message;}
  }
  // Stable coordinates are available for continuation and automated traversal tests.
@@ -1178,12 +1407,13 @@ function start(){
    target.set(fwdV.x*desired.y+Math.cos(yaw)*desired.x,fwdV.y*desired.y-Math.sin(yaw)*desired.x).multiplyScalar(3);
    // Integrate small time slices for smooth acceleration and consistent wall
    // collision at lower frame rates. Walking never changes eye height or tilt.
+   tickRouteDoors(x,z,dt);
    const count=Math.max(1,Math.ceil(dt/.016)),slice=dt/count;
    const blend=1-Math.exp(-slice/(desired.lengthSq()>.001?.085:.050));
    for(let j=0;j<count;j++){
     velocity.lerp(target,blend);
     if(velocity.lengthSq()<.00002)velocity.set(0,0);
-    const [nx,nz]=step(x,z,velocity.x*slice,velocity.y*slice);x=nx;z=nz;
+    const [nx,nz]=step(x,z,velocity.x*slice,velocity.y*slice,travelClear);x=nx;z=nz;
    }
    camera.position.set(x,EYE_HEIGHT+terrainElevation(x,z),z);camera.rotation.set(pitch,yaw,0,'YXZ');
    if(t>hintTime){hintTime=t+90;ui();
