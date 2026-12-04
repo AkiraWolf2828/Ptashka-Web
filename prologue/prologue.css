@@ -38,3 +38,9 @@ button:focus-visible,a:focus-visible{outline:2px solid #efcc96;outline-offset:3p
 #back.court{filter:brightness(.86)}
 #back.anxiety{background-position:center 55%;filter:brightness(.89)}
 @media(prefers-reduced-motion:reduce){.wide-ka-pose{transition:none}}
+
+#back.dinner{filter:brightness(.91) saturate(.94);background-position:50% 40%}
+#back[data-focus="father"]{transform-origin:32% 36%}
+#back[data-focus="daughter"]{transform-origin:68% 36%}
+@media(max-aspect-ratio:3/4){#back.dinner[data-focus="father"]{background-position:28% center;transform-origin:56% 36%}#back.dinner[data-focus="daughter"]{background-position:72% center;transform-origin:44% 36%}}
+#back.embrace{background-position:50% 32%;filter:brightness(.93)}

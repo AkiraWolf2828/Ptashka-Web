@@ -1,7 +1,7 @@
 'use strict';
 (() => {
 const $=id=>document.getElementById(id);
-const art={...(typeof PROLOGUE_ART==='object'?PROLOGUE_ART:{}),...(typeof PROLOGUE_EMOTION_ART==='object'?PROLOGUE_EMOTION_ART:{})};
+const art={...(typeof PROLOGUE_ART==='object'?PROLOGUE_ART:{}),...(typeof PROLOGUE_EMOTION_ART==='object'?PROLOGUE_EMOTION_ART:{}),...(typeof PROLOGUE_DINNER_ART==='object'?PROLOGUE_DINNER_ART:{})};
 const back=$('back'), cast=$('cast'), scene=$('frame'), title=$('film-title'), captions=$('captions');
 const pause=$('pause'), skip=$('skip'), end=$('end'), progress=document.querySelector('#progress i');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
@@ -9,6 +9,11 @@ const PA='Канцлер Пак', KA='Ка Мин';
 const p=(image,x,h,motion='hold',bottom=0)=>({image,x,h,motion,bottom});
 const shots=[
  {d:4,bg:'doors',title:'Пташка',eyebrow:'Пролог · первая встреча',actors:[]},
+ {d:7,bg:'embrace',actors:[],line:'Накануне. Шин Хе обнимает отца и шёпотом благодарит его за прощение.'},
+ {d:7,bg:'dinner',focus:'father',actors:[],line:'Отец уговаривает её доесть и расспрашивает о том, что она видела на поле боя. Закончив ужин, Шин Хе кланяется ему.'},
+ {d:7,bg:'dinner',focus:'father',actors:[],who:PA,line:'Шин Хе, прошу тебя, не забудь. Одень своё самое лучшее платье. Ты должна быть самой красивой!'},
+ {d:7,bg:'dinner',focus:'daughter',actors:[],who:'Шин Хе',line:'Отец. Если я красивая, то мою красоту и в обносках не скрыть!'},
+ {d:5,bg:'dinner',focus:'wide',actors:[],line:'Она улыбается. Пак хмурится, но только машет рукой: знает, что дочь всё равно сделает по-своему.'},
  {d:7,bg:'court',actors:[],line:'Накануне. Шин Хе задерживается во внутреннем дворе. Над крышей падает звезда.'},
  {d:7,bg:'court',actors:[],who:'Шин Хе · про себя',line:'Мира и безопасности близким. Завтра она уйдёт во дворец, а друзья ещё ничего не знают.'},
  {d:7,bg:'doors',actors:[p('shinVeiled',60,88,'arrive',-5)],line:'Северный вход. Чёрное ханфу вместо нарядного платья, любимая заколка и катана на поясе. Она готовилась к встрече как воин, не как невеста.'},
@@ -92,7 +97,7 @@ function mountHall(shot){
 function render(i){
  stopAnims();index=i;
  const shot=shots[i],duration=shot.d*1000;scene.dataset.shot=String(i);
- back.replaceChildren();back.className=shot.bg;back.style.backgroundImage=shot.bg==='hall'?'none':'url("'+art[shot.bg]+'")';widePose=shot.bg==='hall'?mountHall(shot):null;
+ back.replaceChildren();back.className=shot.bg;back.dataset.focus=shot.focus||'';back.style.backgroundImage=shot.bg==='hall'?'none':'url("'+art[shot.bg]+'")';widePose=shot.bg==='hall'?mountHall(shot):null;
  cast.replaceChildren();title.replaceChildren();
  if(shot.title){
    const small=document.createElement('small');small.textContent=shot.eyebrow;
@@ -109,7 +114,8 @@ function render(i){
    }
  }
  if(!reduce.matches){
-   animate(back,[{transform:'scale(1.015)'},{transform:'scale(1.065) translateX('+(i%2?.6:-.6)+'%)'}],{duration,easing:'ease-out'});
+   const close=shot.focus==='father'||shot.focus==='daughter';
+   animate(back,[{transform:close?'scale(1.38)':'scale(1.015)'},{transform:close?'scale(1.47)':'scale(1.065) translateX('+(i%2?.6:-.6)+'%)'}],{duration,easing:'ease-out'});
    animate($('curtain'),[{opacity:.85},{opacity:0,offset:Math.min(.25,420/duration)},{opacity:0,offset:Math.max(.75,1-320/duration)},{opacity:i===shots.length-1?1:.42}],{duration});
  }
 }
@@ -153,7 +159,7 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden){stamp=null;cancelAnimationFrame(frame);frame=0;if(playing)for(const a of anims)a.pause();}
  else if(playing&&!finished){for(const a of anims)a.play();if(!frame)frame=requestAnimationFrame(tick);}
 });
-const required=['doors','court','anxiety','hall','throne','kaDeskFront','shinVeiled','shinKneel','shinReveal','shinSword','pakBow','pakFirst','pakSecond','pakReach','kaWrite','kaGuard','kaListen'];
+const required=['doors','dinner','embrace','court','anxiety','hall','throne','kaDeskFront','shinVeiled','shinKneel','shinReveal','shinSword','pakBow','pakFirst','pakSecond','pakReach','kaWrite','kaGuard','kaListen'];
 (async()=>{
  try{
   await Promise.race([Promise.all(required.map(k=>{
