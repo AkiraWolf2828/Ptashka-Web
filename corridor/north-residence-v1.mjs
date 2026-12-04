@@ -22,7 +22,7 @@ export const northResidence=Object.freeze({
  arcade:Array.from({length:6},(_,i)=>-42.55+i*1.96),
  posts:[[51.92,-32.19],[56.91,-32.13],[51.96,-37.43],[56.90,-37.42],[51.93,-42.46],[56.72,-42.44]],
  entry:{x:54.34,z:-24.79},
- northGate:{x:54.34,z:-44.46,label:'Ворота к садовому проходу',open:false,next:'private-garden-route'},
+ northGate:{x:54.34,z:-44.46,label:'Ворота к садовому проходу',open:true,next:'gardenPassage'},
  eastGate:{x:63.24,z:-36.73,label:'Ворота к соседним покоям',open:false,next:'private-east'}
 });
 export function northResidenceAt(x,z){
