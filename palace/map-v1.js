@@ -377,7 +377,7 @@
   if(selected==='east-palaces'&&plan.eastQuarter&&mode!=='east'){
    const go=h('button',{type:'button'},'Открыть план женского крыла');go.onclick=()=>setMode('east');detail.append(go);
   }
-  if(mode==='east')detail.append(h('p',{class:'ptmap-about'},'Шесть именных дворцов расположены по обеим сторонам Длинной восточной улицы. В игре выделен общий корпус младших наложниц: комната Шин Хе крайняя справа по общей галерее. Две соседние двери закрыты. Ворота из двора сопровождения на саму улицу пока закрыты.'));
+  if(mode==='east')detail.append(h('p',{class:'ptmap-about'},'Шесть именных дворцов расположены по обеим сторонам Длинной восточной улицы. В игре выделен общий корпус младших наложниц: дверь Шин Хе крайняя справа по общей галерее. Подойди и нажми «Войти в покои». Две соседние двери закрыты. Ворота из двора сопровождения на саму улицу пока закрыты.'));
   detail.append(h('h4',{},z.pattern==='six'?'Отдельные дворцы':'Помещения и участки'));
   const list=h('ul',{class:'ptmap-rooms'});
   for(const room of z.rooms){const li=h('li');li.append(h('span',{},room.name),h('small',{class:room.state},room.state==='walkable'?'Открыто':'На плане'));list.append(li);}

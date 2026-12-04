@@ -387,6 +387,8 @@ function start(){
   for(const side of [-1,1]){
    const pivot=new Group();pivot.position.x=side*1.28;group.add(pivot);hinges.push({pivot,side});
    const x=-side*.64;leaf(pivot,x,1.657,0,1.267,2.994,.119,red);
+   // An overlap strip seals the meeting edges of the closed scene door.
+   if(gate.portal&&side===1)leaf(pivot,-1.279,1.657,0,.061,2.994,.142,carved);
    for(const face of [-1,1]){
     const z=face*.068;
     leaf(pivot,x,1.0,z,1.046,1.015,.026,carved);
@@ -1242,7 +1244,7 @@ function start(){
  }
  function makeShinYard(){
   const B=route.court,O=route.room,G=route.gallery,opening=route.threshold;
-  groundPaving.push(B,G,O);pavingHoles.push(...route.lawns);
+  groundPaving.push(B,G);pavingHoles.push(...route.lawns);
   for(const a of route.lawns)boxArea(a,-.045,.106,lawnMaterial);
   outlineRoom(B,[{side:'s',axis:244.7,open:true},{side:'n',axis:route.courtyardEntry,open:true},{side:'e',axis:waitingCourt.line[0][1],open:true}]);
   for(const [x,z] of route.posts)lanternStand(x,z);
@@ -1252,19 +1254,14 @@ function start(){
   const sharedZ=(O.z0+B.z0)*.5,sharedD=B.z0-O.z0;
   passageWall(G.x0,O.z0,G.x1,O.z0,true);
   passageWall(G.x0,O.z0,G.x0,G.z0,true);
-  const windowZ=-110.57;
-  for(const [a,b] of [[O.z0,windowZ-.57],[windowZ+.57,G.z0]])passageWall(G.x1,a,G.x1,b,true);
-  box(G.x1,.62,windowZ,.229,1.24,1.14,plaster);
-  box(G.x1,3.266,windowZ,.214,1.068,1.14,plaster);
-  box(G.x1-.12,1.26,windowZ,.33,.13,1.25,borderStone);
-  lattice([G.x1-.118,windowZ,Math.PI/2],1.11,1.44,1.32,true);
+  passageWall(G.x1,O.z0,G.x1,G.z0,true);
   for(const r of route.adjacentRooms)passageWall(r.bounds.x1,O.z0,r.bounds.x1,G.z0,true);
   const facades=[...route.adjacentRooms,{id:'shinRoom',x:opening,bounds:O}];
   let edge=G.x0;
   for(const r of facades){
    passageWall(edge,G.z0,r.x-1.42,G.z0,true);
    const herRoom=r.id==='shinRoom';
-   shutGate(r.x,G.z0,0,herRoom,{id:r.id,label:herRoom?'Дверь в покои Шин Хе':'Соседняя комната'});
+   shutGate(r.x,G.z0,0,false,{id:r.id,label:herRoom?'Дверь в покои Шин Хе':'Соседняя комната'});
    edge=r.x+1.42;
   }
   passageWall(edge,G.z0,G.x1,G.z0,true);
@@ -1277,38 +1274,6 @@ function start(){
   box(rangeX,5.25,sharedZ,rangeW+.90,.138,.146,edgeRoof);
   ceilingTrim(rangeX,-105.60,4.11,rangeW-.35,2.54,true);
   for(const x of [243.68,249.40,254.48])lantern(x,-105.67,Math.round(x));
-  lantern(255.54,-109.23,53);
-  const cloth=surface('#8f7a68',wood,.88),paperVeil=surface('#bcb0a0',null,.92,0,{transparent:true,opacity:.32,depthWrite:false,side:DoubleSide});
-  const ceramic=surface('#d6d3bc',null,.53,.03),rice=surface('#ebe1c5',null,.85),pork=surface('#825742',null,.91),tea=surface('#705b46',null,.60);
-  const mirror=surface('#9da497',null,.61,.27);
-  for(const f of route.furniture){
-   const {x,z,w,d}=f;
-   if(f.kind==='bed'){
-    box(x,.21,z,w,.40,d,mahogany);box(x,.45,z,w-.19,.18,d-.16,cloth);
-    box(x-.45,.557,z+.05,w*.63,.075,d*.88,cover);
-    for(const a of [-1,1])for(const b of [-1,1])box(x+a*(w*.5-.06),1.20,z+b*(d*.5-.057),.112,2.4,.113,carved);
-    box(x,2.41,z,w+.14,.13,d+.13,carved);
-    const panel=new Mesh(new PlaneGeometry(w-.12,1.81),paperVeil);panel.position.set(x,1.46,z-d*.48);scene.add(panel);
-    for(const a of [-1,1]){
-     const panel=new Mesh(new PlaneGeometry(d*.94,1.81),paperVeil);panel.position.set(x+a*w*.49,1.46,z);panel.rotation.y=Math.PI/2;scene.add(panel);
-    }
-   }else if(f.kind==='mirror'){
-    box(x,.43,z,w,.78,d,mahogany);box(x,.86,z,w+.07,.096,d+.06,carved);
-    block(x,1.303,z-.08,.37,.398,.039,agedBrass,0,sphere);
-    block(x,1.303,z-.053,.312,.335,.04,mirror,0,sphere);
-    box(x+.47,.968,z+.045,.29,.135,.271,carved);box(x-.51,.966,z+.12,.18,.124,.177,ceramic);
-   }else if(f.kind==='dinner'){
-    box(x,.72,z,w,.105,d,carved);
-    for(const a of [-1,1])for(const b of [-1,1])box(x+a*w*.383,.37,z+b*d*.386,.111,.68,.111,mahogany);
-    for(const [a,b,kind] of [[-.40,.00,rice],[.10,-.08,pork],[.414,.135,rice]]){
-     block(x+a,.807,z+b,.18,.073,.18,ceramic,0,hexBase);block(x+a,.848,z+b,.112,.046,.114,kind,0,sphere);
-    }
-    cyl(x+.571,.86,z-.24,.075,.132,tea);
-    block(x+.571,.964,z-.24,.09,.056,.09,ceramic,0,sphere);
-   }else{
-    box(x,.34,z,w,.63,d,mahogany);box(x,.67,z,w+.047,.10,d+.046,carved);box(x,.40,z+d*.52,.112,.083,.035,agedBrass);
-   }
-  }
  }
  function makeWaitingCourt(){
   const p=waitingCourt,b=p.bounds,[entryX]=p.line.at(-1);
@@ -1484,7 +1449,7 @@ function start(){
   enter.hidden=!near;
   const routeMarker=routeDoors.filter(d=>d.access==='open'?approachGate(x,z,d.gate,d.waiting).near:Math.hypot(x-d.gate.x,z-d.gate.z)<2.1)
    .sort((a,b)=>Math.hypot(x-a.gate.x,z-a.gate.z)-Math.hypot(x-b.gate.x,z-b.gate.z))[0];
-  const message=routeMarker?routeMarker.gate.label+(routeMarker.access==='story'?' · пока нет доступа':routeMarker.access==='unbuilt'?' · пока закрыто':routeMarker.open<.96?' · открывается':''):n==='gate'?'Пруд можно обойти по берегу или перейти по каменному мосту.':n==='courtyard'&&x>33.37&&Math.abs(z-east.z)<1.9?'Восточные ворота ведут к жилому двору.':n==='privateCourt'&&z<-43.0&&Math.abs(x-NG.x)<1.9?'Ворота в сад открыты.':n==='garden'&&z<-70.3&&Math.abs(x-gn.x)<1.9?'Ворота ведут в дальнюю садовую галерею.':n==='eastGarden'&&x>88.1&&Math.abs(z-ee.z)<1.9?'Боковая галерея открыта.':n==='sideGallery'&&z<S.end.z+1.5?'Дальше открывается садовый двор.':n==='residence'&&z<-23.45&&Math.abs(x-narrowX)<1.9?'Северные ворота открыты.':n==='residence'&&x>60.10&&Math.abs(z-re.z)<1.7?'Проход к личным покоям открыт.':n==='courtyard'&&z>-5.68&&Math.abs(x-south.x)<1.9?'Южный проход ведёт к приёмной и стражам.':'';
+  const message=routeMarker?routeMarker.gate.label+(routeMarker.access==='story'?' · пока нет доступа':routeMarker.access==='unbuilt'?' · пока закрыто':routeMarker.access==='portal'?'':routeMarker.open<.96?' · открывается':''):n==='gate'?'Пруд можно обойти по берегу или перейти по каменному мосту.':n==='courtyard'&&x>33.37&&Math.abs(z-east.z)<1.9?'Восточные ворота ведут к жилому двору.':n==='privateCourt'&&z<-43.0&&Math.abs(x-NG.x)<1.9?'Ворота в сад открыты.':n==='garden'&&z<-70.3&&Math.abs(x-gn.x)<1.9?'Ворота ведут в дальнюю садовую галерею.':n==='eastGarden'&&x>88.1&&Math.abs(z-ee.z)<1.9?'Боковая галерея открыта.':n==='sideGallery'&&z<S.end.z+1.5?'Дальше открывается садовый двор.':n==='residence'&&z<-23.45&&Math.abs(x-narrowX)<1.9?'Северные ворота открыты.':n==='residence'&&x>60.10&&Math.abs(z-re.z)<1.7?'Проход к личным покоям открыт.':n==='courtyard'&&z>-5.68&&Math.abs(x-south.x)<1.9?'Южный проход ведёт к приёмной и стражам.':'';
   main.dataset.surface=patch?.surface||'stone';main.dataset.district=n==='eastGardenBridge'?n:extension?.id||'';
   main.dataset.routeDoors=JSON.stringify(routeDoors.map(d=>[d.gate.id,+d.open.toFixed(3),d.guards.length,d.access]));
   if(message!==label.textContent){label.textContent=message;label.hidden=!message;}

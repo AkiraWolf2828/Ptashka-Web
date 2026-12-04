@@ -51,12 +51,6 @@ export const shinWing=Object.freeze({
  lawns:[rect(241.66,246.31,-101.98,-94.48),rect(252.03,257.07,-102.72,-101.78),rect(252.03,257.07,-100.22,-93.39)],
  trees:[{x:243.38,z:-98.59,r:.43,variant:1},{x:254.82,z:-97.71,r:.43,variant:3}],
  posts:[[246.5,-100.36],[252.16,-100.45]],
- furniture:[
-  {kind:'bed',x:254.24,z:-111.20,w:2.46,d:1.59},
-  {kind:'dinner',x:256.76,z:-109.43,w:1.03,d:.65},
-  {kind:'mirror',x:257.17,z:-111.53,w:.87,d:.43},
-  {kind:'chest',x:253.18,z:-109.28,w:.95,d:.48}
- ],
  labels:{shinWest:'Служебный проход',shinCross:'Поперечная галерея',shinEast:'Галерея восточного крыла',shinCourt:'Общий двор младших наложниц',shinJunior:'Общая галерея младших наложниц',shinRoom:'Покои Шин Хе',shinSideWalk:'Боковой проход женского крыла',shinWaiting:'Двор сопровождения'},
  gates:[
   g('cabinet','Дверь кабинета',0,9.3,'z',-1,true),
@@ -70,11 +64,11 @@ export const shinWing=Object.freeze({
   g('screen','Двери восточной галереи',244.70,-53.12,'z',1),
   g('shinCourt','Ворота двора Шин Хе',244.70,-91.35,'z',1,true),
   g('shinShared','Вход в общую галерею',courtyardEntry,court.z0,'z',1),
-  g('shinRoom','Дверь в покои Шин Хе',threshold,room.z1,'z',0),
+  {...g('shinRoom','Дверь в покои Шин Хе',threshold,room.z1,'z',0),portal:'quarters'},
   g('shinSide','Боковые ворота женского крыла',258.53,-101,'x',-1),
   g('waitingYard','Ворота двора сопровождения',274,-114,'z',-1)
  ],
- mapTrace:[[0,9.32],[0,-12.95],[35.8,-12.95],[40.75,-12.95],[40.75,-17.44],[61.63,-17.44],[73,-17.44],[73,-32.05],...line,[244.7,-95.12],[249.34,-99.7],[courtyardEntry,court.z0],[courtyardEntry,-105.65],[threshold,-105.65],[threshold,room.z1],[threshold,-109.28]]
+ mapTrace:[[0,9.32],[0,-12.95],[35.8,-12.95],[40.75,-12.95],[40.75,-17.44],[61.63,-17.44],[73,-17.44],[73,-32.05],...line,[244.7,-95.12],[249.34,-99.7],[courtyardEntry,court.z0],[courtyardEntry,-105.65],[threshold,-105.65],[threshold,room.z1]]
 });
 export function shinWingAt(x,z){
  const p=shinWing;
@@ -83,15 +77,11 @@ export function shinWingAt(x,z){
   if(x>112.6)return {id:'shinCross',surface:'stone'};
   return {id:'shinWest',surface:'stone'};
  }
- const O=p.room,C=p.court,G=p.gallery;
- if(inRect(O,x,z)){
-  if((z>O.z1-.29&&Math.abs(x-p.threshold)>1.05)||z<O.z0+.25||x<O.x0+.24||x>O.x1-.27)return null;
-  if(p.furniture.some(f=>Math.abs(x-f.x)<f.w/2+.11&&Math.abs(z-f.z)<f.d/2+.12))return null;
-  return {id:'shinRoom',surface:'stone'};
- }
+ const C=p.court,G=p.gallery;
+ // A room footprint is on the map only. The hallway ends at its facade.
  if(inRect(G,x,z)){
   if(x<G.x0+.23||x>G.x1-.23)return null;
-  if((z<G.z0+.24&&Math.abs(x-p.threshold)>1.08)||(z>G.z1-.31&&Math.abs(x-p.courtyardEntry)>1.08))return null;
+  if(z<G.z0+.22||(z>G.z1-.31&&Math.abs(x-p.courtyardEntry)>1.08))return null;
   return {id:'shinJunior',surface:'stone'};
  }
  if(inRect(C,x,z)){
@@ -104,9 +94,11 @@ export function shinWingAt(x,z){
 // Re-home saves from the former standalone room without disturbing the
 // rest of the recorded palace. Future saves in the new room take priority.
 export function juniorSaveFallback(point){
- if(!point||!inRect(formerRoom,point.x,point.z))return null;
- const changed=shinWingAt(point.x,point.z);
- if(!changed||(point.label==='Покои Шин Хе'&&changed.id!=='shinRoom'))return {x:threshold,z:-105.74,yaw:0,pitch:-.04};
+ if(!point)return null;
+ const {x,z,label}=point;
+ if(!inRect(formerRoom,x,z)&&!inRect(room,x,z))return null;
+ const changed=shinWingAt(x,z);
+ if(!changed||label==='Покои Шин Хе')return {x:threshold,z:-105.74,yaw:0,pitch:-.04};
  return null;
 }
 // Start the swing before the player reaches the lintel, even on an
