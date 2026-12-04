@@ -1,8 +1,8 @@
 import {
  WebGLRenderer,Scene,PerspectiveCamera,FogExp2,Color,Vector2,Vector3,Group,Mesh,InstancedMesh,Object3D,
- BoxGeometry,CylinderGeometry,SphereGeometry,IcosahedronGeometry,PlaneGeometry,TorusGeometry,CanvasTexture,RepeatWrapping,EquirectangularReflectionMapping,
+ BoxGeometry,CylinderGeometry,SphereGeometry,IcosahedronGeometry,PlaneGeometry,TorusGeometry,CanvasTexture,TextureLoader,RepeatWrapping,EquirectangularReflectionMapping,
  SRGBColorSpace,ACESFilmicToneMapping,MeshStandardMaterial,MeshBasicMaterial,AmbientLight,HemisphereLight,
- DirectionalLight,AdditiveBlending,DoubleSide
+ DirectionalLight,AdditiveBlending,DoubleSide,PCFSoftShadowMap
 } from 'three';
 import {palace,step} from './layout.mjs';
 
@@ -20,7 +20,11 @@ if(renderer)try{start();}catch(e){$('unsupported').hidden=false;$('controls').hi
 function start(){
  const scene=new Scene();scene.background=new Color('#425064');scene.fog=new FogExp2('#425064',.0265);
  const camera=new PerspectiveCamera(65,1,.065,70);camera.rotation.order='YXZ';
- renderer.outputColorSpace=SRGBColorSpace;renderer.toneMapping=ACESFilmicToneMapping;renderer.toneMappingExposure=1.38;
+ renderer.outputColorSpace=SRGBColorSpace;renderer.toneMapping=ACESFilmicToneMapping;renderer.toneMappingExposure=1.31;
+ const litDesktop=!matchMedia('(any-pointer:coarse)').matches;
+ if(litDesktop){
+   renderer.shadowMap.enabled=true;renderer.shadowMap.type=PCFSoftShadowMap;
+ }
  const fit=()=>{const w=main.clientWidth,h=main.clientHeight;if(!w||!h)return;camera.aspect=w/h;
   camera.fov=w<h?74:61;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,w<h?1.50:1.55));renderer.setSize(w,h,false);};
  addEventListener('resize',fit);fit();
@@ -46,6 +50,31 @@ function start(){
   const t=new CanvasTexture(c);t.colorSpace=SRGBColorSpace;t.wrapS=t.wrapT=RepeatWrapping;t.anisotropy=Math.min(5,renderer.capabilities.getMaxAnisotropy());return t;
  }
  const wood=texture('wood'),stone=texture('stone'),glow=texture('glow'),shadow=texture('shadow');
+ const textureLoader=new TextureLoader();
+ let loaded=0;main.dataset.artCount='0';
+ function finishTex(){
+  if(litDesktop)renderer.shadowMap.needsUpdate=true;
+  main.dataset.artCount=String(++loaded);
+ }
+ function loadTex(file,materials,{bump=0,repeatX=1,repeatY=1}={}){
+  return textureLoader.load('textures/'+file,tex=>{
+   tex.colorSpace=SRGBColorSpace;tex.wrapS=tex.wrapT=RepeatWrapping;
+   tex.repeat.set(repeatX,repeatY);tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+   for(const mat of materials){
+    mat.map=tex;if(bump>0){mat.bumpMap=tex;mat.bumpScale=bump;}
+    mat.needsUpdate=true;
+   }
+   finishTex();
+  },undefined,()=>{});
+ }
+ function fiber(){
+   const c=document.createElement('canvas');c.width=128;c.height=256;
+   const pen=c.getContext('2d'),g=pen.createRadialGradient(63,132,5,63,132,132);
+   g.addColorStop(0,'#fff2cb');g.addColorStop(.44,'#eec18b');g.addColorStop(.78,'#b27650');g.addColorStop(1,'#754027');
+   pen.fillStyle=g;pen.fillRect(0,0,128,256);
+   for(let j=0;j<3900;j++){pen.fillStyle=j%3?'#5e3a221d':'#fff4d818';pen.fillRect(seed(j+700)*128,seed(j+21)*256,.6+seed(j+38)*1.3,1+seed(j+447)*5);}
+   const out=new CanvasTexture(c);out.colorSpace=SRGBColorSpace;out.wrapS=RepeatWrapping;return out;
+ }
  const skymap=document.createElement('canvas');skymap.width=1024;skymap.height=512;
  const sk=skymap.getContext('2d'),sky=sk.createLinearGradient(0,0,0,512);
  for(const [a,b] of [[0,'#1c2a43'],[.21,'#303d57'],[.44,'#526079'],[.52,'#7d7783'],[.62,'#505363'],[1,'#343842']])sky.addColorStop(a,b);
@@ -57,18 +86,25 @@ function start(){
  }
  const skTex=new CanvasTexture(skymap);skTex.colorSpace=SRGBColorSpace;skTex.mapping=EquirectangularReflectionMapping;scene.background=skTex;
  const surface=(color,map=null,roughness=.76,metalness=0,extra={})=>new MeshStandardMaterial({color,map,roughness,metalness,...extra});
- const red=surface('#9f4635',wood,.62), redLit=surface('#c3543a',wood,.68), mahogany=surface('#674334',wood,.82);
- const carved=surface('#b06a4b',wood,.66), beam=surface('#503823',wood), timber=surface('#92643e',wood);
+ const red=surface('#d6b3ab',wood,.47), redLit=surface('#e0b7a0',wood,.54), mahogany=surface('#66504a',wood,.57);
+ const carved=surface('#d7b092',wood,.49), beam=surface('#58483b',wood,.61), timber=surface('#91735b',wood,.59);
  const teal=surface('#427575',wood,.73), blue=surface('#3d515e',wood), verdigris=surface('#748d6a',wood,.75);
  const gold=surface('#cf9849',null,.51,.32), iron=surface('#5d513d',null,.44,.49);
- const white=surface('#b3afb0',stone,.86), plinth=surface('#817d7b',stone), plaster=surface('#9e7065',stone);
- const floorColors=['#989d9d','#8e8f91','#a1a1a1','#93999a','#93908c','#848a8f','#989995'].map(c=>surface(c,stone,.83));
+ const white=surface('#c4bcb0',stone,.73), plinth=surface('#9f9690',stone,.74), plaster=surface('#8e7770',stone,.89);
+ const floorColors=['#b6b5b4','#a9a9a7','#b2b1ad','#a5abae','#b9b1a6','#9ea3aa','#a9a9a2'].map(c=>surface(c,stone,.48,.06));
  const under=surface('#777878',stone,.84), floorEdge=surface('#777d80',stone,.86);
- const paper=surface('#e0b988',null,.84,0,{emissive:'#d7954c',emissiveIntensity:.23});
- const lanternPaper=surface('#ffc67a',null,.49,0,{emissive:'#f49942',emissiveIntensity:1.65});
+ const paperMap=fiber();
+ const paper=surface('#b9a184',paperMap,.77,0,{emissive:'#e6ab60',emissiveIntensity:.43,emissiveMap:paperMap});
+ const lanternPaper=surface('#ffd69a',paperMap,.60,0,{emissive:'#ffbc6b',emissiveIntensity:2.08,emissiveMap:paperMap});
+ const ornament=surface('#f3d9b8',null,.52,.09);
+ const beamTrim=surface('#e5b97c',null,.53,.13);
+ loadTex('lacquer.webp',[red,redLit,carved],{bump:.020});
+ loadTex('stone.webp',[white,plinth,...floorColors],{bump:.019});
+ loadTex('plaster.webp',[plaster],{bump:.014});
+ loadTex('filigree.webp',[ornament,beamTrim],{bump:.010});
  const silk=surface('#843a2b',null,.88);const darkRoof=surface('#343e46',null,.83), edgeRoof=surface('#6e6445',null,.79);
  const boxG=new BoxGeometry(1,1,1),cylG=new CylinderGeometry(1,1,1,16),sphere=new SphereGeometry(1,16,10),plane=new PlaneGeometry(1,1);
- const items=[];const independent=[];
+ const items=[];const independent=[],treeParts=[],treeBranches=[],treeInstances=[];
  function block(x,y,z,w,h,d,m,rot=0,g=boxG,rx=0,rz=0){
   items.push({x,y,z,w,h,d,m,rot,g,rx,rz});
  }
@@ -79,9 +115,9 @@ function start(){
  function torus(x,y,z,r,t,m,rot=0){
   const o=new Mesh(new TorusGeometry(r,t,5,20),m);o.position.set(x,y,z);o.rotation.y=rot;scene.add(o);return o;
  }
- function overlay(x,y,z,size,map,bright=false){
+ function overlay(x,y,z,size,map,bright=false,aspect=1,angle=0){
   const m=new MeshBasicMaterial({map,transparent:true,opacity:bright?.37:.56,color:bright?'#feaf66':'#14151d',depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,...(bright?{blending:AdditiveBlending}:{})});
-  const p=new Mesh(plane,m);p.position.set(x,y,z);p.rotation.x=-Math.PI/2;p.scale.set(size,size,1);p.renderOrder=bright?2:1;scene.add(p);
+  const p=new Mesh(plane,m);p.position.set(x,y,z);p.rotation.x=-Math.PI/2;p.rotation.z=angle;p.scale.set(size*aspect,size,1);p.renderOrder=bright?2:1;scene.add(p);
  }
  function column(x,z,h=4.03){
   box(x,.119,z,.66,.23,.66,plinth);box(x,.255,z,.57,.10,.57,white);
@@ -89,6 +125,11 @@ function start(){
   cyl(x,3.78,z,.238,.14,carved);box(x,3.98,z,.67,.26,.67,redLit);
   for(const [w,y,m] of [[.78,4.12,teal],[.63,4.23,verdigris],[.87,4.32,mahogany]])box(x,y,z,w,.12,w,m);
   overlay(x,.014,z,1.42,shadow);
+  cyl(x,.422,z,.252,.040,gold);cyl(x,3.719,z,.253,.034,gold);
+  for(const yy of [.552,3.64]){
+   const ban=new Mesh(new CylinderGeometry(.226,.226,.143,23,1,true),ornament);
+   ban.position.set(x,yy,z);scene.add(ban);
+  }
  }
  function tile(cx,cz,w,d,i){
   box(cx,-.044,cz,w-.026,.086,d-.026,floorColors[i%floorColors.length]);
@@ -121,11 +162,21 @@ function start(){
   cyl(x,y-.435,z,.011,.30,iron);cyl(x,y-.586,z,.038,.16,silk);
   const halo=new Mesh(new PlaneGeometry(1.33,1.33),new MeshBasicMaterial({map:glow,transparent:true,opacity:.37,blending:AdditiveBlending,depthWrite:false}));
   halo.position.set(x,y,z);scene.add(halo);independent.push([halo,phase,true]);
-  overlay(x-.12,.022,z,4.04,glow,true);
+  overlay(x-.17,.020,z,4.10,glow,true,.86);
+  overlay(x-.12,.021,z,2.13,glow,true,.55);
+  for(const s of [-1,1]){
+    box(x+s*.18,y+.273,z,.046,.12,.485,iron);box(x,y+.27,z+s*.205,.48,.074,.038,gold);
+    box(x+s*.168,y-.285,z,.040,.065,.37,iron);
+  }
  }
  function carvedBeam(x,z,length,east=false){
   for(const [h,w,m] of [[3.89,.13,gold],[4.01,.26,mahogany],[4.17,.102,teal],[4.26,.085,verdigris],[4.39,.20,red]]){
    box(x,h,z,east?length:w,.10,east?w:length,m);
+  }
+  for(const side of [-1,1]){
+   const v=side*.137;
+   box(x+(east?0:v),4.082,z+(east?v:0),east?length-.16:.035,.194,east?.035:length-.16,ornament);
+   box(x+(east?0:v*1.12),4.225,z+(east?v*1.12:0),east?length-.16:.022,.048,east?.022:length-.16,beamTrim);
   }
  }
  function door(anchor,{open=false,outer=false}={}){
@@ -145,7 +196,8 @@ function start(){
   for(const s of [-1,1]){
    local(anchor,s*.67,.988,0,1.28,1.77,.16,red);
    local(anchor,s*.67,1.06,-.10,.96,.96,.09,mahogany);
-   local(anchor,s*.67,1.06,-.16,.83,.80,.045,redLit);
+   local(anchor,s*.67,1.06,-.164,.83,.80,.045,ornament);
+   for(const k of [-1,1])local(anchor,s*.67,1.06+k*.407,-.196,.86,.021,.022,gold);
    const p=rotateLocal(anchor,s*.67,0);lattice([...p,anchor[2]],1.18,1.25,1.89,true);
    const [rx,rz]=rotateLocal(anchor,s*.205,-.13);
    local(anchor,s*.205,1.32,-.098,.18,.19,.04,gold);
@@ -169,9 +221,13 @@ function start(){
  for(let i=0;i<nodes.length-1;i++){
   const z=(nodes[i]+nodes[i+1])/2,len=nodes[i]-nodes[i+1];
   box(-2.32,1.88,z,.19,3.70,len,plaster);
+  box(-2.31,4.082,z,.20,.727,len,mahogany);
   box(-2.19,.47,z,.11,.73,len-.19,red);
   box(-2.15,.85,z,.13,.10,len-.28,carved);
   lattice([-2.16,z,-Math.PI/2],len-.62,1.88,1.04,true);
+  box(-2.086,3.112,z,.077,.32,len-.37,ornament);
+  box(-2.082,3.289,z,.067,.039,len-.34,gold);
+  overlay(-.65,.018,z+.035,3.1,glow,true,1.06,.08);
   carvedBeam(-2.16,z,len);
   if(z>-10.4){
    carvedBeam(2.16,z,len);
@@ -186,14 +242,17 @@ function start(){
    const x0=start+(end-start)*i/3,x1=start+(end-start)*(i+1)/3,x=(x0+x1)/2,d=x1-x0;
    carvedBeam(x,zz,d,true);
    if(zz<-14){
-    box(x,1.90,zz,d,3.72,.17,plaster);box(x,.44,zz,d-.2,.72,.15,red);lattice([x,zz+.108,Math.PI],d-.58,1.78,1.04,true);
+    box(x,1.90,zz,d,3.72,.17,plaster);box(x,.44,zz,d-.2,.72,.15,red);lattice([x,zz+.17,Math.PI],d-.58,1.78,1.04,true);
    }else{
     box(x,.51,zz,d-.24,.12,.24,carved);box(x,.12,zz,d-.27,.12,.22,plinth);
     for(let k=-2;k<=2;k++)box(x+k*.43,.33,zz,.083,.32,.083,mahogany);
    }
   }
  }
- box(0,1.84,-15.22,4.51,3.68,.22,plaster);lattice([0,-15.08,Math.PI],2.65,1.78,1.03,true);
+ box(0,1.84,-15.22,4.51,3.68,.22,plaster);lattice([0,-14.99,Math.PI],2.65,1.78,1.03,true);
+ box(0,4.054,-15.16,4.51,.79,.18,mahogany);
+ box(0,3.814,-15.03,4.22,.216,.104,ornament);
+ box(0,3.971,-14.99,4.43,.040,.060,gold);
  box(0,1.67,9.47,4.51,3.35,.20,red);
  door([0,9.30,0]);
  door([10.15,-12.95,Math.PI/2],{open:true,outer:true});
@@ -212,9 +271,10 @@ function start(){
   const x=2.24+j*.707;box(x,4.35,-12.95,.10,.133,4.64,j%4===0?teal:timber);
   if(j%4===0)box(x,4.24,-12.95,.19,.09,4.56,mahogany);
  }
- const courtFloor=surface('#737d81',stone);
+ const courtFloor=surface('#737d81',stone);loadTex('stone.webp',[courtFloor],{bump:.012,repeatX:8,repeatY:8});
  box(18,-.34,-11,24,.34,31,courtFloor);
  box(6.8,-.52,3.6,8.9,.61,20.5,courtFloor);
+ box(6.77,-.534,-8.70,8.91,.54,4.35,courtFloor);
  // A distant enclosure and roofs outside the playable footprint establish the
  // courtyard view without opening its navigation yet.
  function distantHall(x,z,w,d){
@@ -252,13 +312,13 @@ function start(){
  for(let x=10.6;x<19;x+=1.38)for(let z=-15.5;z<-9.3;z+=1.38){
   box(x,-.162,z,1.35,.1,1.35,floorColors[(Math.floor(x+z+99))%7]);
  }
- const leaf=['#2e3b2b','#3e543c','#4d6448','#344e46','#67714e','#263d36'].map(c=>surface(c,null,1));const twig=new IcosahedronGeometry(1,1);
+ const leaf=['#2e3b2b','#3e543c','#4d6448','#344e46','#67714e','#263d36'].map(c=>surface(c,null,1));const twig=new IcosahedronGeometry(1,1),treeBark=beam.clone();
  function tree(x,z,i){
-  cyl(x,1.20,z,.115,2.64,beam);
+  treeParts.push([x,z,i]);cyl(x,1.20,z,.115,2.64,treeBark);
   for(let k=0;k<6;k++){
    const a=k*2.39+i;const ex=x+Math.cos(a)*(.75+.43*seed(k+10)),ez=z+Math.sin(a)*(.59+.45*seed(k+117)),ey=2.42+seed(k+1)*1.25;
    const start=new Vector3(x,1.66+seed(k+35)*.7,z),end=new Vector3(ex,ey,ez),diff=end.clone().sub(start);
-   const branch=new Mesh(cylG,beam);branch.position.copy(start.clone().addScaledVector(diff,.5));branch.scale.set(.047,diff.length(),.047);branch.quaternion.setFromUnitVectors(new Vector3(0,1,0),diff.normalize());scene.add(branch);
+   const branch=new Mesh(cylG,beam);branch.position.copy(start.clone().addScaledVector(diff,.5));branch.scale.set(.047,diff.length(),.047);branch.quaternion.setFromUnitVectors(new Vector3(0,1,0),diff.normalize());scene.add(branch);treeBranches.push(branch);
    for(let j=0;j<20;j++){
     const ang=j*2.39,rr=.22+seed(j+k*37+i*9)*.58;
     const fx=ex+Math.sin(ang)*rr,fz=ez+Math.cos(ang)*rr,fy=ey+seed(j+72+k*59)*.62-.29;
@@ -271,10 +331,15 @@ function start(){
   box(x,-.11,z,1.88,.18,1.63,plinth);box(x,-.016,z,1.60,.07,1.35,verdigris);
  }
  // Warm pools on the timber; ambient light and the courtyard retain cool depth.
- scene.add(new HemisphereLight('#bac4dd','#695340',1.50),new AmbientLight('#edcaa3',.34));
- const moon=new DirectionalLight('#aad0ff',1.05);moon.position.set(6,7,-8);scene.add(moon);
- const interior=new DirectionalLight('#ffc586',.60);interior.position.set(-5,5,9);scene.add(interior);
- const warm=new DirectionalLight('#ffad62',.44);warm.position.set(1,2,-14);scene.add(warm);
+ scene.add(new HemisphereLight('#b8bfd5','#755641',1.21),new AmbientLight('#c4aa8d',.25));
+ const moon=new DirectionalLight('#a3bedf',1.08);moon.position.set(5,12,2);moon.target.position.set(0,0,-3);scene.add(moon,moon.target);
+ if(litDesktop){
+  moon.castShadow=true;const c=moon.shadow.camera;c.left=-14;c.right=14;c.top=18;c.bottom=-18;c.near=.5;c.far=31;
+  moon.shadow.mapSize.set(1024,1024);moon.shadow.bias=-.00015;moon.shadow.normalBias=.026;
+  renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
+ }
+ const interior=new DirectionalLight('#ffc284',1.06);interior.position.set(-5,5,9);scene.add(interior);
+ const warm=new DirectionalLight('#ffad62',.53);warm.position.set(1,2,-14);scene.add(warm);
  // Low cost geometry: group identical surfaces into batches instead of hundreds
  // of draw calls. The lantern shades and rings are the only independent pieces.
  const buckets=new Map();
@@ -287,7 +352,21 @@ function start(){
   const m=new InstancedMesh(bucket[0].g,bucket[0].m,bucket.length);
   bucket.forEach((v,i)=>{temp.position.set(v.x,v.y,v.z);temp.rotation.set(v.rx,v.rot,v.rz);temp.scale.set(v.w,v.h,v.d);temp.updateMatrix();m.setMatrixAt(i,temp.matrix);});
   m.instanceMatrix.needsUpdate=true;m.computeBoundingSphere();scene.add(m);
+  if(litDesktop){m.castShadow=!floorColors.includes(m.material)&&m.material!==courtFloor;m.receiveShadow=true;}
+  if(leaf.includes(m.material)||m.material===treeBark)treeInstances.push(m);
  }
+ const evergreens=[];
+ textureLoader.load('textures/pine.webp',tex=>{
+   tex.colorSpace=SRGBColorSpace;tex.anisotropy=Math.min(5,renderer.capabilities.getMaxAnisotropy());
+   const mat=new MeshBasicMaterial({map:tex,color:'#b7bcc5',transparent:false,alphaTest:.47,side:DoubleSide,toneMapped:false});
+   for(const [x,z,i] of treeParts){
+    const height=3.63+(i%3)*.22,ratio=tex.image.width/tex.image.height;
+    const planeTree=new Mesh(plane,mat);planeTree.position.set(x,height*.5-.045,z);planeTree.scale.set(height*ratio*(i%2?-1:1),height,1);
+    scene.add(planeTree);evergreens.push(planeTree);
+   }
+   for(const m of [...treeInstances,...treeBranches])m.visible=false;
+   finishTex();
+ },undefined,()=>{});
  scene.updateMatrixWorld(true);
  let {x,z,yaw}=palace.route.spawn,pitch=-.037,joyX=0,joyY=0,last=0,look=null,stickId=null,near=false,hintTime=0;
  const EYE_HEIGHT=1.67;
@@ -369,10 +448,11 @@ function start(){
     main.dataset.eyeHeight=camera.position.y.toFixed(3);
    }
   }
+  for(const tree of evergreens)tree.rotation.y=Math.atan2(camera.position.x-tree.position.x,camera.position.z-tree.position.z);
   for(const [mesh,phase,halo] of independent){
    const f=reduced?0:Math.sin(t*.0029+phase)*.046+Math.sin(t*.0057+phase)*.019;
    if(halo){mesh.quaternion.copy(camera.quaternion);mesh.material.opacity=.31+f;}
-   else mesh.material.emissiveIntensity=1.63+f;
+   else mesh.material.emissiveIntensity=2.07+f;
   }
   renderer.render(scene,camera);
  }
