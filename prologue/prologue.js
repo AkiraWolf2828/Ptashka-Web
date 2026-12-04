@@ -125,7 +125,7 @@ const required=['doors','hall','throne','shinVeiled','shinKneel','shinReveal','s
   if(!finished)begin();
  }catch{
   if(!finished)$('subtitle').textContent='Не удалось загрузить кадры пролога. Обнови страницу или открой кабинет.';
-  skip.textContent='В кабинет';skip.onclick=()=>location.assign('../');
+  skip.textContent='В кабинет';skip.onclick=()=>location.assign('../?cabinet=1');
  }
 })();
 })();
