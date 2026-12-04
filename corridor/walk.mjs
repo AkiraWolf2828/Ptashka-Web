@@ -289,8 +289,9 @@ function start(){
   m.instanceMatrix.needsUpdate=true;m.computeBoundingSphere();scene.add(m);
  }
  scene.updateMatrixWorld(true);
- let {x,z,yaw}=palace.route.spawn,pitch=-.037,joyX=0,joyY=0,last=0,travel=0,look=null,stickId=null,near=false,hintTime=0;
- const keys=new Set(), fwdV=new Vector2(), desired=new Vector2();
+ let {x,z,yaw}=palace.route.spawn,pitch=-.037,joyX=0,joyY=0,last=0,look=null,stickId=null,near=false,hintTime=0;
+ const EYE_HEIGHT=1.67;
+ const keys=new Set(), fwdV=new Vector2(), desired=new Vector2(), velocity=new Vector2(), target=new Vector2();
  const hint=()=>$('controls').classList.add('faded');
  const moveKeys=['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
  function goCabinet(){if(near)location.assign(palace.portals.cabinetDoor.href);}
@@ -300,8 +301,8 @@ function start(){
   if(moveKeys.includes(e.code)){e.preventDefault();keys.add(e.code);hint();}
  });
  addEventListener('keyup',e=>keys.delete(e.code));
- const hideInput=()=>{keys.clear();look=null;stickId=null;joyX=joyY=0;stick.style.setProperty('--jx','0px');stick.style.setProperty('--jy','0px');view.classList.remove('grabbing');};
- addEventListener('blur',hideInput);
+ const hideInput=()=>{keys.clear();velocity.set(0,0);look=null;stickId=null;joyX=joyY=0;stick.style.setProperty('--jx','0px');stick.style.setProperty('--jy','0px');view.classList.remove('grabbing');};
+ addEventListener('blur',hideInput);document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden)hideInput();});
  view.addEventListener('pointerdown',e=>{
   if(e.button!==0||look)return;
   look={id:e.pointerId,x:e.clientX,y:e.clientY};view.setPointerCapture(e.pointerId);view.classList.add('grabbing');hint();
@@ -345,21 +346,27 @@ function start(){
  function frame(t){
   requestAnimationFrame(frame);
   if(document.hidden){last=0;return;}
-  const dt=last?Math.min((t-last)/1000,.052):0;last=t;
+  const dt=last?Math.min((t-last)/1000,.12):0;last=t;
   if(!guide.open){
    yaw+=(Number(keys.has('ArrowLeft'))-Number(keys.has('ArrowRight')))*dt*1.68;
    const f=Number(keys.has('KeyW')||keys.has('ArrowUp'))-Number(keys.has('KeyS')||keys.has('ArrowDown'))-joyY;
    const s=Number(keys.has('KeyD'))-Number(keys.has('KeyA'))+joyX;
    desired.set(s,f);if(desired.lengthSq()>1)desired.normalize();
    fwdV.set(-Math.sin(yaw),-Math.cos(yaw));
-   const gain=dt*3.0;
-   const [nx,nz]=step(x,z,(fwdV.x*desired.y+Math.cos(yaw)*desired.x)*gain,(fwdV.y*desired.y-Math.sin(yaw)*desired.x)*gain);
-   const stride=Math.hypot(nx-x,nz-z);travel+=stride;
-   x=nx;z=nz;
-   const bob=reduced?0:Math.min(stride*30,1)*Math.sin(travel*8.6)*.023;
-   camera.position.set(x,1.67+bob,z);camera.rotation.set(pitch,yaw,0,'YXZ');
+   target.set(fwdV.x*desired.y+Math.cos(yaw)*desired.x,fwdV.y*desired.y-Math.sin(yaw)*desired.x).multiplyScalar(3);
+   // Integrate small time slices for smooth acceleration and consistent wall
+   // collision at lower frame rates. Walking never changes eye height or tilt.
+   const count=Math.max(1,Math.ceil(dt/.016)),slice=dt/count;
+   const blend=1-Math.exp(-slice/(desired.lengthSq()>.001?.085:.050));
+   for(let j=0;j<count;j++){
+    velocity.lerp(target,blend);
+    if(velocity.lengthSq()<.00002)velocity.set(0,0);
+    const [nx,nz]=step(x,z,velocity.x*slice,velocity.y*slice);x=nx;z=nz;
+   }
+   camera.position.set(x,EYE_HEIGHT,z);camera.rotation.set(pitch,yaw,0,'YXZ');
    if(t>hintTime){hintTime=t+90;ui();
     main.dataset.position=[x,z,yaw].map(v=>v.toFixed(3)).join(',');
+    main.dataset.eyeHeight=camera.position.y.toFixed(3);
    }
   }
   for(const [mesh,phase,halo] of independent){
