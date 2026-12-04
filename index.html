@@ -33,4 +33,47 @@ function perform(cmd){if(s.ended)return;let t='',sp='',mode='explore';switch(cmd
 $('backview').onclick=()=>move('entry');$('custom').onsubmit=e=>{e.preventDefault();const raw=$('command').value.trim();if(!raw||s.ended)return;const q=raw.toLowerCase();$('command').value='';const routes=[[/окн/,'window'],[/курильниц/,'incense'],[/полк|книг/,'books'],[/свитк|столик/,'side'],[/стол|император/,'desk'],[/выход|вход/,'entry']];if(/подой|идти|пойти|перей|вернут|отойти/.test(q)){const r=routes.find(([re])=>re.test(q));if(r){move(r[1]);return}}const commands=[[/поклон/,'поклон'],[/отвест.*взгляд/,'отвести взгляд'],[/взгляд|глаз/,'взгляд'],[/сесть|сяду/,'сесть'],[/встать/,'встать'],[/колен/,'колено'],[/волос/,'волосы'],[/катан|рукоят/,'катана'],[/ждать|молч/,'ждать'],[/взять.*свит/,'взять свиток'],[/прочитать/,'прочитать'],[/положить/,'положить'],[/осмотр/,'осмотр']];const c=commands.find(([re])=>re.test(q));if(c){perform(c[1]);return}if(/^[«"—-]|спрос|скаж|говор|зачем|почему|для чего/.test(q)){s.met=true;tick();log('Шин Хе: '+raw);say('Ка-Мин выслушивает тебя. «Продолжайте». (Пробная реакция на свободную реплику.)','greeting','Ка-Мин');return}say('Пока это действие не распознано. Попробуй «подойти к окну», «поклониться» или введи реплику в кавычках.',s.mode,s.speaker)};
 $('look').onclick=()=>{labels=!labels;render()};$('inventory').onclick=()=>modal('Личные вещи',['Шин Хе · 25 лет','Катана — зеркальный клинок, чёрные матовые ножны. Именная гравировка и символ феникса.','Чёрное ханфу · повязки на руках · любимая заколка.'],el=>{const im=document.createElement('img');im.src=embeddedAssets.shin;im.alt='Шин Хе';im.style.cssText='max-width:140px;display:block;margin:auto';el.prepend(im)});$('journal').onclick=()=>modal('Дневник',s.log.length?s.log:['Пока записей нет.']);$('save').onclick=save;$('settings').onclick=()=>modal('Меню',['Пташка · прототип 0.2','Сюжетные реплики являются пробной адаптацией.'],el=>{addButton(el,'Загрузить игру',load);addButton(el,'Начать заново',restart);addButton(el,'Сохранить',save)});$('close').onclick=()=>$('modal').close();
 for(let i=0;i<20;i++){const d=document.createElement('i');d.className='dust';d.style.left=(8+(i*37)%85)+'%';d.style.top=(10+(i*23)%75)+'%';d.style.animationDelay=-(i*.71)+'s';$('dust').append(d)}render();
-</script></body></html>
+</script>
+<style id="immersive-style">
+body{overflow:hidden}#game{max-width:none;height:100dvh;min-height:0;position:relative;display:grid;place-items:center;background:#100e0c}#game>header,#game>footer,#location,#backview,#navigation,#actionbar,#custom{display:none!important}
+#stage{width:min(100vw,177.7778dvh);height:min(100dvh,56.25vw);aspect-ratio:16/9;overflow:hidden}
+#spots{position:absolute;inset:0;pointer-events:none}
+#spots .hot{pointer-events:auto;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:8px;opacity:1!important;outline:none;padding:0;color:transparent;min-width:0;min-height:0}
+#spots .hot span{display:none!important}
+@media(hover:hover) and (pointer:fine){#spots .hot:hover{background:#ffdf8610!important;box-shadow:inset 0 0 16px #f4d38b22!important}}
+#spots .hot:focus-visible{outline:2px solid #e8c182}
+#panel{position:fixed;bottom: max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(94vw,620px);max-height:55dvh;overflow:auto;min-height:0;margin:0;padding:16px;z-index:6;background:#211913f5;border:1px solid #ad854d;box-shadow:0 5px 25px #0009}
+#panel[hidden]{display:none!important}#panel #custom.immersive-open{display:flex!important}
+#story{min-height:0}#choices{gap:7px}#choices button{font-size:15px;min-height:44px}#panel-close{float:right;padding:5px 12px;min-height:36px;margin-left:10px}
+@media(max-width:650px){#panel{padding:12px;max-height:60dvh}#choices button{flex:1 1 43%}#panel #command{font-size:16px}}
+</style>
+<script>
+(()=>{
+const stage=$('stage'),panel=$('panel'),choices=$('choices'),custom=$('custom');
+const close=document.createElement('button');close.id='panel-close';close.textContent='×';close.setAttribute('aria-label','Закрыть окно действий');panel.prepend(close);
+function hide(){panel.hidden=true;custom.classList.remove('immersive-open')}
+function show(){panel.hidden=false}
+close.onclick=hide;
+const oldRender=render, oldUpdate=updateView;
+const size={flowers:[14,21],window:[26,34],scrolls:[17,12],emperor:[13,20],desk:[23,13],screen:[21,20],incense:[15,24],books:[20,28],rug:[34,17],exit:[30,10]};
+function selfMenu(){if(s.ended){render();return}custom.classList.add('immersive-open');$('speaker').textContent='Шин Хе';$('story').textContent='Что сделать?';choices.replaceChildren();for(const [name,cmd] of [['Поклониться','поклон'],['Взгляд','взгляд'],['Отвести взгляд','отвести взгляд'],['Сесть','сесть'],['Встать','встать'],['На колено','колено'],['Скрестить руки','руки'],['Поправить волосы','волосы'],['Коснуться катаны','катана'],['Подождать','ждать']])button(name,()=>perform(cmd));if(s.held)button('Вернуть свиток',()=>perform('положить'));button('В центр',()=>move('middle'));button('Общий вид',()=>{move('entry');hide()});button('Личные вещи',()=>$('inventory').click());button('Дневник',()=>$('journal').click());button('Меню игры',()=>$('settings').click());show()}
+function objectMenu(o){if(s.ended){render();return}custom.classList.remove('immersive-open');$('speaker').textContent=o.name;$('story').textContent=o.text||'Император занят бумагами.';choices.replaceChildren();
+const p=near[o.id];
+if(p&&s.position!==p)button('Подойти',()=>{move(p);objectMenu(o)});
+button(o.id==='emperor'?'Заговорить':'Осмотреть',()=>{if(s.position!==p&&p)move(p);inspect(o.id)});
+if(o.id==='emperor'){button('Поклониться',bow);button('Посмотреть на него',()=>perform('взгляд'));button('Своя реплика',()=>{custom.classList.add('immersive-open');$('command').focus()});if(s.mode==='decision')button('Продолжить разговор',()=>render())}
+if(o.id==='rug')button('Перейти в центр',()=>{move('middle');hide()});
+if(o.id==='exit')button('Вернуться к входу',()=>{move('entry');hide()});
+show()}
+updateView=function(){oldUpdate();const [x,y,X,Y]=crops[s.position];const ratio=(16/9)*(X-x)/(Y-y);const ww=Math.min(1,ratio/(16/9)),hh=Math.min(1,(16/9)/ratio);
+for(const b of $('spots').children){const o=objects.find(v=>v.name===b.getAttribute('aria-label'));if(!o)continue;const [w,h]=size[o.id]||[12,12];b.style.width=Math.min(100,w/(X-x)*ww)+'%';b.style.height=Math.min(100,h/(Y-y)*hh)+'%';b.style.zIndex=String(1000-Math.round(w*h));b.onclick=e=>{e.stopPropagation();objectMenu(o)}}
+};
+render=function(){oldRender();custom.classList.remove('immersive-open');if(s.mode==='explore'&&!s.ended){choices.replaceChildren();button('Продолжить осмотр',hide)}else if(s.mode==='greeting'||s.mode==='decision'){button('Своя реплика',()=>{custom.classList.add('immersive-open');$('command').focus()})}show()};
+stage.addEventListener('click',e=>{if(e.target.closest('.hot'))return;if(!panel.hidden){hide();return}selfMenu()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modal').open){if(panel.hidden)selfMenu();else hide()}});
+render();hide();
+let seen=false;try{seen=localStorage.getItem('ptashka-immersive-intro-v1')==='1'}catch(e){}
+if(!seen){modal('Пташка — первая встреча',['Нажимайте прямо на предметы и персонажей, чтобы открыть доступные действия.','Коснитесь свободного места сцены, чтобы открыть личные действия, перемещение и меню игры. Нажмите вне окна действий, чтобы закрыть его.'],el=>{addButton(el,'Начать',()=>{try{localStorage.setItem('ptashka-immersive-intro-v1','1')}catch(e){}$('modal').close();hide()})})}
+})();
+</script>
+</body></html>
