@@ -258,6 +258,7 @@ function refreshWelcome(){
  start.textContent=selected?'Смотреть с начала':'Начать историю';
  if(selected==='prologue')place.textContent=state.prologue.status==='playing'?'Продолжить пролог с сохранённого места':'Продолжить с конца пролога';
  else if(selected==='cabinet')place.textContent='Сохранено в кабинете императора';
+ else if(selected==='quarters')place.textContent='Сохранено в покоях Шин Хе';
  else if(selected==='walk')place.textContent='Место сохранения: '+(state.walk.label||'Дворцовая галерея');
 }
 function warmScene(i){
@@ -306,6 +307,7 @@ resumeStory.addEventListener('click',()=>{
  const state=progressStore?.read();
  if(state?.active==='cabinet'){location.assign('../?cabinet=1&resume=1&v=audience');return;}
  if(state?.active==='walk'){location.assign('../corridor/?resume=1&v=progress');return;}
+ if(state?.active==='quarters'){location.assign('../junior-room/?resume=1');return;}
  openFilm(state?.prologue);
 });
 })();

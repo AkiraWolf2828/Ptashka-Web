@@ -2,12 +2,13 @@
 window.PTASHKA_PROGRESS=(()=>{
  const key='ptashka-progress-v1',legacyKey='ptashka-web-v02';
  const owner=globalThis.crypto?.randomUUID?.()??Math.random().toString(36).slice(2);
- const parts=['prologue','cabinet','walk'];
+ const parts=['prologue','cabinet','walk','quarters'];
  const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
  const cabinet=x=>object(x)&&typeof x.position==='string'&&Array.isArray(x.log)&&Array.isArray(x.seen);
  const valid={
   prologue:x=>object(x)&&Number.isFinite(x.time)&&x.time>=0&&['playing','complete','skipped'].includes(x.status),
   cabinet:x=>object(x)&&cabinet(x.state),
+  quarters:x=>object(x)&&x.version===1&&typeof x.pose==='string'&&typeof x.outfit==='string',
   walk:x=>object(x)&&[x.x,x.z,x.yaw,x.pitch].every(Number.isFinite)
  };
  const empty=()=>({version:1,active:null,owner:null});
