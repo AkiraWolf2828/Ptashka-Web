@@ -31,7 +31,9 @@ function track(line,width,kind='street',roof=false){
 const road=(line,meters,kind='street',roof=false)=>track(line.map(toWorld),meters,kind,roof);
 function wall(x,z,a,b,h=3.1,d=.68){
  if(Math.hypot(a-x,b-z)<.1)return;
- walls.push({x,z,a,b,h,d,area:lineBox(x,z,a,b,d*.5)});
+ const area=z===b?rect(Math.min(x,a),z-d*.5,Math.max(x,a),z+d*.5):
+  rect(x-d*.5,Math.min(z,b),x+d*.5,Math.max(z,b));
+ walls.push({x,z,a,b,h,d,area});
 }
 function gate(id,label,x,z,axis,side=1,pair=false,connected=true){
  const o={id,label,x,z,axis,guardSide:side,pair,connected};
