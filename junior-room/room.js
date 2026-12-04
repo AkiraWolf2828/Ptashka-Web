@@ -26,8 +26,7 @@
  let busy=false,notice='',leaving=false,previewOutfit=state.outfit;
  const names={bed:'Кровать',table:'Стол',vanity:'Туалетный столик',wardrobe:'Сундук с одеждой',tea:'Чашка чая',door:'К двери'};
  const items=[...document.querySelectorAll('.object')];
- const mirror=$('mirror-portrait'), mirrorStill=$('mirror-still');
- const hair=window.PTASHKA_MIRROR_MOTION?.($('mirror-canvas'));
+ const mirror=$('mirror-portrait'),mirrorFrames=[...mirror.querySelectorAll('.mirror-frame')];
  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
  const cameraFor={entry:'entry',table:'table',vanity:'vanity',bedside:'bed',bed:'bed',wardrobe:'entry'};
  const original=Object.fromEntries(items.map(el=>[el.dataset.item,el.getAttribute('d')]));
@@ -80,17 +79,16 @@
    delete scene.dataset.animation;busy=false;done();save();render(true);
   },reduce.matches?0:length);
  }
- async function groomHair(){
+ // The artwork stays at its original color. Only the time spent between
+ // the artist's poses changes; no transform is applied to the figure.
+ function groomHair(){
   if(busy||state.pose!=='vanity')return;
-  busy=true;scene.dataset.animation='hair';render();
+  const set=(n,ms)=>{mirror.style.setProperty('--pose-fade',ms+'ms');mirror.dataset.motion=String(n);};
   if(!reduce.matches){
-   try{await hair?.play(state.outfit,(phase,t)=>{mirror.dataset.motion=String(phase+1);});}
-   catch{}finally{hair?.stop();}
+   const timings=[[20,1,345],[400,2,265],[1160,3,300],[1490,0,380]];
+   for(const [ms,n,fade] of timings)setTimeout(()=>{if(scene.dataset.animation==='hair')set(n,fade);},ms);
   }
-  mirror.dataset.motion='0';
-  delete scene.dataset.animation;busy=false;
-  state.groomed=true;notice='Шин Хе убрала прядь за ухо.';
-  save();render(true);
+  playAnimation('hair',1920,()=>{set(0,0);state.groomed=true;notice=reduce.matches?'Шин Хе убрала прядь за ухо.':'Шин Хе убирает прядь за ухо и опускает руку.';});
  }
  function sip(){
   if(state.tea!=='full'||busy)return;
@@ -114,9 +112,7 @@
   }
   panel.hidden=!inside;$('hint').hidden=inside;
   const fitting=$('fitting');fitting.hidden=pose!=='wardrobe';$('fitting-caption').hidden=fitting.hidden;
-  const art='mirror-'+state.outfit+'.webp';
-  if(mirrorStill.getAttribute('href')!==art)mirrorStill.setAttribute('href',art);
-  if(pose==='vanity'&&!reduce.matches)hair?.preload(state.outfit);
+  for(const image of mirrorFrames){const art='mirror-'+state.outfit+'.webp';if(image.getAttribute('href')!==art)image.setAttribute('href',art);}
   if(pose==='wardrobe'){
    fitting.dataset.dress=previewOutfit;
    const look=outfits[previewOutfit];
