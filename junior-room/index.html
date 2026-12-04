@@ -2,17 +2,28 @@
 <html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#201611"><title>Пташка · Покои Шин Хе</title>
-<link rel="preload" href="chamber.webp" as="image"><link rel="stylesheet" href="room.css?v=3">
-<script defer src="../progress-v1.js?v=room-scene"></script><script defer src="room.js?v=3"></script>
+<link rel="preload" href="chamber.webp" as="image"><link rel="stylesheet" href="room.css?v=4">
+<script defer src="../progress-v1.js?v=room-scene"></script><script defer src="room.js?v=4"></script>
 </head><body>
 <main id="junior-scene" data-pose="entry" data-outfit="black">
   <header class="mast"><div><p>ПТАШКА · ЖЕНСКОЕ КРЫЛО</p><h1>Покои Шин Хе</h1></div><a id="exit-room" href="../corridor/?resume=1">В галерею</a></header>
   <div class="frame" id="frame" aria-label="Интерактивная комната Шин Хе">
     <div class="shot" id="shot">
       <img class="chamber" src="chamber.webp" width="1536" height="1024" alt="Небольшая комната: кровать под пологом, чайный стол, зеркало у окна и сундук." draggable="false">
-      <img class="chamber angle" data-camera="table" src="view-table.webp" width="1536" height="1024" alt="" draggable="false">
-      <img class="chamber angle" data-camera="vanity" src="view-vanity.webp" width="1536" height="1024" alt="" draggable="false">
-      <img class="chamber angle" data-camera="bed" src="view-bed.webp" width="1536" height="1024" alt="" draggable="false">
+      <img class="chamber angle" data-camera="table" src="view-table.webp?v=seated" width="1536" height="1024" alt="" draggable="false">
+      <img class="chamber angle" data-camera="vanity" src="view-vanity.webp?v=seated" width="1536" height="1024" alt="" draggable="false">
+      <img class="chamber angle" data-camera="bed" src="view-bed.webp?v=seated" width="1536" height="1024" alt="" draggable="false">
+      <svg class="mirror-portrait" viewBox="0 0 1536 1024" aria-hidden="true">
+        <defs><clipPath id="bronze-mirror"><ellipse cx="760" cy="413" rx="384" ry="387"/></clipPath></defs>
+        <g clip-path="url(#bronze-mirror)">
+          <svg x="384" y="214" width="424" height="605" viewBox="193 0 414 592" overflow="hidden">
+            <g transform="translate(800 0) scale(-1 1)"><image id="mirrored-outfit" href="fitting-shin.webp" x="0" y="0" width="1536" height="1024"/></g>
+          </svg>
+        </g>
+      </svg>
+      <figure id="fitting" class="fitting" data-dress="black" hidden>
+        <div class="fitting-portrait" role="img" aria-label="Шин Хе в чёрном ханфу"><img src="fitting-shin.webp" width="1152" height="768" alt="" draggable="false"></div>
+      </figure>
       <svg id="objects" viewBox="0 0 1536 1024" aria-label="Предметы комнаты" role="group">
         <path class="object" data-item="bed" tabindex="0" role="button" aria-label="Кровать" d="M75 433 109 428 134 520 267 512 367 487 372 444 562 446 596 464 600 515 592 575 542 613 538 648 514 655 504 683 392 722 365 747 340 763 163 803 118 786 111 725 72 725Z"/>
         <path class="object" data-item="table" tabindex="0" role="button" aria-label="Стол" d="M576 588 915 588 974 645 974 666 955 675 960 868 932 879 911 868 902 725 869 724 868 767 853 786 877 944 850 954 826 950 808 829 712 836 690 950 655 951 644 934 658 772 653 766 659 720 583 715 578 860 553 877 532 876 536 665 535 645Z"/>
@@ -22,12 +33,12 @@
         <path class="object" data-item="door" tabindex="-1" aria-hidden="true" role="button" aria-label="Вернуться к двери" d=""/>
       </svg>
       <svg class="steam" viewBox="0 0 1536 1024" aria-hidden="true"><g id="steam-origin"><path d="M880 583 C870 562 902 558 886 542 S895 521 900 512"/><path d="M896 584 C904 563 885 560 902 545 S915 526 911 520"/></g></svg>
-      <svg class="glint" viewBox="0 0 1536 1024" aria-hidden="true"><ellipse cx="1434" cy="308" rx="91" ry="235" fill="url(#reflect)"/><defs><radialGradient id="reflect" cx="70%" cy="35%"><stop stop-color="#f8d19b"/><stop offset="1" stop-color="#f8d19b" stop-opacity="0"/></radialGradient></defs></svg>
+
     </div>
     <div class="veil" aria-hidden="true"></div>
     <svg class="tea-cover" viewBox="0 0 1536 1024" aria-hidden="true">
-      <defs><filter id="soft-cup-edge"><feGaussianBlur stdDeviation="3.5"/></filter><mask id="cup-footprint" maskUnits="userSpaceOnUse" x="655" y="819" width="172" height="160"><path filter="url(#soft-cup-edge)" fill="white" d="M663 839 Q731 815 795 830 Q824 851 807 883 L796 925 Q780 957 748 963 L703 959 Q665 942 667 889Z"/></mask></defs>
-      <image href="view-table.webp" x="-101" y="-51" width="1536" height="1024" mask="url(#cup-footprint)"/>
+      <defs><filter id="soft-cup-edge"><feGaussianBlur stdDeviation="3.5"/></filter><mask id="cup-footprint" maskUnits="userSpaceOnUse" x="530" y="861" width="193" height="163"><path filter="url(#soft-cup-edge)" fill="white" d="M549 888 Q618 850 692 879 Q717 898 702 929 L687 974 Q665 1008 609 1006 L568 989 Q552 956 547 916Z"/></mask></defs>
+      <image href="view-table.webp?v=seated" x="-185" y="0" width="1536" height="1024" mask="url(#cup-footprint)"/>
     </svg>
     <img class="sip" src="sip-hand.webp" width="840" height="560" alt="" aria-hidden="true" draggable="false">
     <output id="object-name" class="object-name" hidden></output>
@@ -36,10 +47,7 @@
     <p class="kicker" id="action-kicker">ПОКОИ</p>
     <h2 tabindex="-1" id="action-title"></h2>
     <p id="action-copy" aria-live="polite"></p>
-    <figure id="fitting" class="fitting" data-dress="black" hidden>
-      <div class="fitting-portrait" role="img" aria-label="Шин Хе в чёрном ханфу"><img src="fitting-shin.webp" width="1152" height="768" alt="" draggable="false"></div>
-      <figcaption id="fitting-caption" aria-live="polite"></figcaption>
-    </figure>
+    <p id="fitting-caption" aria-live="polite" hidden></p>
     <div id="actions" class="actions"></div>
     <nav id="move-actions" class="move-actions" aria-label="Места в комнате"></nav>
   </section>

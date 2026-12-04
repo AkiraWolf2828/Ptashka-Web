@@ -25,7 +25,7 @@ button:hover,.mast a:hover,button:focus-visible,.mast a:focus-visible{outline:2p
 /* Small, matched, photographic-style cutout. The seated shot remains stable. */
 .tea-cover{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}
 [data-animation=sip] .tea-cover{animation:hide-cup 1.77s linear both}
-.sip{position:absolute;width:24%;height:auto;left:40.7%;bottom:-3.1%;opacity:0;transform-origin:29% 42%;transform:translate(5%,35%) rotate(2deg)}
+.sip{position:absolute;width:24%;height:auto;left:34%;bottom:-6.6%;opacity:0;transform-origin:29% 42%;transform:translate(5%,35%) rotate(2deg)}
 [data-animation=sip] .sip{animation:sip 1.77s cubic-bezier(.39,.1,.33,1) both}
 @keyframes sip{0%{opacity:0;transform:translate(9%,30%) rotate(2deg)}
 19%{opacity:1;transform:translate(0,0)}
@@ -67,22 +67,16 @@ button:hover,.mast a:hover,button:focus-visible,.mast a:focus-visible{outline:2p
 @media(max-width:680px){.move-actions button{min-height:40px}}
 @media(prefers-reduced-motion:reduce){.angle{transition:none}}
 
-/* Both outfits use the same full-height character art in the fitting panel. */
-.fitting{display:grid;grid-template-columns:1fr;justify-items:center;gap:6px;margin:6px 0 11px;text-align:center}
-.fitting-portrait{height:clamp(240px,45dvh,445px);aspect-ratio:3/4;position:relative;overflow:hidden;border:1px solid #8a6746;border-radius:8px;background:radial-gradient(ellipse at 48% 40%,#5f4835,#251b17 70%);box-shadow:inset 0 0 35px #0e09074d}
+/* Both outfits are part of the same room image, not a second panel. */
+.fitting{position:absolute;inset:0;pointer-events:none;margin:0}
+.fitting::before{content:'';position:absolute;left:62%;top:85%;height:4%;width:21%;border-radius:50%;background:#160e0975;filter:blur(.55vw)}
+.fitting-portrait{position:absolute;left:56.2%;top:13%;height:77%;width:38.5%;overflow:hidden;filter:sepia(.13) brightness(.89) saturate(.86) drop-shadow(4px 5px 5px #1c120d68)}
 .fitting-portrait img{position:absolute;top:0;left:0;width:200%;max-width:none;height:100%;object-fit:fill;user-select:none;pointer-events:none}
 .fitting[data-dress=night] img{left:-100%}
-.fitting figcaption{font-size:.88rem;color:#f0d7b4}
-#junior-scene[data-pose=wardrobe] .panel{grid-column:2;grid-row:2/4;width:100%;margin:0;max-width:320px;align-self:start}
-#junior-scene[data-pose=wardrobe] .frame{grid-column:1;grid-row:2;width:100%;align-self:start}
-#junior-scene[data-pose=wardrobe]{grid-template-columns:minmax(0,1fr) minmax(270px,320px)}
-#junior-scene[data-pose=wardrobe] .status{grid-column:1;grid-row:3}
-@media(max-width:770px){
- #junior-scene[data-pose=wardrobe]{grid-template-columns:1fr auto}
- #junior-scene[data-pose=wardrobe] .frame,#junior-scene[data-pose=wardrobe] .panel{grid-column:1/-1;grid-row:auto;max-width:none}
- #junior-scene[data-pose=wardrobe] .status{grid-column:2;grid-row:auto}
- .fitting-portrait{height:clamp(228px,35dvh,340px)}
- #junior-scene[data-pose=wardrobe] .frame{aspect-ratio:2.55;display:grid;place-items:center}
- #junior-scene[data-pose=wardrobe] .shot{inset:auto;width:auto;height:100%;aspect-ratio:3/2}
-}
-@media(prefers-reduced-motion:reduce){.tea-cover{animation:none!important}}
+#fitting-caption{color:#f1d7ae;margin-top:3px}
+.mirror-portrait{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;filter:sepia(.21) saturate(.74) brightness(.78);transition:opacity .22s}
+.frame[data-camera=vanity] .mirror-portrait{opacity:.91}
+@media(prefers-reduced-motion:reduce){.tea-cover{animation:none!important}.mirror-portrait{transition:none}}
+
+/* On touch, use the authored contour instead of a browser highlight rectangle. */
+#objects,.object,.actions button,.move-actions button{-webkit-tap-highlight-color:transparent}
