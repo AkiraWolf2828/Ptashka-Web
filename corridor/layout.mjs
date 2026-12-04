@@ -1,5 +1,4 @@
-// Fixed palace coordinates in metres (Y up). The yard is a reserved neighbour,
-// not a clickable destination or a second playable zone in this release.
+// Fixed palace coordinates in metres (Y up). The yard and its lawn meet the gallery without a scene change.
 export const palace={
   rooms:{
     cabinet:{id:'cabinet',label:'Кабинет императора',anchor:[0,0,9.3]},
@@ -7,17 +6,24 @@ export const palace={
       {id:'northWing',x0:-1.85,x1:1.85,z0:-14.8,z1:9.22},
       {id:'eastTurn',x0:-1.85,x1:10.1,z0:-14.8,z1:-11.1},
     ]},
-    courtyard:{id:'courtyard',label:'Внутренний двор',anchor:[10.3,0,-12.95]},
+    courtyard:{id:'courtyard',label:'Внутренний двор',anchor:[10.3,0,-12.95],walkable:[
+      {id:'courtyardStone',surface:'stone',x0:10.08,x1:15.72,z0:-15.27,z1:-10.78},
+      {id:'courtyardLawn',surface:'grass',x0:11.0,x1:15.72,z0:-18.18,z1:-15.27},
+    ]},
     garden:{id:'garden',label:'Сад',planned:true,accessFrom:'courtyard'},
   },
   portals:{
     cabinetDoor:{id:'cabinetDoor',between:['cabinet','gallery'],at:[0,0,9.32],landing:[0,7.65],facing:[0,1],href:'../?cabinet=1&from=corridor'},
-    courtyardGate:{id:'courtyardGate',between:['gallery','courtyard'],at:[10.15,0,-12.95],landing:[9.6,-12.95],facing:[1,0],lockedForBuild:true}
+    courtyardGate:{id:'courtyardGate',between:['gallery','courtyard'],at:[10.15,0,-12.95],landing:[10.65,-12.95],facing:[1,0]}
   },
   route:{spawn:{x:0,z:7.64,yaw:0},turnAt:-12.95,thresholdX:10.15}
 };
+const contains=({x0,x1,z0,z1},x,z)=>x>=x0&&x<=x1&&z>=z0&&z<=z1;
+export function courtyardAt(x,z){
+ return palace.rooms.courtyard.walkable.find(a=>contains(a,x,z))||null;
+}
 export function walkable(x,z){
- return palace.rooms.gallery.walkable.some(({x0,x1,z0,z1})=>x>=x0&&x<=x1&&z>=z0&&z<=z1);
+ return !!courtyardAt(x,z)||palace.rooms.gallery.walkable.some(a=>contains(a,x,z));
 }
 export function step(x,z,dx,dz){
  // Separate axes let a walker slide along a wall instead of getting stuck.

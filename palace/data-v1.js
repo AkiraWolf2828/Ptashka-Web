@@ -14,7 +14,7 @@ const raw = [
  ['qianlong-garden','green',621,147,94,105,'Сад Ниншоу','Боковой сад северо-восточного комплекса, не часть центрального Императорского сада.','Малые дворы|Павильоны|Каменные горки|Садовые проходы'],
  ['retirement','inner',618,272,99,168,'Комплекс Ниншоу','Самостоятельная северо-восточная резиденция, связанная с историческим комплексом императора в отставке.','Парадный вход|Главные палаты|Жилые покои|Малый театр|Уход в сад'],
  ['archives-inner','service',43,164,103,127,'Внутренние склады и службы','Западный служебный резерв: вещи, ткани и комнаты обслуживающего персонала.','Гардеробные|Ткани и бельё|Кладовые|Комнаты дворцовой прислуги'],
- ['emperor','current',183,354,148,128,'Крыло императора','Кабинет Ка Мина и галерея опираются на западное положение исторического Янсиньдянь. Внутренний двор пока не открыт для ходьбы.','Кабинет Ка Мина|Крытая галерея|Порог внутреннего двора|Внутренний двор|Личные покои|Малая приёмная|Читальня|Комнаты личной стражи'],
+ ['emperor','current',183,354,148,128,'Крыло императора','Кабинет Ка Мина и галерея опираются на западное положение исторического Янсиньдянь. За галереей открыт входной участок внутреннего двора: камень и небольшой газон.','Кабинет Ка Мина|Крытая галерея|Порог внутреннего двора|Входной участок двора|Газон внутреннего двора|Остальная часть двора|Личные покои|Малая приёмная|Читальня|Комнаты личной стражи'],
  ['queen-mother','women',45,315,120,125,'Покои вдовствующей императрицы','Западный блок по мотивам комплексов Цынин и Шоукан. Это отдельная резиденция, не восточные и западные дворцы гарема.','Зал приёмов|Жилые палаты|Ритуальный зал|Покои фрейлин'],
  ['cining-garden','green',43,458,119,76,'Сад Цынин','Сад при западных резиденциях. Соединён с ними боковыми воротами.','Павильон|Двор сада|Каменный сад|Боковые ворота'],
  ['inner-gate','wall',351,421,101,44,'Ворота внутреннего двора','Южный вход на жилую ось. Отсюда расходятся боковые пути к дворцовым дворам.','Главный проезд|Западный боковой проход|Восточный боковой проход|Посты у ворот'],
@@ -37,7 +37,7 @@ const raw = [
  ['bridges','water',263,865,258,41,'Мосты Золотой воды','Парадные мосты через внутренний рукав, севернее южных ворот.','Русло|Пять мостов|Каменные подходы'],
  ['south-gate','wall',282,918,218,43,'Южные ворота Умэнь','Главный южный вход на оси и входная площадка.','Центральный проезд|Боковые проезды|Башня|Караульные комнаты']
 ];
-const zones=raw.map(([id,kind,x,y,w,h,title,desc,rooms,pattern],i)=>({id,number:i+1,kind,x,y,w,h,title,desc,pattern,rooms:rooms.split('|').map((name,k)=>({id:id+'-'+String(k+1).padStart(2,'0'),name,state:id==='emperor'&&k<3?'walkable':'planned'}))}));
+const zones=raw.map(([id,kind,x,y,w,h,title,desc,rooms,pattern],i)=>({id,number:i+1,kind,x,y,w,h,title,desc,pattern,rooms:rooms.split('|').map((name,k)=>({id:id+'-'+String(k+1).padStart(2,'0'),name,state:id==='emperor'&&k<5?'walkable':'planned'}))}));
 const links=[
  ['south-gate','bridges'],['bridges','taihe-gate'],['taihe-gate','grand-plaza'],['grand-plaza','outer-south'],['outer-south','outer-middle'],['outer-middle','outer-north'],['outer-north','inner-gate'],['inner-gate','imperial-family'],['imperial-family','imperial-garden'],['imperial-garden','north-gate'],
  ['west-gate','kitchen'],['west-gate','west-culture'],['east-gate','east-culture'],['east-gate','princes'],['east-gate','east-service'],['kitchen','workshops'],['kitchen','cining-garden'],['workshops','guards-west'],['guards-west','bridges'],['attendants','bridges'],['east-service','attendants'],['east-culture','grand-plaza'],['west-culture','grand-plaza'],
@@ -51,6 +51,6 @@ return {width:753,height:961,zones,links,
  ['Наньсаньсо · дворы принцев','https://www.dpm.org.cn/explore/building/236452.html']
  ],
  // x east, z south, same convention as corridor/layout.mjs.
- playable:{zone:'emperor',origin:[229,432],cabinetDoor:[0,9.32],turnZ:-12.95,courtyardThreshold:[10.15,-12.95],localView:[-15,-22,46,46]}
+ playable:{zone:'emperor',origin:[229,432],cabinetDoor:[0,9.32],turnZ:-12.95,courtyardThreshold:[10.15,-12.95],courtyardPaving:[10.08,-15.27,5.64,4.49],courtyardLawn:[11,-18.18,4.72,2.91],localView:[-15,-22,46,46]}
 };
 })();

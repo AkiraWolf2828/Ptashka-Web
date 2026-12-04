@@ -45,7 +45,7 @@
   if(page==='corridor'){
     const p=(document.getElementById('walk')?.dataset.position||'0,7.64,0').split(',').map(Number);
     const x=Number.isFinite(p[0])?p[0]:0,z=Number.isFinite(p[1])?p[1]:7.64;
-    const label=x>8.04?'Порог внутреннего двора':x>1.92||z<-10.9?'Поворот галереи':z>6.1?'У двери кабинета':'Крытая галерея';
+    const label=x>10.23&&z<=-15.27?'Газон внутреннего двора':x>10.23?'Входной участок двора':x>8.04?'Порог внутреннего двора':x>1.92||z<-10.9?'Поворот галереи':z>6.1?'У двери кабинета':'Крытая галерея';
     return {x,z,label,zone:'emperor',wing:'Дворцовая галерея'};
   }
   return null;
@@ -141,12 +141,15 @@
   map.setAttribute('viewBox',plan.playable.localView.join(' '));map.setAttribute('class','ptmap-svg ptmap-near');
   map.append(sv('rect',{x:-15,y:-22,width:46,height:46,fill:'#211a18'}));
   const rect=(x,y,w,h,cls)=>sv('rect',{x,y,width:w,height:h,rx:.45,class:cls});
-  map.append(rect(-5.3,9.3,10.6,13.2,'ptmap-live'),rect(-2.2,-15.0,4.4,24.3,'ptmap-live'),rect(-2.2,-15.0,12.35,4.1,'ptmap-live'),rect(10.27,-18,18.7,20.4,'ptmap-future'));
+  map.append(rect(-5.3,9.3,10.6,13.2,'ptmap-live'),rect(-2.2,-15.0,4.4,24.3,'ptmap-live'),rect(-2.2,-15.0,12.35,4.1,'ptmap-live'),rect(10.27,-18.18,18.7,20.58,'ptmap-future'));
+  map.append(rect(...plan.playable.courtyardPaving,'ptmap-live'));
+  const lawn=rect(...plan.playable.courtyardLawn,'ptmap-live');
+  lawn.setAttribute('style','fill:#536c47;stroke:#c0d8a1');map.append(lawn);
   map.append(sv('path',{d:'M0 17 V-12.95 H10.15',fill:'none',stroke:'#e9be78','stroke-width':'.25','stroke-dasharray':'.5 .55'}));
   const [tx,tz]=plan.playable.courtyardThreshold;
   map.append(sv('path',{d:'M'+tx+' '+(tz-1.6)+' v3.2',stroke:'#f9d99b','stroke-width':'.38'}));
   const text=(x,y,s)=>sv('text',{x,y,'text-anchor':'middle',class:'ptmap-localtext'},s);
-  map.append(text(0,21.04,'Кабинет'),text(-8.1,-3,'Крытая галерея'),text(15.1,-19.3,'Порог двора'),text(19.8,-7.3,'Внутренний двор'),text(19.8,-5.7,'пока на плане'),sv('path',{d:'M12 -18.4 L10.2 -14.6',fill:'none',stroke:'#ebc489','stroke-width':'.18'}));
+  map.append(text(0,21.04,'Кабинет'),text(-8.1,-3,'Крытая галерея'),text(13.45,-19.2,'Газон'),text(22,-12.3,'Остальной двор'),text(22,-10.65,'пока на плане'));
   map.append(sv('path',{d:'M-12 -17 V-20 M-12.9 -19 L-12 -20.1 L-11.1 -19',fill:'none',stroke:'#ebc489','stroke-width':'.24'}),text(-12,-20.4,'С'));
   map.append(sv('path',{d:'M-12 20v.55h5v-.55',fill:'none',stroke:'#eac07f','stroke-width':'.19'}),text(-9.5,22,'5 м'));
   mapPos=mapMarker(.52);map.append(mapPos);

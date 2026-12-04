@@ -4,7 +4,7 @@ import {
  SRGBColorSpace,ACESFilmicToneMapping,MeshStandardMaterial,MeshBasicMaterial,AmbientLight,HemisphereLight,
  DirectionalLight,AdditiveBlending,DoubleSide,PCFSoftShadowMap
 } from 'three';
-import {palace,step} from './layout.mjs';
+import {palace,step,courtyardAt} from './layout.mjs';
 
 const $=id=>document.getElementById(id);
 const view=$('view'), main=$('walk'), guide=$('guide'), stick=$('stick'), label=$('portal'), enter=$('enter');
@@ -93,6 +93,16 @@ function start(){
  const white=surface('#c4bcb0',stone,.73), plinth=surface('#9f9690',stone,.74), plaster=surface('#8e7770',stone,.89);
  const floorColors=['#b6b5b4','#a9a9a7','#b2b1ad','#a5abae','#b9b1a6','#9ea3aa','#a9a9a2'].map(c=>surface(c,stone,.48,.06));
  const under=surface('#777878',stone,.84), floorEdge=surface('#777d80',stone,.86);
+ const mintCanvas=document.createElement('canvas');mintCanvas.width=mintCanvas.height=256;
+ const greens=mintCanvas.getContext('2d');greens.fillStyle='#45523a';greens.fillRect(0,0,256,256);
+ for(let i=0;i<5800;i++){
+   const x=seed(i+100)*256,z=seed(i+1387)*256;
+   greens.strokeStyle=['#7b845750','#26382857','#59673964','#a59a6033'][i%4];
+   greens.lineWidth=.6+seed(i+57)*.8;greens.beginPath();greens.moveTo(x,z);greens.lineTo(x+seed(i+11)*3-1.6,z+seed(i+576)*3.9);greens.stroke();
+ }
+ const meadowMap=new CanvasTexture(mintCanvas);meadowMap.colorSpace=SRGBColorSpace;meadowMap.wrapS=meadowMap.wrapT=RepeatWrapping;
+ meadowMap.repeat.set(3.1,2.4);meadowMap.anisotropy=Math.min(5,renderer.capabilities.getMaxAnisotropy());
+ const lawnMaterial=surface('#aab78e',meadowMap,.98,0,{bumpMap:meadowMap,bumpScale:.011});
  const paperMap=fiber();
  const paper=surface('#b9a184',paperMap,.77,0,{emissive:'#e6ab60',emissiveIntensity:.43,emissiveMap:paperMap});
  const lanternPaper=surface('#ffd69a',paperMap,.60,0,{emissive:'#ffbc6b',emissiveIntensity:2.08,emissiveMap:paperMap});
@@ -275,6 +285,25 @@ function start(){
  box(18,-.34,-11,24,.34,31,courtFloor);
  box(6.8,-.52,3.6,8.9,.61,20.5,courtFloor);
  box(6.77,-.534,-8.70,8.91,.54,4.35,courtFloor);
+ // The small usable courtyard has the same collision and drawing bounds.
+ const [paving,lawn]=palace.rooms.courtyard.walkable;
+ const gw=lawn.x1-lawn.x0+.09,gd=lawn.z1-lawn.z0+.045;
+ box((lawn.x0+lawn.x1)*.5,-.039,(lawn.z0+lawn.z1)*.5,gw,.10,gd,lawnMaterial);
+ const countX=5,countZ=4,dx=(paving.x1-paving.x0)/countX,dz=(paving.z1-paving.z0)/countZ;
+ for(let j=0;j<countX;j++)for(let k=0;k<countZ;k++)tile(paving.x0+dx*(j+.5),paving.z0+dz*(k+.5),dx,dz,(j*3+k*5+2)%7);
+ // A low temporary rail marks the unbuilt side of the district, not the grass edge.
+ const boundary=(x,z,w,d)=>{
+  box(x,.15,z,w,.16,d,plinth);box(x,.66,z,w,.10,d,carved);
+  const xlong=w>d,L=xlong?w:d;
+  for(let k=0;k<=Math.floor(L/.46);k++){
+   const s=(k/Math.floor(L/.46)-.5)*(L-.13);
+   box(x+(xlong?s:0),.41,z+(xlong?0:s),.073,.47,.073,mahogany);
+  }
+ };
+ boundary(15.90,-14.45,.16,7.88);
+ boundary(13.45,-18.34,4.9,.15);
+ boundary(10.80,-16.80,.13,3.10);
+ boundary(13.04,-10.65,5.67,.14);
  // A distant enclosure and roofs outside the playable footprint establish the
  // courtyard view without opening its navigation yet.
  function distantHall(x,z,w,d){
@@ -292,7 +321,7 @@ function start(){
   }
   box(x,3.91,z,w+.46,.17,.15,edgeRoof);
  }
- distantHall(18,-19,10.8,3.5);distantHall(17.5,2.5,10,5.1);distantHall(25,-7.2,12,4.2);
+ distantHall(18,-20.75,10.8,3.5);distantHall(17.5,2.5,10,5.1);distantHall(25,-7.2,12,4.2);
  for(const [z,d] of [[-18.9,8.7],[-2.9,16.0]]){
    box(29.76,1.14,z,.58,2.59,d,plaster);
    box(29.75,.16,z,.85,.39,d,plinth);
@@ -415,10 +444,12 @@ function start(){
   const q=palace.portals.cabinetDoor;
   const d=Math.hypot(x-q.at[0],z-q.at[2]);
   near=d<2.10 && (Math.cos(yaw)<-.22||z>8.38);
-  const n=x>8.04?'gate':x>1.92||z<-10.9?'turn':z>6.1?'cabinet':'gallery';
-  if(zone!==n){zone=n;$('place').textContent={gate:'Порог внутреннего двора',turn:'Поворот галереи',cabinet:'Дверь кабинета',gallery:'Дворцовая галерея'}[zone];}
+  const patch=x>10.23?courtyardAt(x,z):null;
+  const n=patch?.surface==='grass'?'lawn':patch?'courtyard':x>8.04?'gate':x>1.92||z<-10.9?'turn':z>6.1?'cabinet':'gallery';
+  if(zone!==n){zone=n;$('place').textContent={lawn:'Газон внутреннего двора',courtyard:'Входной участок двора',gate:'Порог внутреннего двора',turn:'Поворот галереи',cabinet:'Дверь кабинета',gallery:'Дворцовая галерея'}[zone];}
   enter.hidden=!near;
-  const message=n==='gate'?'Дальше — внутренний двор. В этой версии можно дойти до порога.':'';
+  const message=n==='gate'?'Можно пройти во двор и свернуть на траву слева.':(n==='courtyard'||n==='lawn')&&x>14.83?'Дальше двор пока закрыт.':'';
+  main.dataset.surface=patch?.surface||'stone';
   if(message!==label.textContent){label.textContent=message;label.hidden=!message;}
  }
  // Stable coordinates are available for continuation and automated traversal tests.
