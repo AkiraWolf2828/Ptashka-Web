@@ -3,6 +3,7 @@ import {residenceAt,residencePlan} from './residence-v1.mjs';
 import {northResidence,northResidenceAt} from './north-residence-v1.mjs';
 import {gardenPlan,gardenAt} from './garden-v1.mjs';
 import {eastGardenAt,eastGardenElevation} from './east-garden-v1.mjs';
+import {sideGalleryPlan,sideGalleryAt} from './side-gallery-v1.mjs';
 // Fixed palace coordinates in metres (Y up). The yard and its lawn meet the gallery without a scene change.
 export const palace={
   rooms:{
@@ -17,6 +18,7 @@ export const palace={
     privateCourt:{id:'privateCourt',label:'Северный двор при покоях',entry:northResidence.entry},
     garden:{id:'garden',label:'Сад при покоях',entry:gardenPlan.entry,accessFrom:'privateCourt'},
     eastGarden:{id:'eastGarden',label:'Восточный сад',entry:gardenPlan.eastGate,accessFrom:'garden'},
+    sideGallery:{id:'sideGallery',label:'Боковая галерея',entry:sideGalleryPlan.entry,accessFrom:'eastGarden'},
   },
   portals:{
     cabinetDoor:{id:'cabinetDoor',between:['cabinet','gallery'],at:[0,0,9.32],landing:[0,7.65],facing:[0,1],href:'../?cabinet=1&from=corridor'},
@@ -25,16 +27,17 @@ export const palace={
     residenceGate:{id:'residenceGate',between:['eastPassage','residence'],at:[residencePlan.entries.toCourt.x,0,residencePlan.entries.toCourt.z],facing:[1,0]},
     northResidenceGate:{id:'northResidenceGate',between:['residence','privateCourt'],at:[northResidence.entry.x,0,northResidence.entry.z],facing:[0,-1]},
     gardenGate:{id:'gardenGate',between:['privateCourt','garden'],at:[gardenPlan.entry.x,0,gardenPlan.entry.z],facing:[0,-1]},
-    eastGardenGate:{id:'eastGardenGate',between:['garden','eastGarden'],at:[gardenPlan.eastGate.x,0,gardenPlan.eastGate.z],facing:[1,0]}
+    eastGardenGate:{id:'eastGardenGate',between:['garden','eastGarden'],at:[gardenPlan.eastGate.x,0,gardenPlan.eastGate.z],facing:[1,0]},
+    sideGalleryGate:{id:'sideGalleryGate',between:['eastGarden','sideGallery'],at:[sideGalleryPlan.entry.x,0,sideGalleryPlan.entry.z],facing:[1,0]}
   },
   route:{spawn:{x:0,z:7.64,yaw:0},turnAt:-12.95,thresholdX:10.15}
 };
 const contains=({x0,x1,z0,z1},x,z)=>x>=x0&&x<=x1&&z>=z0&&z<=z1;
 export const courtyardAt=yardAt;
-export {courtyardElevation,residenceAt,northResidenceAt,gardenAt,eastGardenAt};
+export {courtyardElevation,residenceAt,northResidenceAt,gardenAt,eastGardenAt,sideGalleryAt};
 export const terrainElevation=(x,z)=>courtyardElevation(x,z)+eastGardenElevation(x,z);
 export function walkable(x,z){
- return !!eastGardenAt(x,z)||!!gardenAt(x,z)||!!northResidenceAt(x,z)||!!residenceAt(x,z)||!!courtyardAt(x,z)||palace.rooms.gallery.walkable.some(a=>contains(a,x,z));
+ return !!sideGalleryAt(x,z)||!!eastGardenAt(x,z)||!!gardenAt(x,z)||!!northResidenceAt(x,z)||!!residenceAt(x,z)||!!courtyardAt(x,z)||palace.rooms.gallery.walkable.some(a=>contains(a,x,z));
 }
 export function step(x,z,dx,dz){
  // Separate axes let a walker slide along a wall instead of getting stuck.

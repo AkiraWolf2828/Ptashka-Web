@@ -16,7 +16,7 @@ export const eastGardenPlan=Object.freeze({
  trees:[{x:70.57,z:-71.74,r:.44,variant:3},{x:70.19,z:-60.08,r:.43,variant:2},{x:85.7,z:-72.02,r:.47,variant:1},{x:86.53,z:-59.26,r:.46,variant:4}],
  rocks:[{x:84.62,z:-70.9,r:.69,h:1.55},{x:84.19,z:-71.42,r:.62,h:.96},{x:85.01,z:-70.35,r:.51,h:.71}],
  lamps:[[70.84,-65.1],[71.9,-72.6],[80.22,-67.77],[85.3,-64.47],[80.55,-59.71]],
- eastGate:{x:89.50,z:-65.70,open:false,label:'Ворота к боковой галерее'}
+ eastGate:{x:89.50,z:-65.70,open:true,label:'Ворота к боковой галерее'}
 });
 const rect=(a,x,z)=>x>=a.x0&&x<=a.x1&&z>=a.z0&&z<=a.z1;
 export function eastGardenAt(x,z){

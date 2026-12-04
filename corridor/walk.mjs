@@ -4,7 +4,8 @@ import {
  SRGBColorSpace,ACESFilmicToneMapping,MeshStandardMaterial,MeshBasicMaterial,AmbientLight,HemisphereLight,
  DirectionalLight,AdditiveBlending,DoubleSide,PCFSoftShadowMap
 } from 'three';
-import {palace,step,courtyardAt,courtyardElevation,residenceAt,northResidenceAt,gardenAt,eastGardenAt,terrainElevation} from './layout.mjs';
+import {palace,step,courtyardAt,courtyardElevation,residenceAt,northResidenceAt,gardenAt,eastGardenAt,sideGalleryAt,terrainElevation} from './layout.mjs';
+import {sideGalleryPlan} from './side-gallery-v1.mjs';
 import {eastGardenPlan,eastGardenElevation} from './east-garden-v1.mjs';
 import {gardenPlan} from './garden-v1.mjs';
 import {northResidence} from './north-residence-v1.mjs';
@@ -599,7 +600,7 @@ function start(){
  wallZ(E.z0-.16,westWall,eastWall);wallZ(E.z1+.16,westWall,eastWall);
  const ee=eastGardenPlan.eastGate;
  wallX(eastWall,E.z0,ee.z-1.42);wallX(eastWall,ee.z+1.42,E.z1);
- shutGate(eastWall,ee.z,Math.PI/2);
+
  const grassRect=(x0,x1,z0,z1)=>box((x0+x1)/2,-.019,(z0+z1)/2,x1-x0,.052,z1-z0,lawnMaterial);
  grassRect(E.x0,ew.x0,E.z0,E.z1);grassRect(ew.x1,E.x1,E.z0,E.z1);
  grassRect(ew.x0,ew.x1,E.z0,ew.z0);grassRect(ew.x0,ew.x1,ew.z1,E.z1);
@@ -626,7 +627,74 @@ function start(){
  for(const [i,t] of eastGardenPlan.rocks.entries()){
   block(t.x,t.h*.39,t.z,t.r,t.h*.71,t.r*.85,i%2?plinth:borderStone,i*.86,rockShape,.19,.28);
  }
- distantHall(92.7,-65.72,7.5,4.0);
+ // A covered L-shaped passage: the west balustrade overlooks a narrow planted strip.
+ const S=sideGalleryPlan,F=S.frame;
+ shutGate(eastWall,ee.z,Math.PI/2,ee.open);
+ layerUnion(S.arms,-.061,.12,yardSurface);
+ const roofs=[
+   {x0:ee.x-.14,x1:F.west+.02,z0:F.neckNorth-.18,z1:F.neckSouth+.20},
+   {x0:F.west-.18,x1:F.east+.20,z0:F.north-.14,z1:F.south+.17}
+ ];
+ layerUnion(roofs,4.52,.23,mahogany);
+ for(const a of S.arms){
+  const nx=Math.ceil((a.x1-a.x0)/1.07),nz=Math.ceil((a.z1-a.z0)/1.08);
+  const sx=(a.x1-a.x0)/nx,sz=(a.z1-a.z0)/nz;
+  // At the turn the paving belongs to the main arm only.
+  for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){
+   const x=a.x0+(i+.5)*sx,z=a.z0+(j+.5)*sz;
+   if(a===S.arms[0]&&x>F.west)continue;
+   tile(x,z,sx,sz,(i*2+j*3+2)%7);
+  }
+ }
+ passageWall(ee.x,F.neckNorth,F.west,F.neckNorth);
+ passageWall(ee.x,F.neckSouth,F.west,F.neckSouth);
+ wallZ(F.south,F.west,F.east);
+ wallX(F.east,F.north,F.south);
+ const innerRun=F.south-F.north,innerMid=(F.north+F.south)/2;
+ box(F.east,3.54,innerMid,.265,1.96,innerRun,plaster);
+ box(F.east-.155,3.94,innerMid,.128,.21,innerRun,mahogany);
+ box(F.east-.18,3.86,innerMid,.07,.042,innerRun,beamTrim);
+ box(F.east-.16,2.77,innerMid,.08,.102,innerRun,carved);
+ for(let i=0;i<S.bays.length;i++){
+  const z=S.bays[i];
+  column(F.west,z);
+  if(i)carvedBeam(F.west,(z+S.bays[i-1])/2,z-S.bays[i-1]);
+  const panel=[F.east-.14,z,Math.PI/2];
+  local(panel,0,1.52,.087,1.72,1.79,.154,mahogany);
+  lattice(panel,1.58,1.27,1.03,true);
+ }
+ const railAt=F.west+.03,runs=[[F.north,F.neckNorth],[F.neckSouth,F.south]];
+ for(const [a,b] of runs){
+  if(b-a<.25)continue;
+  const z=(a+b)*.5,len=b-a;
+  box(railAt,.143,z,.38,.28,len,plinth);
+  box(railAt,.80,z,.225,.129,len,carved);
+  box(railAt,.34,z,.19,.09,len,mahogany);
+  const count=Math.floor(len/.47);
+  for(let i=0;i<count;i++)box(railAt,.57,a+(i+.5)*len/count,.10,.46,.104,i%5===0?red:carved);
+ }
+ for(let i=0;i<15;i++){
+  const z=F.north+.54+i*1.22;
+  box(F.center,4.21,z,3.54,.15,.143,i%3?timber:teal);
+ }
+ for(const [i,z] of S.lanterns.entries())lantern(F.center,z,31+i);
+ lantern(91.37,ee.z,30);
+ const rz=F.south-F.north+.52,cz=(F.north+F.south)/2;
+ for(const sign of [-1,1]){
+  const x=F.center+sign*1.03;
+  block(x,4.91,cz,2.24,.19,rz,darkRoof,0,boxG,0,-sign*.345);
+  box(F.center+sign*2.087,4.57,cz,.108,.13,rz+.07,edgeRoof);
+  box(91.91,4.64,ee.z+sign*1.72,4.95,.15,.16,darkRoof);
+ }
+ box(F.center,5.25,cz,.198,.16,rz+.20,edgeRoof);
+ wallZ(F.north,F.west-.05,S.end.x-1.42);wallZ(F.north,S.end.x+1.42,F.east+.05);
+ shutGate(S.end.x,S.end.z,Math.PI);
+ // The foliage outside the railing is deliberately separate from the walking floor.
+ box(92.1,-.07,-74.7,5.32,.14,14.95,lawnMaterial);
+ wallX(eastWall,F.north,E.z0-.16);
+ wallZ(F.north,eastWall,F.west-.04);
+ distantHall(101.65,-85.7,7.6,4.1);
+
 
  const leaf=['#2e3b2b','#3e543c','#4d6448','#344e46','#67714e','#263d36'].map(c=>surface(c,null,1));const twig=new IcosahedronGeometry(1,1),treeBark=beam.clone();
  function tree(x,z,i){
@@ -642,7 +710,7 @@ function start(){
    }
   }
  }
- tree(5.54,4.9,0);tree(5.67,-3.0,1);for(const t of [...innerYard.trees,...residencePlan.trees,...northResidence.trees,...gardenPlan.trees,...eastGardenPlan.trees])tree(t.x,t.z,t.variant);
+ tree(92.11,-73.72,1);tree(92.04,-79.24,2);tree(5.54,4.9,0);tree(5.67,-3.0,1);for(const t of [...innerYard.trees,...residencePlan.trees,...northResidence.trees,...gardenPlan.trees,...eastGardenPlan.trees])tree(t.x,t.z,t.variant);
  for(const [x,z] of [[5.49,-3],[5.54,4.9]]){
   box(x,-.11,z,1.88,.18,1.63,plinth);box(x,-.016,z,1.60,.07,1.35,verdigris);
  }
@@ -731,12 +799,12 @@ function start(){
   const q=palace.portals.cabinetDoor;
   const d=Math.hypot(x-q.at[0],z-q.at[2]);
   near=d<2.10 && (Math.cos(yaw)<-.22||z>8.38);
-  const extension=(x>64.38?eastGardenAt(x,z):null)||(z<-44.28?gardenAt(x,z):null)||(z<-24.62?northResidenceAt(x,z):null)||(x>34.54?residenceAt(x,z):null);
+  const extension=(x>89.21?sideGalleryAt(x,z):null)||(x>64.38?eastGardenAt(x,z):null)||(z<-44.28?gardenAt(x,z):null)||(z<-24.62?northResidenceAt(x,z):null)||(x>34.54?residenceAt(x,z):null);
   const patch=extension||(x>10.23?courtyardAt(x,z):null);
-  const n=extension?.id==='eastGardenPassage'?'eastGardenPassage':extension?.id==='eastGarden'?(extension.surface==='bridge'?'eastGardenBridge':'eastGarden'):extension?.id==='gardenPassage'?'gardenPassage':extension?.id==='gardenPavilion'?'gardenPavilion':extension?.id==='garden'?'garden':extension?.id==='northPassage'?'northPassage':extension?.id==='privateCourt'?'privateCourt':extension?.id==='eastPassage'?'eastPassage':extension?.id==='residence'?'residence':patch?.surface==='bridge'?'bridge':patch?.surface==='grass'?'lawn':patch?'courtyard':x>8.04?'gate':x>1.92||z<-10.9?'turn':z>6.1?'cabinet':'gallery';
-  if(zone!==n){zone=n;$('place').textContent={eastGardenPassage:'Переход между садами',eastGarden:'Восточный сад',eastGardenBridge:'Мост в Восточном саду',gardenPassage:'Садовый проход',gardenPavilion:'Садовый павильон',garden:'Сад при покоях',northPassage:'Северный проход',privateCourt:'Северный двор при покоях',eastPassage:'Восточный проход',residence:'Первый жилой двор',bridge:'Мост над водоёмом',lawn:'Газон внутреннего двора',courtyard:'Внутренний двор',gate:'Порог внутреннего двора',turn:'Поворот галереи',cabinet:'Дверь кабинета',gallery:'Дворцовая галерея'}[zone];}
+  const n=extension?.id==='sideGallery'?'sideGallery':extension?.id==='eastGardenPassage'?'eastGardenPassage':extension?.id==='eastGarden'?(extension.surface==='bridge'?'eastGardenBridge':'eastGarden'):extension?.id==='gardenPassage'?'gardenPassage':extension?.id==='gardenPavilion'?'gardenPavilion':extension?.id==='garden'?'garden':extension?.id==='northPassage'?'northPassage':extension?.id==='privateCourt'?'privateCourt':extension?.id==='eastPassage'?'eastPassage':extension?.id==='residence'?'residence':patch?.surface==='bridge'?'bridge':patch?.surface==='grass'?'lawn':patch?'courtyard':x>8.04?'gate':x>1.92||z<-10.9?'turn':z>6.1?'cabinet':'gallery';
+  if(zone!==n){zone=n;$('place').textContent={sideGallery:'Боковая галерея',eastGardenPassage:'Переход между садами',eastGarden:'Восточный сад',eastGardenBridge:'Мост в Восточном саду',gardenPassage:'Садовый проход',gardenPavilion:'Садовый павильон',garden:'Сад при покоях',northPassage:'Северный проход',privateCourt:'Северный двор при покоях',eastPassage:'Восточный проход',residence:'Первый жилой двор',bridge:'Мост над водоёмом',lawn:'Газон внутреннего двора',courtyard:'Внутренний двор',gate:'Порог внутреннего двора',turn:'Поворот галереи',cabinet:'Дверь кабинета',gallery:'Дворцовая галерея'}[zone];}
   enter.hidden=!near;
-  const message=n==='gate'?'Во дворе можно идти по камню, по траве и через мосты.':n==='courtyard'&&x>33.37&&Math.abs(z-east.z)<1.9?'Восточные ворота ведут к жилому двору.':n==='privateCourt'&&z<-43.0&&Math.abs(x-NG.x)<1.9?'Ворота в сад открыты.':n==='garden'&&z<-70.3&&Math.abs(x-gn.x)<1.9?'Дальние садовые ворота пока закрыты.':n==='eastGarden'&&x>88.1&&Math.abs(z-ee.z)<1.9?'Боковая галерея пока закрыта.':n==='residence'&&z<-23.45&&Math.abs(x-narrowX)<1.9?'Северные ворота открыты.':n==='residence'&&x>60.10&&Math.abs(z-re.z)<1.7?'Дальше жилое крыло пока закрыто.':n==='courtyard'&&z>-5.68&&Math.abs(x-south.x)<1.9?'Южный проход пока закрыт.':'';
+  const message=n==='gate'?'Во дворе можно идти по камню, по траве и через мосты.':n==='courtyard'&&x>33.37&&Math.abs(z-east.z)<1.9?'Восточные ворота ведут к жилому двору.':n==='privateCourt'&&z<-43.0&&Math.abs(x-NG.x)<1.9?'Ворота в сад открыты.':n==='garden'&&z<-70.3&&Math.abs(x-gn.x)<1.9?'Дальние садовые ворота пока закрыты.':n==='eastGarden'&&x>88.1&&Math.abs(z-ee.z)<1.9?'Боковая галерея открыта.':n==='sideGallery'&&z<S.end.z+1.5?'Ворота в северный двор пока закрыты.':n==='residence'&&z<-23.45&&Math.abs(x-narrowX)<1.9?'Северные ворота открыты.':n==='residence'&&x>60.10&&Math.abs(z-re.z)<1.7?'Дальше жилое крыло пока закрыто.':n==='courtyard'&&z>-5.68&&Math.abs(x-south.x)<1.9?'Южный проход пока закрыт.':'';
   main.dataset.surface=patch?.surface||'stone';main.dataset.district=n==='eastGardenBridge'?n:extension?.id||'';
   if(message!==label.textContent){label.textContent=message;label.hidden=!message;}
  }
