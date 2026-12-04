@@ -49,6 +49,8 @@
     const x=Number.isFinite(p[0])?p[0]:0,z=Number.isFinite(p[1])?p[1]:7.64;
     const surface=document.getElementById('walk')?.dataset.surface;
     const district=document.getElementById('walk')?.dataset.district;
+    const outer=document.getElementById('walk').dataset.groundsZone;
+    if(outer)return {x,z,label:document.getElementById('walk').dataset.groundsLabel||'Дворцовый проход',zone:zones.has(outer)?outer:'grand-plaza',wing:'Дворец',grounds:true};
     const wing=plan.playable.imperialWing;
     const addition=[...wing.courts,...wing.links,...wing.courts.flatMap(c=>c.rooms)].find(a=>a.id===district);
     const shin=plan.playable.shinWing?.labels?.[district];
@@ -63,10 +65,10 @@
    if(!context){mapPos.setAttribute('display','none');markerInfo.textContent='Обзорный план · вне игровой сцены';return;}
    const point=mode!=='all'?[source.x,source.z]:[source.x+plan.playable.origin[0],source.z+plan.playable.origin[1]];
    const v=map.viewBox.baseVal;
-   const outside=mode==='east'&&(point[0]<v.x||point[0]>v.x+v.width||point[1]<v.y||point[1]>v.y+v.height);
+   const outside=['east','local','shin','grounds'].includes(mode)&&(point[0]<v.x||point[0]>v.x+v.width||point[1]<v.y||point[1]>v.y+v.height);
    if(outside)mapPos.setAttribute('display','none');else mapPos.removeAttribute('display');
    mapPos.setAttribute('transform','translate('+point.join(' ')+')');
-   markerInfo.textContent=outside?'Шин Хе вне этого участка · см. «Дорога к покоям»':'Вы здесь: '+context.label;
+   markerInfo.textContent=outside?'Шин Хе вне этого участка · см. «Весь дворец»':'Вы здесь: '+context.label;
    mapPos.querySelector('title').textContent=markerInfo.textContent;
    if(chip)chip.textContent=markerInfo.textContent;
  }
@@ -134,14 +136,8 @@
   for(const [x,y] of [[15,16],[738,16],[15,946],[738,946]])map.append(sv('rect',{x:x-10,y:y-10,width:20,height:20,rx:2,fill:'#b67a62',stroke:'#d6af87','stroke-width':1.1}));
   map.append(sv('path',{d:'M19 885 Q118 831 224 885 T460 885 T733 855',fill:'none',stroke:'#668f97','stroke-width':8,opacity:'.60'}));
   map.append(sv('path',{d:'M19 465H734',fill:'none',stroke:'#c19c73','stroke-width':1.6,'stroke-dasharray':'9 10',opacity:'.68'}));
-  const connections=sv('g',{class:'ptmap-links','aria-hidden':'true'});
-  for(const [a,b] of plan.links){
-   const f=zones.get(a),t=zones.get(b),x1=f.x+f.w/2,x2=t.x+t.w/2,y1=f.y+f.h/2,y2=t.y+t.h/2;
-   connections.append(sv('path',{d:'M'+x1+' '+y1+' L'+x1+' '+((y1+y2)/2)+' L'+x2+' '+((y1+y2)/2)+' L'+x2+' '+y2,fill:'none',stroke:'#ddbf86','stroke-opacity':'.31','stroke-dasharray':'4 6','stroke-width':1.9}));
-  }
-  map.append(connections);
-  for(const [x,y,w,b] of hints)map.append(sv('rect',{x,y,width:w,height:b,rx:1,fill:'#bf9068','fill-opacity':'.12',stroke:'#947254','stroke-opacity':'.21'}));
   for(const z of plan.zones)map.append(designGroup(z));
+  if(plan.grounds)groundDrawing(map,plan.playable.origin,[-229,-432,753,961],false);
   if(plan.playable.shinWing){
    const [ox,oz]=plan.playable.origin;
    flooredRoute(plan.playable.shinWing.mapTrace.map(([x,z])=>[x+ox,z+oz]),2.1);
@@ -150,6 +146,41 @@
   map.append(sv('path',{d:'M783 -12 V-42 M776 -32 L783 -43 L790 -32',stroke:'#e8c794','stroke-width':2.8,fill:'none'}),sv('text',{x:783,y:-50,'text-anchor':'middle',class:'ptmap-scale'},'С'));
   map.append(sv('path',{d:'M25 987v7h100v-7',fill:'none',stroke:'#e0bd88','stroke-width':1.7}),sv('text',{x:75,y:1009,'text-anchor':'middle',class:'ptmap-scale'},'100 м'));
   mapPos=mapMarker(8);map.append(mapPos);
+ }
+ function groundDrawing(svg,offset,view,detail){
+  const g=plan.grounds;if(!g)return;
+  const [ox,oz]=offset,[x,z,w,d]=view;
+  const ink=sv('g',{'pointer-events':'none','aria-hidden':'true','opacity':detail?'.94':'.70'});
+  const inside=b=>b.x1>=x&&b.x0<=x+w&&b.z1>=z&&b.z0<=z+d;
+  const r=(bs,fill,opacity)=>{for(const a of bs)if(inside(a))ink.append(sv('rect',{x:a.x0+ox,y:a.z0+oz,width:a.x1-a.x0,height:a.z1-a.z0,fill,opacity,rx:detail?.16:1}));};
+  r(g.paths,'#c9ac79',detail?.55:.39);
+  r(g.lawns,'#7b925f',detail?.54:.31);
+  r(g.water,'#527f85','.95');r(g.bridges,'#ddc592','.90');
+  r(g.halls,'#613a35',detail?.91:.54);
+  for(const [a,b,c,e,h] of g.walls)
+   if(inside({x0:Math.min(a,c),z0:Math.min(b,e),x1:Math.max(a,c),z1:Math.max(b,e)}))
+    ink.append(sv('line',{x1:a+ox,y1:b+oz,x2:c+ox,y2:e+oz,stroke:h>5?'#bc8464':'#a66e55','stroke-width':h>5?(detail?2.3:3):(detail?.61:.62),opacity:detail?.98:.56}));
+  if(detail)for(const [a,b,opened] of g.gates)
+   if(inside({x0:a,x1:a,z0:b,z1:b}))ink.append(sv('circle',{cx:a+ox,cy:b+oz,r:1.55,fill:opened?'#dcca8a':'#6d403c',stroke:'#d7aa83','stroke-width':'.28'}));
+  svg.append(ink);
+ }
+ function groundNear(){
+  const cx=context?.x??162,cz=context?.z??322,v=[cx-76,cz-59,152,118];
+  map.setAttribute('viewBox',v.join(' '));map.setAttribute('class','ptmap-svg ptmap-near');
+  map.append(sv('rect',{x:v[0],y:v[1],width:v[2],height:v[3],fill:'#332a24'}));
+  for(const {b,id} of plan.grounds.courts){
+   if(b.x1<v[0]||b.x0>v[0]+v[2]||b.z1<v[1]||b.z0>v[1]+v[3])continue;
+   map.append(sv('rect',{x:b.x0,y:b.z0,width:b.x1-b.x0,height:b.z1-b.z0,fill:'#a08059','fill-opacity':'.28'}));
+  }
+  groundDrawing(map,[0,0],v,true);
+  for(const {b,id} of plan.grounds.courts){
+   const x=(b.x0+b.x1)*.5,z=(b.z0+b.z1)*.5;
+   if(x<v[0]||z<v[1]+2||x>v[0]+v[2]||z>v[1]+v[3]-2)continue;
+   const name=plan.grounds.labels[id];
+   if(name)map.append(sv('text',{x,y:z,'text-anchor':'middle',class:'ptmap-zone-label','font-size':'3.8'},name));
+  }
+  map.append(sv('text',{x:v[0]+v[2]-6,y:v[1]+7,class:'ptmap-scale','font-size':'4.6','text-anchor':'middle'},'↑ С'));
+  mapPos=mapMarker(2);map.append(mapPos);
  }
  function near(){
   map.setAttribute('viewBox',plan.playable.localView.join(' '));map.setAttribute('class','ptmap-svg ptmap-near');
@@ -276,23 +307,12 @@
   atRect(map,q.bounds,{fill:'#513135',stroke:'#ac716f','stroke-width':'.95'});
   const hatch=sv('defs');const patt=sv('pattern',{id:'pt-quarter-hatch',width:3,height:3,patternUnits:'userSpaceOnUse',patternTransform:'rotate(45)'});
   patt.append(sv('path',{d:'M0 0 V3',stroke:'#db9b91','stroke-opacity':'.18','stroke-width':'.72'}));hatch.append(patt);map.append(hatch);
-  for(const lane of q.lanes){
-   const points=lane.map(v=>v.join(',')).join(' ');
-   map.append(sv('polyline',{points,fill:'none',stroke:'#9a7661','stroke-width':'3.0',opacity:'.56','stroke-linejoin':'round'}));
-   map.append(sv('polyline',{points,fill:'none',stroke:'#e0b191','stroke-width':'.49','stroke-dasharray':'1.75 1.65','stroke-linejoin':'round'}));
-  }
-  for(const [i,r] of q.residences.entries()){
+  for(const r of q.residences){
    const [u,v,U,V]=r.box,mid=(u+U)/2;
    const g=sv('g',{'data-residence':r.name});
-   g.append(sv('title',{},r.name+' · недоступно, только на плане'));
-   atRect(g,r.box,{fill:i%2?'#633b43':'#694044',stroke:'#be8685','stroke-width':'.64'});
-   atRect(g,r.box,{fill:'url(#pt-quarter-hatch)'});
-   for(const [a,c,k,j] of [[u+3,v+3,U-3,v+8],[u+8,v+13,U-8,v+17],[u+2,v+20,u+7,V-3],[U-7,v+20,U-2,V-3]]){
-    atRect(g,[a,c,k,j],{fill:'#ac7467',opacity:'.62',stroke:'#ddab99','stroke-width':'.26'});
-   }
-   g.append(sv('path',{d:`M${mid-2} ${V} h4`,stroke:'#28201c','stroke-width':'1.5'}));
-   textAt(g,mid,v+24,r.name,4.35);
-   map.append(g);
+   g.append(sv('title',{},r.name+' · двор открыт, внутри закрыто'));
+   atRect(g,r.box,{fill:'#694044',stroke:'#be8685','stroke-width':'.48'});
+   textAt(g,mid,v+24,r.name,4.35);map.append(g);
   }
   for(const r of q.reserves){
    const [u,v,U,V]=r.box,green=r.kind==='green';
@@ -310,8 +330,9 @@
   // Route begins at the crop boundary, not a fictional second entrance.
   flooredRoute([[p.line.at(-1)[0],y+b],...routeTail],.82);
   routeMarks(map,g=>['shinCourt','shinShared','shinRoom'].includes(g.id));
+  groundDrawing(map,[0,0],q.view,true);
   const [gx,gz]=q.reservedGate;
-  map.append(sv('path',{d:`M${gx} ${gz-2} v4`,stroke:'#ec9a91','stroke-width':'1.24','stroke-dasharray':'1 .55'}));
+  map.append(sv('path',{d:`M${gx} ${gz-2} v4`,stroke:'#e2c99a','stroke-width':'.75'}));
   textAt(map,262,-265,'К Императорскому саду',4.4,'#aaa98a');
   textAt(map,292,-258,'Длинная восточная улица',4.35,'#ebc4a4');
   const waiting=q.waiting;
@@ -338,10 +359,10 @@
  }
  function draw(){
   map.replaceChildren();
-  if(mode==='local')near();else if(mode==='shin')shinRoute();else if(mode==='east')eastQuarter();else overview();
-  overall.setAttribute('aria-pressed',String(mode==='all'));local.setAttribute('aria-pressed',String(mode==='local'));shinButton.setAttribute('aria-pressed',String(mode==='shin'));eastButton.setAttribute('aria-pressed',String(mode==='east'));
+  if(mode==='local')near();else if(mode==='shin')shinRoute();else if(mode==='east')eastQuarter();else if(mode==='grounds')groundNear();else overview();
+  overall.setAttribute('aria-pressed',String(mode==='all'));local.setAttribute('aria-pressed',String(mode==='local'||mode==='grounds'));shinButton.setAttribute('aria-pressed',String(mode==='shin'));eastButton.setAttribute('aria-pressed',String(mode==='east'));
   const east=mode==='east';
-  notes.replaceChildren(h('span',{class:'ptmap-dot-sample'},east?'━':'●'),h('span',{},east?'Доступные проходы и дворы':'Игровой участок'),h('span',{class:'ptmap-dotted'},'┄'),h('span',{},east?'Дворы и улицы пока на плане':'Планируемые связи'));
+  notes.replaceChildren(h('span',{class:'ptmap-dot-sample'},'━'),h('span',{},'Дворы, улицы и мосты'),h('span',{class:'ptmap-dotted'},'■'),h('span',{},'Корпуса и стены'));
   zoom=0;applyZoom(false);refreshPosition();mapReady=true;
  }
  function applyZoom(recenter){
@@ -374,10 +395,11 @@
    chip=h('p',{class:'ptmap-herecard'},'Вы здесь: '+context.label);detail.append(chip);
   }else chip=null;
   detail.append(h('p',{class:'ptmap-about'},z.desc));
+  detail.append(h('p',{class:'ptmap-about'},'Дворы и подходы доступны для прогулок. Новые интерьеры пока закрыты.'));
   if(selected==='east-palaces'&&plan.eastQuarter&&mode!=='east'){
    const go=h('button',{type:'button'},'Открыть план женского крыла');go.onclick=()=>setMode('east');detail.append(go);
   }
-  if(mode==='east')detail.append(h('p',{class:'ptmap-about'},'Шесть именных дворцов расположены по обеим сторонам Длинной восточной улицы. В игре выделен общий корпус младших наложниц: дверь Шин Хе крайняя справа по общей галерее. Подойди и нажми «Войти в покои». Две соседние двери закрыты. Ворота из двора сопровождения на саму улицу пока закрыты.'));
+  if(mode==='east')detail.append(h('p',{class:'ptmap-about'},'Шесть именных дворцов расположены по обеим сторонам Длинной восточной улицы. В игре выделен общий корпус младших наложниц: дверь Шин Хе крайняя справа по общей галерее. Подойди и нажми «Войти в покои». Две соседние двери закрыты. Из двора сопровождения можно пройти через восточные ворота на Длинную восточную улицу.'));
   detail.append(h('h4',{},z.pattern==='six'?'Отдельные дворцы':'Помещения и участки'));
   const list=h('ul',{class:'ptmap-rooms'});
   for(const room of z.rooms){const li=h('li');li.append(h('span',{},room.name),h('small',{class:room.state},room.state==='walkable'?'Открыто':'На плане'));list.append(li);}
@@ -397,7 +419,7 @@
    if(focusSelect)gSelect.focus({preventScroll:true});
  }
  function setMode(next){mode=next;if(next==='local')selected='emperor';if(next==='shin'||next==='east')selected='east-palaces';draw();details();}
- const closest=()=>plan.eastQuarter&&context?.x>230&&context?.z<-78?'east':context?.x>96&&plan.playable.shinWing?'shin':'local';
+ const closest=()=>context?.grounds?'grounds':plan.eastQuarter&&context?.x>230&&context?.z<-78?'east':context?.x>96&&plan.playable.shinWing?'shin':'local';
  overall.onclick=()=>setMode('all');local.onclick=()=>setMode(closest());shinButton.onclick=()=>setMode('shin');eastButton.onclick=()=>setMode('east');
  if(button){
   button.onclick=()=>{

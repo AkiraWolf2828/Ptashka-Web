@@ -1,3 +1,5 @@
+import {grounds,groundsAt} from './grounds-v1.mjs';
+import {renderGrounds} from './grounds-render-v1.mjs';
 import {
  WebGLRenderer,Scene,PerspectiveCamera,FogExp2,Color,Vector2,Vector3,Group,Mesh,InstancedMesh,Object3D,
  BoxGeometry,CylinderGeometry,SphereGeometry,IcosahedronGeometry,PlaneGeometry,TorusGeometry,CircleGeometry,BufferGeometry,Float32BufferAttribute,Shape,Path,ShapeGeometry,CanvasTexture,TextureLoader,RepeatWrapping,EquirectangularReflectionMapping,
@@ -256,6 +258,8 @@ function start(){
  }
  function door(anchor,options={}){
   const {outer=false}=options;
+  const previous=grounds.thresholds.find(g=>Math.hypot(anchor[0]-g.x,anchor[1]-g.z)<.09);
+  if(previous)options={...options,open:true};
   const gate=doorSpec(anchor,options,gateAtAnchor(anchor[0],anchor[1]));
   const m=outer?red:carved;
   for(const s of [-1,1]){local(anchor,s*1.41,1.77,0,.20,3.54,.34,m);local(anchor,s*1.41,.2,0,.37,.31,.39,plinth);}
@@ -380,8 +384,10 @@ function start(){
   group.position.set(gate.x,0,gate.z);group.rotation.y=anchor[2];
   const leaf=(parent,x,y,z,w,h,d,mat)=>{
    const node=new Object3D();node.position.set(x,y,z);node.scale.set(w,h,d);parent.add(node);
-   let batch=doorBatches.get(mat);
-   if(!batch){batch={mat,parts:[],mesh:null};doorBatches.set(mat,batch);}
+   const cell=grounds.gates.some(g=>g.id===gate.id)?Math.floor(gate.x/66)+','+Math.floor(gate.z/66):'legacy';
+   const batchKey=mat.id+'|'+cell;
+   let batch=doorBatches.get(batchKey);
+   if(!batch){batch={mat,parts:[],mesh:null};doorBatches.set(batchKey,batch);}
    const part={node,batch,i:batch.parts.length};batch.parts.push(part);parts.push(part);
   };
   for(const side of [-1,1]){
@@ -425,10 +431,14 @@ function start(){
   for(const {node,batch,i} of d.parts){batch.mesh.setMatrixAt(i,node.matrixWorld);batch.mesh.instanceMatrix.needsUpdate=true;}
  }
  function gateAtAnchor(x,z){
-  return shinWing.gates.find(g=>Math.hypot(x-g.x,z-g.z)<.15);
+  return shinWing.gates.find(g=>Math.hypot(x-g.x,z-g.z)<.15)||
+   grounds.gates.find(g=>Math.hypot(x-g.x,z-g.z)<.10)||
+   grounds.thresholds.filter(g=>Math.hypot(x-g.x,z-g.z)<.10).map(g=>({...g,label:g.name,guardSide:1,pair:true}))[0];
  }
  function tickRouteDoors(x,z,dt,initial=false){
   for(const d of routeDoors){
+   if(!d.open&&!d.waiting&&Math.abs(d.gate.x-x)>4.4&&d.access!=='portal')continue;
+   if(!d.open&&!d.waiting&&Math.abs(d.gate.z-z)>4.4&&d.access!=='portal')continue;
    const q=approachGate(x,z,d.gate,d.waiting);
    const target=d.access==='open'&&(q.near||(!q.clear&&d.open>.55));
    if(target&&!d.waiting&&d.open<.02){
@@ -444,7 +454,8 @@ function start(){
  }
  function travelClear(x,z){
   return routeDoors.every(d=>{
-   const g=d.gate,q=approachGate(x,z,g),inner=g.id==='cross'||g.id==='screen';
+   const g=d.gate;if(Math.abs(g.x-x)>3.2||Math.abs(g.z-z)>3.2)return true;
+   const q=approachGate(x,z,g),inner=g.id==='cross'||g.id==='screen';
    if(inner&&Math.abs(q.along)<.19&&Math.abs(q.cross)>1.23&&Math.abs(q.cross)<shinWing.w+.06)return false;
    return ((d.access==='open'&&d.open>=.78)||q.clear)&&d.guards.every(([a,b])=>Math.hypot(x-a,z-b)>.27);
   });
@@ -1304,8 +1315,6 @@ function start(){
   for(const [x,z,r,h] of [[262.15,-125.80,.44,.49],[267.94,-117.13,.37,.31],[282.72,-129.71,.56,.54],[282.80,-127.22,.34,.36]]){
    block(x,h*.24,z,r,h*.61,r*.74,borderStone,.72,rockShape,.18,.24);
   }
-  distantHall(295.91,-125.70,7.88,4.59);
-  distantHall(295.88,-141.07,8.48,4.83);
   distantHall(265.61,-140.97,7.68,3.89);
   const apron={x0:257.0,x1:301.2,z0:-144.5,z1:-96.5};
   boxArea(apron,-.197,.19,localSkirt);
@@ -1313,6 +1322,9 @@ function start(){
  makeShinHall();makeShinYard();makeWaitingCourt();
  flushPaving();
  flushWallSkirts();
+ const legacyItemCount=items.length;
+ const fullTrees=[];
+ const fullPondLife=renderGrounds({box,block,cyl,meshPaving,surface,stone,wood,meadowMap,waterMap,boxG,sphere,shutGate,guardModel,red,plinth,pavingMat,scene,addGardenPondLife,fullTrees,rockShape});
 
 
  const leaf=['#2e3b2b','#3e543c','#4d6448','#344e46','#67714e','#263d36'].map(c=>surface(c,null,1));const twig=new IcosahedronGeometry(1,1),treeBark=beam.clone();
@@ -1342,20 +1354,24 @@ function start(){
   renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
  }
  const interior=new DirectionalLight('#ffc284',1.06);interior.position.set(-5,5,9);scene.add(interior);
+ const outdoor=new DirectionalLight('#ebd5af',0);outdoor.position.set(-5,12,6);scene.add(outdoor);
  const warm=new DirectionalLight('#ffad62',.53);warm.position.set(1,2,-14);scene.add(warm);
  // Low cost geometry: group identical surfaces into batches instead of hundreds
  // of draw calls. The lantern shades and rings are the only independent pieces.
  const buckets=new Map();
- for(const it of items){
-  const k=it.g.id+'-'+it.m.id;
+ for(let j=0;j<items.length;j++){
+  const it=items[j];
+  it.newGround=j>=legacyItemCount;
+  const cell=!it.newGround?'original':Math.floor(it.x/68)+','+Math.floor(it.z/68);
+  const k=it.g.id+'-'+it.m.id+'-'+cell;
   if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(it);
  }
  const temp=new Object3D();
  for(const bucket of buckets.values()){
   const m=new InstancedMesh(bucket[0].g,bucket[0].m,bucket.length);
-  bucket.forEach((v,i)=>{temp.position.set(v.x,v.y,v.z);temp.rotation.set(v.rx,v.rot,v.rz);temp.scale.set(v.w,v.h,v.d);temp.updateMatrix();m.setMatrixAt(i,temp.matrix);});
+  bucket.forEach((v,i)=>{temp.position.set(v.x,v.y,v.z);temp.rotation.set(v.rx,v.rot,v.rz,bucket[0].newGround?'YXZ':'XYZ');temp.scale.set(v.w,v.h,v.d);temp.updateMatrix();m.setMatrixAt(i,temp.matrix);});
   m.instanceMatrix.needsUpdate=true;m.computeBoundingSphere();scene.add(m);
-  if(litDesktop){m.castShadow=m.material!==courtFloor&&m.material!==under;m.receiveShadow=true;}
+  if(litDesktop){m.castShadow=m.material!==courtFloor&&m.material!==under&&m.material!==pavingMat;m.receiveShadow=true;}
   if(leaf.includes(m.material)||m.material===treeBark)treeInstances.push(m);
  }
  const evergreens=[];
@@ -1366,6 +1382,10 @@ function start(){
     const height=3.63+(i%3)*.22,ratio=tex.image.width/tex.image.height;
     const planeTree=new Mesh(plane,mat);planeTree.position.set(x,height*.5-.045,z);planeTree.scale.set(height*ratio*(i%2?-1:1),height,1);
     scene.add(planeTree);evergreens.push(planeTree);
+   }
+   for(const [x,z,height,i] of fullTrees){
+    const t=new Mesh(plane,mat);t.position.set(x,height*.5-.053,z);t.scale.set(height*(tex.image.width/tex.image.height)*(i%2?-1:1),height,1);
+    scene.add(t);evergreens.push(t);
    }
    for(const m of [...treeInstances,...treeBranches])m.visible=false;
    finishTex();
@@ -1437,20 +1457,27 @@ function start(){
  enter.onclick=goCabinet;
  $('help').onclick=()=>{hideInput();guide.showModal();};$('close').onclick=()=>guide.close();
  guide.addEventListener('click',e=>{if(e.target===guide)guide.close();});
- let zone='';
+ let zone='',fullArea=null;
  function ui(){
   const q=palace.portals.cabinetDoor;
   const d=Math.hypot(x-q.at[0],z-q.at[2]);
   near=d<2.10 && (Math.cos(yaw)<-.22||z>8.38);
   const extension=shinWingAt(x,z)||imperialAt(x,z)||(x>89.21?sideGalleryAt(x,z):null)||(x>64.38?eastGardenAt(x,z):null)||(z<-44.28?gardenAt(x,z):null)||(z<-24.62?northResidenceAt(x,z):null)||(x>34.54?residenceAt(x,z):null);
   const patch=extension||(x>10.23?courtyardAt(x,z):null);
-  const n=(shinWing.labels[extension?.id]||imperialLabels[extension?.id])?extension.id:extension?.id==='sideGallery'?'sideGallery':extension?.id==='eastGardenPassage'?'eastGardenPassage':extension?.id==='eastGarden'?(extension.surface==='bridge'?'eastGardenBridge':'eastGarden'):extension?.id==='gardenPassage'?'gardenPassage':extension?.id==='gardenPavilion'?'gardenPavilion':extension?.id==='garden'?'garden':extension?.id==='northPassage'?'northPassage':extension?.id==='privateCourt'?'privateCourt':extension?.id==='eastPassage'?'eastPassage':extension?.id==='residence'?'residence':patch?.surface==='bridge'?'bridge':patch?.surface==='grass'?'lawn':patch?'courtyard':x>8.04?'gate':x>1.92||z<-10.9?'turn':z>6.1?'cabinet':'gallery';
-  if(zone!==n){zone=n;$('place').textContent={...shinWing.labels,...imperialLabels,sideGallery:'Боковая галерея',eastGardenPassage:'Переход между садами',eastGarden:'Восточный сад',eastGardenBridge:'Мост в Восточном саду',gardenPassage:'Садовый проход',gardenPavilion:'Садовый павильон',garden:'Сад при покоях',northPassage:'Северный проход',privateCourt:'Северный двор при покоях',eastPassage:'Восточный проход',residence:'Первый жилой двор',bridge:'Мост над водоёмом',lawn:'Газон внутреннего двора',courtyard:'Внутренний двор',gate:'Порог внутреннего двора',turn:'Поворот галереи',cabinet:'Дверь кабинета',gallery:'Дворцовая галерея'}[zone];}
+  const closeToOriginal=(Math.abs(x)<2.06&&z>=-15.15&&z<=9.44)||(x>=-2.05&&x<=10.25&&z>=-15.05&&z<=-10.95);
+  fullArea=!patch&&!closeToOriginal?groundsAt(x,z):null;
+  if(fullArea&&camera.far!==170){camera.far=170;camera.updateProjectionMatrix();scene.fog.density=.0068;outdoor.intensity=.84;}
+  else if(!fullArea&&camera.far!==70){camera.far=70;camera.updateProjectionMatrix();scene.fog.density=.0265;outdoor.intensity=0;}
+  const n=fullArea?.id||((shinWing.labels[extension?.id]||imperialLabels[extension?.id])?extension.id:extension?.id==='sideGallery'?'sideGallery':extension?.id==='eastGardenPassage'?'eastGardenPassage':extension?.id==='eastGarden'?(extension.surface==='bridge'?'eastGardenBridge':'eastGarden'):extension?.id==='gardenPassage'?'gardenPassage':extension?.id==='gardenPavilion'?'gardenPavilion':extension?.id==='garden'?'garden':extension?.id==='northPassage'?'northPassage':extension?.id==='privateCourt'?'privateCourt':extension?.id==='eastPassage'?'eastPassage':extension?.id==='residence'?'residence':patch?.surface==='bridge'?'bridge':patch?.surface==='grass'?'lawn':patch?'courtyard':x>8.04?'gate':x>1.92||z<-10.9?'turn':z>6.1?'cabinet':'gallery');
+  if(zone!==n){zone=n;$('place').textContent=fullArea?.label||{...shinWing.labels,...imperialLabels,sideGallery:'Боковая галерея',eastGardenPassage:'Переход между садами',eastGarden:'Восточный сад',eastGardenBridge:'Мост в Восточном саду',gardenPassage:'Садовый проход',gardenPavilion:'Садовый павильон',garden:'Сад при покоях',northPassage:'Северный проход',privateCourt:'Северный двор при покоях',eastPassage:'Восточный проход',residence:'Первый жилой двор',bridge:'Мост над водоёмом',lawn:'Газон внутреннего двора',courtyard:'Внутренний двор',gate:'Порог внутреннего двора',turn:'Поворот галереи',cabinet:'Дверь кабинета',gallery:'Дворцовая галерея'}[zone];}
   enter.hidden=!near;
   const routeMarker=routeDoors.filter(d=>d.access==='open'?approachGate(x,z,d.gate,d.waiting).near:Math.hypot(x-d.gate.x,z-d.gate.z)<2.1)
    .sort((a,b)=>Math.hypot(x-a.gate.x,z-a.gate.z)-Math.hypot(x-b.gate.x,z-b.gate.z))[0];
   const message=routeMarker?routeMarker.gate.label+(routeMarker.access==='story'?' · пока нет доступа':routeMarker.access==='unbuilt'?' · пока закрыто':routeMarker.access==='portal'?'':routeMarker.open<.96?' · открывается':''):n==='gate'?'Пруд можно обойти по берегу или перейти по каменному мосту.':n==='courtyard'&&x>33.37&&Math.abs(z-east.z)<1.9?'Восточные ворота ведут к жилому двору.':n==='privateCourt'&&z<-43.0&&Math.abs(x-NG.x)<1.9?'Ворота в сад открыты.':n==='garden'&&z<-70.3&&Math.abs(x-gn.x)<1.9?'Ворота ведут в дальнюю садовую галерею.':n==='eastGarden'&&x>88.1&&Math.abs(z-ee.z)<1.9?'Боковая галерея открыта.':n==='sideGallery'&&z<S.end.z+1.5?'Дальше открывается садовый двор.':n==='residence'&&z<-23.45&&Math.abs(x-narrowX)<1.9?'Северные ворота открыты.':n==='residence'&&x>60.10&&Math.abs(z-re.z)<1.7?'Проход к личным покоям открыт.':n==='courtyard'&&z>-5.68&&Math.abs(x-south.x)<1.9?'Южный проход ведёт к приёмной и стражам.':'';
-  main.dataset.surface=patch?.surface||'stone';main.dataset.district=n==='eastGardenBridge'?n:extension?.id||'';
+  main.dataset.surface=fullArea?.surface||patch?.surface||'stone';
+  main.dataset.district=fullArea?.id||(n==='eastGardenBridge'?n:extension?.id||'');
+  main.dataset.groundsZone=fullArea?.zone||'';
+  main.dataset.groundsLabel=fullArea?.label||'';
   main.dataset.routeDoors=JSON.stringify(routeDoors.map(d=>[d.gate.id,+d.open.toFixed(3),d.guards.length,d.access]));
   if(message!==label.textContent){label.textContent=message;label.hidden=!message;}
  }
@@ -1494,6 +1521,7 @@ function start(){
   }
   const pondTime=reduced?null:t;
   runPondLife(pondTime);gardenPondLife(pondTime,x,z);eastPondLife(pondTime,x,z);
+  for(const pond of fullPondLife)pond(pondTime,x,z);
   if(!reduced){waterMap.offset.x=(t*.000007)%1;waterMap.offset.y=(t*.000011)%1;}
   renderer.render(scene,camera);
  }

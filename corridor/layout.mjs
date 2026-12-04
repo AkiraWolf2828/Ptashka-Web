@@ -1,3 +1,4 @@
+import {groundsAt,groundsElevation} from './grounds-v1.mjs';
 import {yardAt,courtyardElevation,innerYard} from './courtyard-v1.mjs';
 import {residenceAt,residencePlan} from './residence-v1.mjs';
 import {northResidence,northResidenceAt} from './north-residence-v1.mjs';
@@ -37,9 +38,9 @@ export const palace={
 const contains=({x0,x1,z0,z1},x,z)=>x>=x0&&x<=x1&&z>=z0&&z<=z1;
 export const courtyardAt=yardAt;
 export {courtyardElevation,residenceAt,northResidenceAt,gardenAt,eastGardenAt,sideGalleryAt,imperialAt,shinWingAt};
-export const terrainElevation=(x,z)=>courtyardElevation(x,z)+eastGardenElevation(x,z);
+export const terrainElevation=(x,z)=>courtyardElevation(x,z)+eastGardenElevation(x,z)+groundsElevation(x,z);
 export function walkable(x,z){
- return !!shinWingAt(x,z)||!!imperialAt(x,z)||!!sideGalleryAt(x,z)||!!eastGardenAt(x,z)||!!gardenAt(x,z)||!!northResidenceAt(x,z)||!!residenceAt(x,z)||!!courtyardAt(x,z)||palace.rooms.gallery.walkable.some(a=>contains(a,x,z));
+ return !!shinWingAt(x,z)||!!imperialAt(x,z)||!!sideGalleryAt(x,z)||!!eastGardenAt(x,z)||!!gardenAt(x,z)||!!northResidenceAt(x,z)||!!residenceAt(x,z)||!!courtyardAt(x,z)||palace.rooms.gallery.walkable.some(a=>contains(a,x,z))||!!groundsAt(x,z,true);
 }
 export function step(x,z,dx,dz,allow=()=>true){
  // Separate axes let a walker slide along a wall instead of getting stuck.

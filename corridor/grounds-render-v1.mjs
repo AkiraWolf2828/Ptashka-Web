@@ -1,0 +1,289 @@
+import {grounds,worldBox} from './grounds-v1.mjs';
+import {pavingRuns} from './paving-v1.mjs';
+
+export function renderGrounds(d){
+ const {box,block,cyl,meshPaving,surface,stone,wood,meadowMap,waterMap,boxG,sphere,shutGate,guardModel,red,plinth,pavingMat,scene,addGardenPondLife,fullTrees,rockShape}=d;
+ const earth=surface('#8a8167',meadowMap,1,0,{emissive:'#5c5941',emissiveIntensity:.23});
+ const grass=surface('#899a70',meadowMap,1,0,{emissive:'#485438',emissiveIntensity:.30});
+ const paving=pavingMat;
+ const foot=surface('#aa9f89',stone,.89),limestone=surface('#d0c3a6',stone,.86);
+ const wallEarth=surface('#874e42',stone,.96),panel=surface('#9b5643',wood,.80,0,{emissive:'#6d382d',emissiveIntensity:.19}),post=surface('#bb674a',wood,.76);
+ const tile=surface('#534731',stone,.86),eave=surface('#8e7042',wood,.72);
+ const innerCeil=surface('#5d4739',wood,.83,0,{emissive:'#5d402c',emissiveIntensity:.13});
+ const roofGroove=surface('#8f7045',stone,.84);
+ const roofGold=surface('#bd8844',stone,.68,0,{emissive:'#9a662b',emissiveIntensity:.12}),dark=surface('#2d2424',wood,.96),screen=surface('#674d3d',wood,.92);
+ const bracket=surface('#426c69',wood,.75,0,{emissive:'#234c48',emissiveIntensity:.13});
+ const paper=surface('#d79b5e',null,.94,0,{emissive:'#d18136',emissiveIntensity:.85});
+ const bark=surface('#4d4438',wood,1),leaves=['#455c45','#54684c','#69765a','#747851'].map(c=>surface(c,null,1));
+ const flatWater=surface('#3c6063',waterMap,.34,.19,{emissive:'#132829',emissiveIntensity:.25});
+ const tiles=(areas,holes,y,mat)=>{
+  const v=[],idx=[];
+  for(const a of pavingRuns(areas,holes)){
+   const n=v.length/3;
+   v.push(a.x0,y,a.z0,a.x0,y,a.z1,a.x1,y,a.z0,a.x1,y,a.z1);
+   idx.push(n,n+1,n+2,n+1,n+3,n+2);
+  }
+  if(v.length)meshPaving(v,idx,mat);
+ };
+ const inWater=grounds.water.map(w=>w.b);
+ const paved=grounds.paths.concat(grounds.courts.filter(c=>c.style!=='garden').map(c=>c.b));
+ const sortedPaving=pavingRuns(paved,[...grounds.reserves,...inWater,...grounds.lawns]);
+ tiles(sortedPaving,[],-.008,paving);
+ tiles(grounds.thresholds.flatMap(o=>o.line.slice(1).map(([x,z],i)=>{
+  const [a,b]=o.line[i];
+  return {x0:Math.min(x,a)-(x===a?1.31:0),x1:Math.max(x,a)+(x===a?1.31:0),z0:Math.min(z,b)-(z===b?1.31:0),z1:Math.max(z,b)+(z===b?1.31:0)};
+ })),[],.001,paving);
+ tiles(grounds.lawns,grounds.reserves,-.017,grass);
+ tiles([worldBox],[...grounds.reserves,...inWater],-.057,earth);
+ const span=(x,z,a,b,h,w,base,material)=>{
+  const length=Math.hypot(a-x,b-z);
+  if(length>.005)box((x+a)/2,base+h/2,(z+b)/2,length,h,w,material,Math.atan2(z-b,a-x));
+ };
+ function wall(r){
+  const high=r.h>5, h=r.h,d=r.d;
+  span(r.x,r.z,r.a,r.b,h-.50,d,.02,wallEarth);
+  span(r.x,r.z,r.a,r.b,high?1.16:.65,d+.18,.02,foot);
+  span(r.x,r.z,r.a,r.b,.13,d+.26,h-.61,screen);
+  span(r.x,r.z,r.a,r.b,high?.38:.19,d+.49,h-.45,tile);
+  if(high){
+   const n=Math.max(1,Math.ceil(Math.hypot(r.a-r.x,r.b-r.z)/18));
+   for(let i=0;i<n;i++){
+    const u=(i+.52)/n;
+    const x=r.x+(r.a-r.x)*u,z=r.z+(r.b-r.z)*u;
+    box(x,h-.16,z,.94,.33,.94,wallEarth);
+   }
+  }
+ }
+ for(const r of grounds.walls)wall(r);
+ // Frame the unaltered old wings with walls interrupted at the four real
+ // connectors. The masks in the collision model are never silent barriers.
+ const reserved=grounds.reserves, xs=[...new Set(reserved.flatMap(a=>[a.x0,a.x1]))].sort((a,b)=>a-b),zs=[...new Set(reserved.flatMap(a=>[a.z0,a.z1]))].sort((a,b)=>a-b);
+ const used=(x,z)=>reserved.some(a=>x>a.x0&&x<a.x1&&z>a.z0&&z<a.z1);
+ function border(f,a,b,horizontal){
+  let cuts=[];
+  for(const {line} of grounds.thresholds)for(let i=1;i<line.length;i++){
+   const [x,z]=line[i-1],[u,v]=line[i];
+   if(horizontal&&x===u&&Math.min(z,v)<=f&&Math.max(z,v)>=f)cuts.push(x);
+   if(!horizontal&&z===v&&Math.min(x,u)<=f&&Math.max(x,u)>=f)cuts.push(z);
+  }
+  let p=a;
+  for(const k of cuts.filter(t=>t>a-1.6&&t<b+1.6).sort((a,b)=>a-b)){
+   const q=Math.min(b,k-1.72);
+   if(q>p)horizontal?span(p,f,q,f,2.4,.51,0,wallEarth):span(f,p,f,q,2.4,.51,0,wallEarth);
+   p=Math.max(p,k+1.72);
+  }
+  if(b>p){
+   if(horizontal){span(p,f,b,f,2.4,.51,0,wallEarth);span(p,f,b,f,.17,.73,2.42,tile);}
+   else{span(f,p,f,b,2.4,.51,0,wallEarth);span(f,p,f,b,.17,.73,2.42,tile);}
+  }
+ }
+ for(const x of xs)for(let j=1;j<zs.length;j++){const a=zs[j-1],b=zs[j],c=(a+b)/2;if(used(x-.01,c)!==used(x+.01,c))border(x,a,b,false);}
+ for(const z of zs)for(let j=1;j<xs.length;j++){const a=xs[j-1],b=xs[j],c=(a+b)/2;if(used(c,z-.01)!==used(c,z+.01))border(z,a,b,true);}
+ function roof(x,z,w,d,y,rise,material,angle=0,detailed=false){
+  const half=d*.5;
+  for(const s of [-1,1]){
+   const edge=half+.67, seam=half*.44;
+   const shift=(k,h)=>[x+Math.sin(angle)*s*k,h,z+Math.cos(angle)*s*k];
+   // A gentle swept eave from two pitched sections with one continuous ridge.
+   const [a,h,b]=shift((edge+seam)/2,y+rise*.26);
+   const [c,i,f]=shift(seam/2,y+rise*.76);
+   block(a,h,b,w+1.6,.24,Math.hypot(edge-seam,rise*.52)+.08,material,angle,boxG,s*Math.atan2(rise*.52,edge-seam));
+   block(c,i,f,w+.98,.24,Math.hypot(seam,rise*.48)+.09,material,angle,boxG,s*Math.atan2(rise*.48,seam));
+   const [e,t,n]=shift(edge-.03,y+.045);
+   box(e,t,n,w+1.63,.18,.17,eave,angle);
+   if(detailed){
+    const count=Math.max(8,Math.min(96,Math.ceil(w/1.05)));
+    for(let i=0;i<count;i++){
+     const off=(i+.5-count/2)*(w+.70)/count;
+     const ca=Math.cos(angle)*off,sa=-Math.sin(angle)*off;
+     block(a+ca,h+.13,b+sa,.055,.040,Math.hypot(edge-seam,rise*.52),roofGroove,angle,boxG,s*Math.atan2(rise*.52,edge-seam));
+     block(c+ca,y+rise*.76+.13,f+sa,.055,.040,Math.hypot(seam,rise*.48),roofGroove,angle,boxG,s*Math.atan2(rise*.48,seam));
+    }
+   }
+   for(const k of [-1,1]){
+    const xx=e+k*(w+.98)*.5*Math.cos(angle),zz=n-k*(w+.98)*.5*Math.sin(angle);
+    block(xx,y+.225,zz,.52,.22,.33,eave,angle,boxG,0,.24*k);
+   }
+  }
+  box(x,y+rise+.12,z,w+1.12,.24,.25,eave,angle);
+ }
+ function railEdge(x,z,a,b,h){
+  span(x,z,a,b,.16,.28,h+.71,limestone);
+  span(x,z,a,b,.14,.27,h+.10,foot);
+  const N=Math.max(1,Math.ceil(Math.hypot(a-x,b-z)/3.2));
+  for(let i=0;i<=N;i++){
+   const k=i/N,px=x+(a-x)*k,pz=z+(b-z)*k;
+   box(px,h+.43,pz,.21,.84,.21,limestone);box(px,h+.88,pz,.28,.14,.28,foot);
+  }
+ }
+ for(const p of grounds.terraces){
+  const {top:q,h,ramps}=p,x=(q.x0+q.x1)/2,z=(q.z0+q.z1)/2,w=q.x1-q.x0,d=q.z1-q.z0;
+  // Three light stone courses and a guarded, traversable upper terrace.
+  for(let i=0;i<3;i++){const ext=(2-i)*.32;box(x,(i+.5)*h/3,z,w+ext,h/3-.016,d+ext,i===1?limestone:foot);}
+  tiles([q],[],h+.012,paving);
+  for(const side of [q.x0+.14,q.x1-.14])railEdge(side,q.z0+.12,side,q.z1-.12,h);
+  for(const {face,b} of ramps){
+   const ez=face==='s'?q.z1-.13:q.z0+.13;
+   railEdge(q.x0+.13,ez,b.x0-.15,ez,h);railEdge(b.x1+.15,ez,q.x1-.13,ez,h);
+   const length=b.z1-b.z0, n=Math.ceil(h/.155);
+   for(let i=0;i<n;i++){
+    const u=(i+.5)/n,y=(i+1)*h/n;
+    const zz=face==='s'?b.z1-u*length:b.z0+u*length;
+    box(x,y/2,zz,b.x1-b.x0,y,length/n-.014,limestone);
+   }
+   for(const px of [b.x0+.09,b.x1-.09]){
+    const pitch=(face==='s'?1:-1)*Math.atan2(h,length);
+    block(px,h/2+.63,(b.z0+b.z1)/2,.23,.17,Math.hypot(h,length),limestone,0,boxG,pitch);
+    for(let i=0;i<5;i++){
+     const u=i/5,zz=face==='s'?b.z1-u*length:b.z0+u*length;
+     box(px,u*h+.29,zz,.21,.60,.21,foot);
+    }
+   }
+   const at=face==='s'?b.z1+1.5:b.z0-1.5;
+   guardModel([x,at,face==='s'?0:Math.PI,1],-1);guardModel([x,at,face==='s'?0:Math.PI,1],1);
+  }
+ }
+ for(const r of grounds.halls){
+  const {x,z,w,d,kind}=r,royal=kind==='royal',tower=kind==='tower',base=r.base||0,ys=base+(royal?1.05:tower?3.5:.32);
+  const h=r.monument?9.8:royal?5.1:tower?5:3.34;
+  // Closed envelope; repeated bays are façade only.
+  box(x,(ys+base)*.5-.04,z,w+1.56,ys-base,d+1.55,foot);
+  box(x,ys+h*.5,z,w-.95,h,d-.95,panel);
+  const bayCount=Math.min(15,Math.max(3,Math.floor(w/(r.monument?8:royal?5.5:3.5)))|1);
+  for(const s of [-1,1]){
+   const zz=z+s*d*.497,spacing=(w-.8)/bayCount;
+   for(let i=0;i<=bayCount;i++){
+    const u=x+(i-bayCount*.5)*spacing;
+    cyl(u,ys+h*.49,zz,royal?.25:.14,h,post);
+    box(u,ys+.16,zz,.52,.31,.52,limestone);
+    if(i===bayCount)continue;
+    const mx=u+spacing*.5;
+    box(mx,ys+h*.56,zz-s*.10,spacing-.47,h*.59,.16,screen);
+    for(const j of [-.25,.25])box(mx+spacing*j,ys+h*.56,zz-s*.194,.057,h*.56,.045,post);
+    if(r.monument&&i%2===0){box(mx,ys+h*.20,zz-s*.055,spacing-.28,.10,.08,limestone);box(mx,ys+h*.86,zz-s*.035,spacing-.24,.23,.24,eave);}
+    for(const j of [.28,.58,.82])box(mx,ys+h*j,zz-s*.205,spacing-.39,.064,.045,post);
+   }
+   box(x,ys+h-.09,zz,w+.42,.23,.27,eave);
+  }
+  if(r.monument){
+   for(const s of [-1,1]){
+    const zz=z+s*(d*.5+.15), y=ys+h-.52;
+    box(x,y,zz,w+.30,.39,.45,bracket);
+    box(x,y+.22,zz,w+.36,.088,.47,eave);
+    for(let i=0;i<bayCount;i++){
+     const px=x+(i-(bayCount-1)*.5)*w/bayCount;
+     box(px,y-.24,zz,.52,.33,.62,eave);
+     for(const j of [-.26,0,.26])box(px+j,y+.03,zz+.31*s,.075,.22,.11,bracket);
+     if(i%2===0){
+      cyl(px,y-.87,zz+s*.29,.14,.56,eave);
+      box(px,y-1.11,zz+s*.29,.40,.48,.39,paper);
+     }
+    }
+   }
+  }
+  roof(x,z,w,d,ys+h+.12,(r.monument?4.4:royal?2.45:1.55),royal||tower?roofGold:tile,0,!!r.monument);
+  if(royal||tower){
+   const level=ys+h+(r.monument?4.78:royal?1.87:1.27);
+   if(r.monument)box(x,level-.92,z,w*.78,1.85,d*.68,panel);
+   roof(x,z,w*.82,d*(r.monument?.72:.62),level,royal?3.25:1.64,roofGold,0,!!r.monument);
+  }
+  if(royal)for(let j=0;j<4;j++)box(x,base+.105+(j*.198),z+d/2+1.4-j*.26,Math.min(w*.31,23),.24+j*.15,.36,limestone);
+ }
+ for(const r of grounds.galleries){
+  const {x,z,a,b,w,pavilion}=r,L=Math.hypot(a-x,b-z);
+  if(L<2.2)continue;
+  const angle=Math.atan2(z-b,a-x),mx=(a+x)/2,mz=(b+z)/2;
+  roof(mx,mz,L,pavilion?5.3:w*2+.15,3.54,pavilion?1.14:.68,tile,angle);
+  box(mx,3.43,mz,L+.04,.16,w*2+.37,innerCeil,angle);
+  for(const s of [-1,1]){
+   const off=(w+.11)*s;
+   box(mx+Math.sin(angle)*off,3.31,mz+Math.cos(angle)*off,L+.23,.17,.22,post,angle);
+  }
+  const N=Math.max(1,Math.ceil(L/(pavilion?2.8:5.7)));
+  for(let i=0;i<=N;i++){
+   const u=(i+.07)/(N+.14);
+   const cx=x+(a-x)*u,cz=z+(b-z)*u;
+   box(cx,3.32,cz,.17,.21,w*2+.38,eave,angle);
+   if(i%2===0&&i!==N){
+    const k=1.77/L;
+    box(cx+(a-x)*k,3.00,cz+(b-z)*k,.284,.45,.28,paper,angle);
+    box(cx+(a-x)*k,3.235,cz+(b-z)*k,.33,.079,.32,post,angle);
+   }
+   for(const s of [-1,1]){
+    const r=(w+.11)*s;
+    const px=x+(a-x)*u+Math.sin(angle)*r,pz=z+(b-z)*u+Math.cos(angle)*r;
+    cyl(px,1.73,pz,.112,3.4,post);box(px,.15,pz,.32,.28,.32,foot);
+   }
+  }
+ }
+ for(const g of grounds.gates){
+  const angle=g.axis==='x'?Math.PI/2:0;
+  shutGate(g.x,g.z,angle,g.connected,{id:g.id,label:g.label,requires:g.requires||[]});
+  if(g.id==='taihe-gate'||g.id==='inner-gate'){
+   box(g.x,4.52,g.z,23.5,.27,5.6,eave);
+   roof(g.x,g.z,22.9,5.0,4.68,1.85,roofGold);
+   for(const k of [-9,-5,5,9]){
+    cyl(g.x+k,2.24,g.z-1.48,.18,4.43,post);
+    box(g.x+k,3.55,g.z-1.50,.38,.48,.37,paper);
+   }
+  }
+  if(!g.connected){
+   const axis=g.axis==='x',span=axis?13:15;
+   roof(g.x,g.z,span,7.2,9.23,2.1,roofGold,angle);
+   box(g.x,8.35,g.z,axis?5.55:span-.9,2.1,axis?span-.9:5.55,panel);
+  }
+ }
+ // Matching static guards for principal façades. Closed interiors are not
+ // allocated any walkable floor or visible furniture.
+ for(const {x,z,face} of grounds.doors)guardModel([x,z+(face==='s'?.42:-.42),face==='s'?0:Math.PI,1],1);
+ for(const [i,r] of grounds.rockeries.entries()){
+  const m=i%3===0?limestone:foot;
+  block(r.x,r.h*.42,r.z,r.r,r.h,r.r*.82,m,i*1.12,rockShape,.19,.15);
+  for(let j=0;j<3;j++){
+   const k=i+j*2.39,c=r.r*(j*.16+.32);
+   block(r.x+Math.cos(k)*r.r*.48,r.h*(.19+j*.105),r.z+Math.sin(k)*r.r*.42,c,r.h*(.47+j*.055),c*.77,m,k,rockShape,.17,-.28);
+  }
+ }
+ for(const [i,t] of grounds.trees.entries()){
+  // Existing pine art, two sizes; shadows and rocks stay ordinary geometry.
+  fullTrees.push([t.x,t.z,4.35*t.s+(i%5)*.24,i]);
+  if(i%4===0)for(let n=0;n<3;n++){
+   const a=n*2.39+i, r=.37+n*.29;
+   block(t.x+Math.cos(a)*1.24,.15+r*.21,t.z+Math.sin(a)*1.24,r,.29+r*.30,r*.82,foot,a,rockShape,.19,.12);
+  }
+ }
+ for(const [x,z] of grounds.lanterns){
+  box(x,.11,z,.41,.21,.41,foot);cyl(x,1.05,z,.061,1.9,post);
+  box(x,2.03,z,.27,.39,.27,paper);
+  box(x,2.255,z,.39,.085,.38,tile);box(x,1.802,z,.34,.068,.34,post);
+ }
+ const pondFx=[];
+ for(const a of grounds.water){
+  const {b,id}=a,dx=b.x1-b.x0,dz=b.z1-b.z0,x=(b.x0+b.x1)/2,z=(b.z0+b.z1)/2;
+  if(id.endsWith(':pond')){
+   const rx=dx/2,rz=dz/2;
+   tiles([b],[],-.57,flatWater);
+   pondFx.push(addGardenPondLife(scene,{x,z,rx,rz,y:-.18,clusters:[[-rx*.65,-rz*.54,.76,0],[rx*.48,rz*.50,.69,1]],lanes:[[0,0,rx*.57,rz*.58,.68,0,.00063]]},waterMap,{lit:false}));
+   for(const [u,v,p,q] of [[b.x0,b.z0,b.x1,b.z0],[b.x0,b.z1,b.x1,b.z1],[b.x0,b.z0,b.x0,b.z1],[b.x1,b.z0,b.x1,b.z1]])span(u,v,p,q,.13,.24,-.05,limestone);
+  }else{
+   tiles([b],[],-.34,flatWater);
+   if(id==='bridges')for(const v of [b.z0,b.z1])span(b.x0,v,b.x1,v,.38,.32,-.28,foot);
+  }
+ }
+ for(const {b,axis} of grounds.bridges){
+  const x=(b.x0+b.x1)/2,z=(b.z0+b.z1)/2,w=b.x1-b.x0,d=b.z1-b.z0;
+  box(x,-.17,z,w,.36,d,foot);tiles([b],[],.023,paving);
+  for(const s of [-1,1]){
+   if(axis==='z'){
+    const u=x+s*(w*.5-.14);
+    span(u,b.z0,u,b.z1,.12,.17,.57,limestone);
+    for(let i=0;i<7;i++)box(u,.287,b.z0+(i+.5)*d/7,.22,.58,.22,limestone);
+   }else{
+    const v=z+s*(d*.5-.13);
+    span(b.x0,v,b.x1,v,.12,.17,.57,limestone);
+    for(let i=0;i<7;i++)box(b.x0+(i+.5)*w/7,.28,v,.22,.57,.22,limestone);
+   }
+  }
+ }
+ return pondFx;
+}
