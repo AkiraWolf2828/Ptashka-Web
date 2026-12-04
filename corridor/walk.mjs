@@ -11,6 +11,7 @@ import {gardenPlan} from './garden-v1.mjs';
 import {northResidence} from './north-residence-v1.mjs';
 import {residencePlan} from './residence-v1.mjs';
 import {innerYard,inRect} from './courtyard-v1.mjs';
+import {pavingRuns} from './paving-v1.mjs';
 
 const $=id=>document.getElementById(id);
 const view=$('view'), main=$('walk'), guide=$('guide'), stick=$('stick'), label=$('portal'), enter=$('enter');
@@ -97,7 +98,49 @@ function start(){
  const teal=surface('#427575',wood,.73), blue=surface('#3d515e',wood), verdigris=surface('#748d6a',wood,.75);
  const gold=surface('#cf9849',null,.51,.32), iron=surface('#5d513d',null,.44,.49);
  const white=surface('#c4bcb0',stone,.73), plinth=surface('#9f9690',stone,.74), plaster=surface('#8e7770',stone,.89);
- const floorColors=['#b6b5b4','#a9a9a7','#b2b1ad','#a5abae','#b9b1a6','#9ea3aa','#a9a9a2'].map(c=>surface(c,stone,.48,.06));
+ // Broad, quietly jointed stone. One world-aligned mipmapped map; no relief flicker.
+ const pavingCanvas=document.createElement('canvas');pavingCanvas.width=pavingCanvas.height=512;
+ const pc=pavingCanvas.getContext('2d');pc.fillStyle='#a5a29a';pc.fillRect(0,0,512,512);
+ pc.globalAlpha=.27;pc.drawImage(stone.image,0,0,512,512);pc.globalAlpha=1;
+ for(let r=0;r<4;r++){
+  const y=r*128,shift=r%2?128:0;
+  for(let q=-1;q<2;q++){
+   const x=q*256+shift,k=(r*2+((q+2)%2))+2000;
+   pc.fillStyle=seed(k)>.5?'#d9d3c712':'#635f5816';pc.fillRect(x,y,256,128);
+   pc.fillStyle='#46423b34';pc.fillRect(x,y,256,2);pc.fillRect(x,y,2,128);
+   pc.fillStyle='#e7ded124';pc.fillRect(x,y+2,256,1);pc.fillRect(x+2,y,1,128);
+  }
+ }
+ const pavingMap=new CanvasTexture(pavingCanvas);pavingMap.colorSpace=SRGBColorSpace;
+ pavingMap.wrapS=pavingMap.wrapT=RepeatWrapping;pavingMap.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+ const pavingMat=surface('#c6c1b6',pavingMap,.94);
+ const bridgeMat=surface('#bcb7aa',pavingMap,.92);
+ const groundPaving=[],pavingHoles=[];
+ function meshPaving(v,idx,mat=pavingMat){
+  const g=new BufferGeometry(),uv=[];
+  for(let i=0;i<v.length;i+=3)uv.push(v[i]/4.24,-v[i+2]/4.24);
+  g.setIndex(idx);g.setAttribute('position',new Float32BufferAttribute(v,3));
+  g.setAttribute('uv',new Float32BufferAttribute(uv,2));g.computeVertexNormals();
+  const mesh=new Mesh(g,mat);mesh.receiveShadow=litDesktop;scene.add(mesh);
+ }
+ function flushPaving(){
+  const v=[],idx=[];
+  for(const a of pavingRuns(groundPaving,pavingHoles)){
+   const i=v.length/3, y=.004;
+   v.push(a.x0,y,a.z0,a.x0,y,a.z1,a.x1,y,a.z0,a.x1,y,a.z1);
+   idx.push(i,i+1,i+2,i+1,i+3,i+2);
+  }
+  meshPaving(v,idx);
+ }
+ function bridgePaving(a,elevation){
+  const v=[],idx=[],count=32;
+  for(let i=0;i<=count;i++){
+   const x=a.x0+(a.x1-a.x0)*i/count,z=(a.z0+a.z1)/2,y=elevation(x,z)+.032;
+   v.push(x,y,a.z0,x,y,a.z1);
+   if(i){const n=i*2;idx.push(n-2,n-1,n,n-1,n+1,n);}
+  }
+  meshPaving(v,idx,bridgeMat);
+ }
  const under=surface('#777878',stone,.84), floorEdge=surface('#777d80',stone,.86);
  const mintCanvas=document.createElement('canvas');mintCanvas.width=mintCanvas.height=256;
  const greens=mintCanvas.getContext('2d');greens.fillStyle='#45523a';greens.fillRect(0,0,256,256);
@@ -115,7 +158,7 @@ function start(){
  const ornament=surface('#f3d9b8',null,.52,.09);
  const beamTrim=surface('#e5b97c',null,.53,.13);
  loadTex('lacquer.webp',[red,redLit,carved],{bump:.020});
- loadTex('stone.webp',[white,plinth,...floorColors],{bump:.019});
+ loadTex('stone.webp',[white,plinth],{bump:.019});
  loadTex('plaster.webp',[plaster],{bump:.014});
  loadTex('filigree.webp',[ornament,beamTrim],{bump:.010});
  const silk=surface('#843a2b',null,.88);const darkRoof=surface('#343e46',null,.83), edgeRoof=surface('#6e6445',null,.79);
@@ -146,9 +189,6 @@ function start(){
    const ban=new Mesh(new CylinderGeometry(.226,.226,.143,23,1,true),ornament);
    ban.position.set(x,yy,z);scene.add(ban);
   }
- }
- function tile(cx,cz,w,d,i){
-  box(cx,-.044,cz,w-.026,.086,d-.026,floorColors[i%floorColors.length]);
  }
  function lattice(anchor,w,h,baseY,backed=true){
   if(backed)local(anchor,0,baseY+h/2,.055,w,h,.05,paper);
@@ -224,8 +264,8 @@ function start(){
  // define collision, threshold triggers and the next stage's entrance.
  box(0,-.17,-2.61,4.52,.27,24.76,under);
  box(5.22,-.171,-12.95,10.48,.27,4.57,under);
- for(let j=0;j<20;j++)for(let i=0;i<4;i++)tile(-1.65+i*1.10,8.85-j*1.228,1.10,1.228,(i*7+j*3+(i+j)%3)%7);
- for(let j=0;j<7;j++)for(let i=0;i<4;i++)tile(2.2+.592+j*1.184,-14.60+i*1.1,1.184,1.10,(j*3+i*5+2)%7);
+ groundPaving.push({x0:-2.26,x1:2.27,z0:-15.24,z1:9.75},
+ {x0:2.27,x1:10.46,z0:-15.24,z1:-10.67});
  box(-2.27,.005,-2.64,.13,.025,24.5,floorEdge);
  box(2.27,.005,-.59,.13,.025,20.56,floorEdge);
  box(4.10,.005,-15.19,12.76,.025,.13,floorEdge);
@@ -291,7 +331,7 @@ function start(){
  box(18,-.34,-11,24,.34,31,courtFloor);
  box(6.8,-.52,3.6,8.9,.61,20.5,courtFloor);
  box(6.77,-.534,-8.70,8.91,.54,4.35,courtFloor);
- const yardSurface=surface('#999388',stone,.78), borderStone=surface('#aeaa9b',stone,.61), bankRock=surface('#686c6c',stone,.8);
+ const borderStone=surface('#aeaa9b',stone,.61), bankRock=surface('#686c6c',stone,.8);
  const waterCanvas=document.createElement('canvas');waterCanvas.width=256;waterCanvas.height=128;
  const wc=waterCanvas.getContext('2d');const lake=wc.createLinearGradient(0,0,256,128);
  lake.addColorStop(0,'#1c3032');lake.addColorStop(.52,'#304448');lake.addColorStop(1,'#243c40');wc.fillStyle=lake;wc.fillRect(0,0,256,128);
@@ -305,19 +345,9 @@ function start(){
  const boxArea=(r,y,h,m)=>box((r.x0+r.x1)*.5,y,(r.z0+r.z1)*.5,r.x1-r.x0,h,r.z1-r.z0,m);
  const Y=innerYard.bounds,W=innerYard.pool;
  // One level yard, cut out at the basin; the water never covers a walkable surface.
- for(const area of [
-  {x0:Y.x0,x1:W.x0,z0:Y.z0,z1:Y.z1},{x0:W.x1,x1:Y.x1,z0:Y.z0,z1:Y.z1},
-  {x0:W.x0,x1:W.x1,z0:Y.z0,z1:W.z0},{x0:W.x0,x1:W.x1,z0:W.z1,z1:Y.z1}
- ])boxArea(area,-.061,.12,yardSurface);
+ groundPaving.push(Y);pavingHoles.push(W,...innerYard.lawns);
  boxArea(W,-.136,.045,water);
  for(const a of innerYard.lawns)boxArea(a,-.045,.106,lawnMaterial);
- const dx=1.16,dz=1.12;
- for(let j=0;j<21;j++)for(let k=0;k<15;k++){
-   const x=10.10+(j+.50)*dx,z=-21.17+(k+.5)*dz;
-   if(x>Y.x1||z>Y.z1||!innerYard.paths.some(a=>inRect(a,x,z)))continue;
-   if(x+dx*.5>W.x0&&x-dx*.5<W.x1&&z+dz*.5>W.z0&&z-dz*.5<W.z1)continue;
-   tile(x,z,dx,dz,(j*3+k*5+2)%7);
- }
  for(const x of [W.x0,W.x1]){
    box(x,-.098,(W.z0+W.z1)/2,.23,.33,W.z1-W.z0+.2,bankRock);
    box(x,.043,(W.z0+W.z1)/2,.278,.074,W.z1-W.z0+.22,borderStone);
@@ -334,12 +364,12 @@ function start(){
  }
  for(const bridge of innerYard.bridges){
    const z=(bridge.z0+bridge.z1)*.5,w=bridge.z1-bridge.z0;
+   bridgePaving(bridge,courtyardElevation);
    const pieces=16,span=(bridge.x1-bridge.x0)/pieces;
    function slope(x){const lo=x-.007,hi=x+.007;return Math.atan2(courtyardElevation(hi,z)-courtyardElevation(lo,z),.014);}
    for(let j=0;j<pieces;j++){
      const x=bridge.x0+(j+.5)*span,high=courtyardElevation(x,z),rz=slope(x);
-     block(x,high-.114,z,span+.036,.22,w+.24,borderStone,0,boxG,0,rz);
-     block(x,high+.006,z,span-.014,.045,w-.072,floorColors[(j*3+2)%7],0,boxG,0,rz);
+     block(x,high-.151,z,span+.022,.26,w+.24,borderStone,0,boxG,0,rz);
      for(const side of [bridge.z0-.088,bridge.z1+.088]){
        block(x,high+.72,side,span+.014,.102,.127,carved,0,boxG,0,rz);
        block(x,high+.18,side,span+.014,.062,.117,mahogany,0,boxG,0,rz);
@@ -444,24 +474,17 @@ function start(){
   }
  }
  const covered=residencePlan.approach.slice(0,4);
- layerUnion(residencePlan.approach,-.061,.12,yardSurface);
+ groundPaving.push(...residencePlan.approach);
  layerUnion(covered,4.14,.28,mahogany);
  for(let j=0;j<10;j++)for(let k=0;k<8;k++){
   const x=34.55+(j+.50)*1.01,z=-19.12+(k+.5)*1.00;
   if(!covered.some(a=>inRect(a,x,z)))continue;
   const y=4.0;
-  tile(x,z,1.01,1.00,(j*3+k*5)%7);
   box(x,y,z,1.02,.105,.17,(k+j)%4===0?red:timber);
  }
  for(const [x,z,i] of [[36.77,-12.95,12],[40.72,-13.21,13],[40.72,-17.29,14],[43.9,-17.44,15]])lantern(x,z,i);
- const courtPath=residencePlan.paths;
- boxArea(R,-.059,.118,yardSurface);
+ groundPaving.push(R);pavingHoles.push(...residencePlan.lawns);
  for(const a of residencePlan.lawns)boxArea(a,-.045,.106,lawnMaterial);
- for(let i=0;i<15;i++)for(let j=0;j<13;j++){
-  const x=44.71+(i+.50)*1.12,z=-24.62+(j+.5)*1.125;
-  if(x>R.x1||z>R.z1||!courtPath.some(a=>inRect(a,x,z)))continue;
-  tile(x,z,1.12,1.125,(i+j*3+2)%7);
- }
  wallX(R.x0-.16,R.z0,-18.80);wallX(R.x0-.16,-16.08,R.z1);
  shutGate(R.x0-.13,residencePlan.entries.toCourt.z,Math.PI/2,true);
  const re=residencePlan.exits.east,rnorth=residencePlan.exits.north,rsouth=residencePlan.exits.south;
@@ -476,21 +499,16 @@ function start(){
  const nz=N.z0-.18,sz=N.z1+.18,ex=N.x1+.18,wx=N.x0-.15;
  const narrowX=54.34, doorLeft=52.92, doorRight=55.76;
  // The north passage starts at precisely the old court's open gate.
- layerUnion(northResidence.approach,-.061,.12,yardSurface);
+ groundPaving.push(...northResidence.approach);
  layerUnion(northResidence.approach,4.18,.24,mahogany);
  for(const x of [doorLeft,doorRight])passageWall(x,-31.0,x,-24.83);
  for(let i=0;i<6;i++){
-   const z=-30.61+i*1.03;tile(narrowX,z,2.63,1.04,(i*3+2)%7);
+   const z=-30.61+i*1.03;
    box(narrowX,4.03,z,2.91,.132,.179,i%2?timber:teal);
  }
  lantern(narrowX,-28.16,18);
- boxArea(N,-.059,.118,yardSurface);
+ groundPaving.push(N);pavingHoles.push(...northResidence.lawns);
  for(const a of northResidence.lawns)boxArea(a,-.045,.106,lawnMaterial);
- for(let i=0;i<15;i++)for(let j=0;j<12;j++){
-  const x=N.x0+(i+.50)*1.14,z=N.z0+(j+.50)*1.10;
-  if(x>N.x1||z>N.z1||!northResidence.paths.some(a=>inRect(a,x,z)))continue;
-  tile(x,z,1.14,1.10,(i+j*3+1)%7);
- }
  wallZ(sz,N.x0,doorLeft);wallZ(sz,doorRight,N.x1);
  shutGate(narrowX,sz,Math.PI,true);
  wallZ(nz,N.x0,NG.x-1.42);wallZ(nz,NG.x+1.42,N.x1);
@@ -513,11 +531,11 @@ function start(){
  const G=gardenPlan.bounds,pond=gardenPlan.pond,gn=gardenPlan.northGate,ge=gardenPlan.eastGate;
  const gardenCenter=gardenPlan.entry.x,leftMouth=52.88,rightMouth=55.80;
  // Short passage keeps its floor, camera and route contiguous with the old gate.
- layerUnion(gardenPlan.approach,-.059,.118,yardSurface);
+ groundPaving.push(...gardenPlan.approach);
  layerUnion(gardenPlan.approach,4.23,.23,mahogany);
  for(const x of [leftMouth,rightMouth])passageWall(x,-51.32,x,-44.5);
  for(let i=0;i<7;i++){
-  const z=-50.94+i*1.03;tile(gardenCenter,z,2.60,1.04,(i*2+2)%7);
+  const z=-50.94+i*1.03;
   box(gardenCenter,4.07,z,2.87,.135,.178,i%3?timber:teal);
  }
  lantern(gardenCenter,-48.23,21);
@@ -547,8 +565,7 @@ function start(){
   box((x1+x2)*.5,-.049,(z1+z2)*.5,w+.019,.175,.165,i%5===0?plinth:borderStone,-Math.atan2(z2-z1,x2-x1));
  }
  // Continuous paved ribbons share the exact centre lines of the walking terrain.
- const gardenStone=surface('#afaa98',stone,.76,0,{side:DoubleSide});
- loadTex('stone.webp',[gardenStone],{bump:.012});
+ const gardenStone=surface('#c0bcab',pavingMap,.94,0,{side:DoubleSide});
  function gardenRibbons(plan){for(const line of plan.paths){
   const coords=[],uvs=[],idx=[];
   for(let i=0;i<line.length;i++){
@@ -556,7 +573,7 @@ function start(){
     const length=Math.hypot(c-a,d-b),r=plan.pathHalfWidth;
     for(const sign of [-1,1]){
       const px=x+(d-b)/length*r*sign,pz=z-(c-a)/length*r*sign;
-      coords.push(px,.018,pz);uvs.push(px*.64,pz*.64);
+      coords.push(px,.026,pz);uvs.push(px/4.24,-pz/4.24);
     }
     if(i>0){const j=i*2;idx.push(j-2,j-1,j,j,j-1,j+1);}
   }
@@ -592,8 +609,7 @@ function start(){
  // East garden: flat approach, low stone arch and two dry routes around the water.
  const E=eastGardenPlan.bounds,ep=eastGardenPlan.approach,ew=eastGardenPlan.water,eb=eastGardenPlan.bridge;
  const westWall=E.x0-.16, eastWall=E.x1+.18, midZ=ge.z;
- layerUnion([ep],-.06,.12,yardSurface);
- for(let i=0;i<4;i++)tile(ep.x0+(i+.5)*(ep.x1-ep.x0)/4,midZ,(ep.x1-ep.x0)/4,ep.z1-ep.z0,(i+2)%7);
+ groundPaving.push(ep);
  for(const z of [midZ-1.41,midZ+1.41])wallZ(z,ge.x,westWall);
  wallX(westWall,E.z0,midZ-1.42);wallX(westWall,midZ+1.42,E.z1);
  shutGate(westWall,midZ,Math.PI/2,true);
@@ -612,12 +628,12 @@ function start(){
  }
  for(const z of [ew.z0,ew.z1])box((ew.x0+ew.x1)/2,-.045,z,ew.x1-ew.x0,.18,.20,borderStone);
  gardenRibbons(eastGardenPlan);
+ bridgePaving(eb,eastGardenElevation);
  const bm=(eb.z0+eb.z1)/2,bs=eb.z1-eb.z0,bi=18,bw=(eb.x1-eb.x0)/bi;
  for(let i=0;i<bi;i++){
   const x=eb.x0+(i+.5)*bw,y=eastGardenElevation(x,bm);
   const angle=Math.atan2(eastGardenElevation(x+.01,bm)-eastGardenElevation(x-.01,bm),.02);
-  box(x,y-.172,bm,bw+.017,.344,bs+.21,plinth,0,boxG,0,angle);
-  box(x,y+.008,bm,bw+.012,.068,bs, i%3?borderStone:stone,0,boxG,0,angle);
+  box(x,y-.180,bm,bw+.016,.31,bs+.21,plinth,0,boxG,0,angle);
   for(const z of [eb.z0-.077,eb.z1+.077]){
    box(x,y+.27,z,bw+.012,.113,.126,borderStone,0,boxG,0,angle);
    if(i%4===0||i===bi-1)box(x,y+.143,z,.123,.36,.15,plinth);
@@ -630,22 +646,12 @@ function start(){
  // A covered L-shaped passage: the west balustrade overlooks a narrow planted strip.
  const S=sideGalleryPlan,F=S.frame;
  shutGate(eastWall,ee.z,Math.PI/2,ee.open);
- layerUnion(S.arms,-.061,.12,yardSurface);
+ groundPaving.push(...S.arms);
  const roofs=[
    {x0:ee.x-.14,x1:F.west+.02,z0:F.neckNorth-.18,z1:F.neckSouth+.20},
    {x0:F.west-.18,x1:F.east+.20,z0:F.north-.14,z1:F.south+.17}
  ];
  layerUnion(roofs,4.52,.23,mahogany);
- for(const a of S.arms){
-  const nx=Math.ceil((a.x1-a.x0)/1.07),nz=Math.ceil((a.z1-a.z0)/1.08);
-  const sx=(a.x1-a.x0)/nx,sz=(a.z1-a.z0)/nz;
-  // At the turn the paving belongs to the main arm only.
-  for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){
-   const x=a.x0+(i+.5)*sx,z=a.z0+(j+.5)*sz;
-   if(a===S.arms[0]&&x>F.west)continue;
-   tile(x,z,sx,sz,(i*2+j*3+2)%7);
-  }
- }
  passageWall(ee.x,F.neckNorth,F.west,F.neckNorth);
  passageWall(ee.x,F.neckSouth,F.west,F.neckSouth);
  wallZ(F.south,F.west,F.east);
@@ -694,6 +700,7 @@ function start(){
  wallX(eastWall,F.north,E.z0-.16);
  wallZ(F.north,eastWall,F.west-.04);
  distantHall(101.65,-85.7,7.6,4.1);
+ flushPaving();
 
 
  const leaf=['#2e3b2b','#3e543c','#4d6448','#344e46','#67714e','#263d36'].map(c=>surface(c,null,1));const twig=new IcosahedronGeometry(1,1),treeBark=beam.clone();
@@ -736,7 +743,7 @@ function start(){
   const m=new InstancedMesh(bucket[0].g,bucket[0].m,bucket.length);
   bucket.forEach((v,i)=>{temp.position.set(v.x,v.y,v.z);temp.rotation.set(v.rx,v.rot,v.rz);temp.scale.set(v.w,v.h,v.d);temp.updateMatrix();m.setMatrixAt(i,temp.matrix);});
   m.instanceMatrix.needsUpdate=true;m.computeBoundingSphere();scene.add(m);
-  if(litDesktop){m.castShadow=!floorColors.includes(m.material)&&m.material!==courtFloor;m.receiveShadow=true;}
+  if(litDesktop){m.castShadow=m.material!==courtFloor&&m.material!==under;m.receiveShadow=true;}
   if(leaf.includes(m.material)||m.material===treeBark)treeInstances.push(m);
  }
  const evergreens=[];
