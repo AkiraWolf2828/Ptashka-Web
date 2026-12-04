@@ -72,7 +72,9 @@ button:hover,.mast a:hover,button:focus-visible,.mast a:focus-visible{outline:2p
 .fitting::before{content:'';position:absolute;left:62%;top:85%;height:4%;width:21%;border-radius:50%;background:#160e0975;filter:blur(.55vw)}
 .fitting-portrait{position:absolute;left:58.75%;top:22%;height:68%;width:34%;overflow:hidden;isolation:isolate}
 .fitting-portrait img{position:absolute;top:0;left:0;width:200%;max-width:none;height:100%;object-fit:fill;user-select:none;pointer-events:none}
-.fitting[data-dress=night] img{left:-100%}
+.fitting[data-dress=night] .fitting-atlas{left:-100%}
+.fitting-portrait .fitting-visit{width:100%;height:100%;object-fit:contain}
+#junior-scene[data-outfit=visit]{--outfit-light:#cfaba0;--outfit-dark:#997366}
 #fitting-caption{color:#f1d7ae;margin-top:3px}
 .mirror-portrait{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity .22s}
 .frame[data-camera=vanity] .mirror-portrait{opacity:1}

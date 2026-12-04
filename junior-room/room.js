@@ -4,7 +4,7 @@
  const store=window.PTASHKA_PROGRESS,query=new URLSearchParams(location.search),saved=store?.read();
  const entryKey='ptashka-quarters-entry',previewKey='ptashka-quarters-preview-v1';
  const poses=['entry','table','vanity','bedside','bed','wardrobe'];
- const outfits={black:'Чёрное ханфу',night:'Белое платье'};
+ const outfits={black:'Чёрное ханфу',night:'Белое платье',visit:'Платье для визита'};
  let ticket=false,previewSaved=null;
  try{
   ticket=sessionStorage.getItem(entryKey)==='1';
@@ -82,7 +82,7 @@
  // The artwork stays at its original color. Only the time spent between
  // the artist's poses changes; no transform is applied to the figure.
  function groomHair(){
-  if(busy||state.pose!=='vanity')return;
+  if(busy||state.pose!=='vanity'||state.outfit==='visit')return;
   const set=(n,ms)=>{mirror.style.setProperty('--pose-fade',ms+'ms');mirror.dataset.motion=String(n);};
   if(!reduce.matches){
    const timings=[[20,1,345],[400,2,265],[1160,3,300],[1490,0,380]];
@@ -96,7 +96,7 @@
  }
  function dress(key){
   if(state.outfit===key||busy)return;
-  playAnimation('change',1150,()=>{state.outfit=key;notice=key==='night'?'Шин Хе надела белое платье.':'Шин Хе снова в чёрном ханфу.';});
+  playAnimation('change',1150,()=>{state.outfit=key;notice={night:'Шин Хе надела белое платье.',black:'Шин Хе снова в чёрном ханфу.',visit:'Шин Хе надела платье для визита и уложила волосы. Теперь можно идти на поклон к старшей жене.'}[key];});
  }
  function render(focus=false){
   const pose=state.pose,camera=cameraFor[pose],inside=pose!=='entry';
@@ -112,11 +112,21 @@
   }
   panel.hidden=!inside;$('hint').hidden=inside;
   const fitting=$('fitting');fitting.hidden=pose!=='wardrobe';$('fitting-caption').hidden=fitting.hidden;
-  for(const image of mirrorFrames){const art='mirror-'+state.outfit+'.webp';if(image.getAttribute('href')!==art)image.setAttribute('href',art);}
+  const art='mirror-'+state.outfit+'.webp', mirrorSize=state.outfit==='visit'?'500':'1000';
+  for(const image of mirrorFrames){
+   if(image.getAttribute('href')!==art){
+    image.setAttribute('href',art);image.setAttribute('width',mirrorSize);image.setAttribute('height',mirrorSize);
+   }
+  }
   if(pose==='wardrobe'){
    fitting.dataset.dress=previewOutfit;
-   const look=outfits[previewOutfit];
-   fitting.querySelector('[role=img]').setAttribute('aria-label','Шин Хе: '+look+' в полный рост');
+   const look=outfits[previewOutfit],visit=previewOutfit==='visit';
+   const atlas=fitting.querySelector('.fitting-atlas'),visitSprite=fitting.querySelector('.fitting-visit');
+   atlas.hidden=visit;visitSprite.hidden=!visit;
+   if(visit&&!visitSprite.hasAttribute('src'))visitSprite.src='fitting-visit.webp';
+   fitting.querySelector('[role=img]').setAttribute('aria-label',visit
+    ? 'Шин Хе в пудрово-розовом платье с двумя длинными прядями и заколкой'
+    : 'Шин Хе: '+look+' в полный рост');
    $('fitting-caption').textContent=look+(previewOutfit===state.outfit?' · на Шин Хе':' · примерка');
   }
   if(!inside){$('object-name').hidden=true;return;}
@@ -135,7 +145,10 @@
    else button('Налить ещё чая',()=>{state.tea='full';notice='Шин Хе снова наполняет чашку.';save();render(true);},{primary:true,disabled:busy});
    button('Встать',reset,{disabled:busy});
   }else if(pose==='vanity'){
-   button(busy?'Шин Хе поправляет волосы…':'Поправить волосы',groomHair,{primary:true,disabled:busy});
+   if(state.outfit==='visit')button('Осмотреть причёску',()=>{
+    notice='Волосы собраны на макушке и закреплены заколкой. Две длинные пряди свободно лежат на плечах.';render(true);
+   },{primary:true});
+   else button(busy?'Шин Хе поправляет волосы…':'Поправить волосы',groomHair,{primary:true,disabled:busy});
    button('Встать',reset,{disabled:busy});
   }else if(pose==='bedside'){
    button('Лечь отдыхать',()=>{state.rests=Math.min(9999,state.rests+1);position('bed');},{primary:true});
