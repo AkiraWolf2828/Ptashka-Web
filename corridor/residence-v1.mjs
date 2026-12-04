@@ -25,10 +25,10 @@ export const residencePlan=Object.freeze({
   {x:57.47,z:-21.22,r:.44,variant:1},
   {x:50.95,z:-12.61,r:.43,variant:3}
  ],
- posts:[[46.56,-19.10],[49.82,-15.58],[55.83,-19.10],[58.95,-15.55],[54.14,-23.79],[54.14,-10.85]],
+ posts:[[46.56,-19.10],[49.82,-15.58],[55.83,-19.10],[58.95,-15.55],[52.59,-23.79],[54.14,-10.85]],
  entries:{fromYard:{x:34.78,z:-12.95},toCourt:{x:44.57,z:-17.44}},
  exits:{east:{x:61.62,z:-17.44,label:'Ворота жилого крыла',next:'residence-east',open:false},
-        north:{x:54.34,z:-24.78,label:'Северные покои',next:'residence-north',open:false},
+        north:{x:54.34,z:-24.78,label:'Северный двор при покоях',next:'privateCourt',open:true},
         south:{x:54.34,z:-9.91,label:'Южные покои',next:'residence-south',open:false}}
 });
 export function residenceAt(x,z){

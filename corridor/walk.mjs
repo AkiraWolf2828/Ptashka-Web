@@ -4,7 +4,8 @@ import {
  SRGBColorSpace,ACESFilmicToneMapping,MeshStandardMaterial,MeshBasicMaterial,AmbientLight,HemisphereLight,
  DirectionalLight,AdditiveBlending,DoubleSide,PCFSoftShadowMap
 } from 'three';
-import {palace,step,courtyardAt,courtyardElevation,residenceAt} from './layout.mjs';
+import {palace,step,courtyardAt,courtyardElevation,residenceAt,northResidenceAt} from './layout.mjs';
+import {northResidence} from './north-residence-v1.mjs';
 import {residencePlan} from './residence-v1.mjs';
 import {innerYard,inRect} from './courtyard-v1.mjs';
 
@@ -465,9 +466,47 @@ function start(){
  wallZ(rn,R.x0,rnorth.x-1.42);wallZ(rn,rnorth.x+1.42,R.x1+.19);
  wallZ(rs,R.x0,rsouth.x-1.42);wallZ(rs,rsouth.x+1.42,R.x1+.19);
  shutGate(rx,re.z,Math.PI/2);
- shutGate(rnorth.x,rn,Math.PI);shutGate(rsouth.x,rs,0);
- distantHall(51,-28.05,9.3,4.16);distantHall(57.9,-6.79,7.2,3.66);
+ shutGate(rnorth.x,rn,Math.PI,true);shutGate(rsouth.x,rs,0);
+ distantHall(47.22,-28.54,8.63,3.71);distantHall(57.9,-6.79,7.2,3.66);
  for(const [x,z] of residencePlan.posts)lanternStand(x,z);
+ const N=northResidence.bounds, NG=northResidence.northGate, EG=northResidence.eastGate;
+ const nz=N.z0-.18,sz=N.z1+.18,ex=N.x1+.18,wx=N.x0-.15;
+ const narrowX=54.34, doorLeft=52.92, doorRight=55.76;
+ // The north passage starts at precisely the old court's open gate.
+ layerUnion(northResidence.approach,-.061,.12,yardSurface);
+ layerUnion(northResidence.approach,4.18,.24,mahogany);
+ for(const x of [doorLeft,doorRight])passageWall(x,-31.0,x,-24.83);
+ for(let i=0;i<6;i++){
+   const z=-30.61+i*1.03;tile(narrowX,z,2.63,1.04,(i*3+2)%7);
+   box(narrowX,4.03,z,2.91,.132,.179,i%2?timber:teal);
+ }
+ lantern(narrowX,-28.16,18);
+ boxArea(N,-.059,.118,yardSurface);
+ for(const a of northResidence.lawns)boxArea(a,-.045,.106,lawnMaterial);
+ for(let i=0;i<15;i++)for(let j=0;j<12;j++){
+  const x=N.x0+(i+.50)*1.14,z=N.z0+(j+.50)*1.10;
+  if(x>N.x1||z>N.z1||!northResidence.paths.some(a=>inRect(a,x,z)))continue;
+  tile(x,z,1.14,1.10,(i+j*3+1)%7);
+ }
+ wallZ(sz,N.x0,doorLeft);wallZ(sz,doorRight,N.x1);
+ shutGate(narrowX,sz,Math.PI,true);
+ wallZ(nz,N.x0,NG.x-1.42);wallZ(nz,NG.x+1.42,N.x1);
+ wallX(ex,N.z0,EG.z-1.42);wallX(ex,EG.z+1.42,N.z1);
+ shutGate(NG.x,nz,Math.PI);shutGate(ex,EG.z,Math.PI/2);
+ wallX(wx,N.z0,N.z1);
+ // Simple walkable west arcade; no furniture interactions in this pass.
+ for(let i=0;i<6;i++){
+  const z=northResidence.arcade[i];
+  column(46.10,z,3.81);column(47.24,z,3.81);
+  if(i<5){
+   const mid=z+.98;
+   carvedBeam(46.14,mid,1.96);
+   box(46.64,4.35,mid,1.73,.27,2.00,mahogany);
+   box(46.64,4.52,mid,2.06,.17,2.05,darkRoof);
+  }
+ }
+ distantHall(48.88,-47.33,9.3,3.92);distantHall(59.3,-48.12,8.15,3.89);
+ for(const [x,z] of northResidence.posts)lanternStand(x,z);
 
  const leaf=['#2e3b2b','#3e543c','#4d6448','#344e46','#67714e','#263d36'].map(c=>surface(c,null,1));const twig=new IcosahedronGeometry(1,1),treeBark=beam.clone();
  function tree(x,z,i){
@@ -483,7 +522,7 @@ function start(){
    }
   }
  }
- tree(5.54,4.9,0);tree(5.67,-3.0,1);for(const t of [...innerYard.trees,...residencePlan.trees])tree(t.x,t.z,t.variant);
+ tree(5.54,4.9,0);tree(5.67,-3.0,1);for(const t of [...innerYard.trees,...residencePlan.trees,...northResidence.trees])tree(t.x,t.z,t.variant);
  for(const [x,z] of [[5.49,-3],[5.54,4.9]]){
   box(x,-.11,z,1.88,.18,1.63,plinth);box(x,-.016,z,1.60,.07,1.35,verdigris);
  }
@@ -572,12 +611,12 @@ function start(){
   const q=palace.portals.cabinetDoor;
   const d=Math.hypot(x-q.at[0],z-q.at[2]);
   near=d<2.10 && (Math.cos(yaw)<-.22||z>8.38);
-  const extension=x>34.54?residenceAt(x,z):null;
+  const extension=(z<-24.62?northResidenceAt(x,z):null)||(x>34.54?residenceAt(x,z):null);
   const patch=extension||(x>10.23?courtyardAt(x,z):null);
-  const n=extension?.id==='eastPassage'?'eastPassage':extension?.id==='residence'?'residence':patch?.surface==='bridge'?'bridge':patch?.surface==='grass'?'lawn':patch?'courtyard':x>8.04?'gate':x>1.92||z<-10.9?'turn':z>6.1?'cabinet':'gallery';
-  if(zone!==n){zone=n;$('place').textContent={eastPassage:'Восточный проход',residence:'Первый жилой двор',bridge:'Мост над водоёмом',lawn:'Газон внутреннего двора',courtyard:'Внутренний двор',gate:'Порог внутреннего двора',turn:'Поворот галереи',cabinet:'Дверь кабинета',gallery:'Дворцовая галерея'}[zone];}
+  const n=extension?.id==='northPassage'?'northPassage':extension?.id==='privateCourt'?'privateCourt':extension?.id==='eastPassage'?'eastPassage':extension?.id==='residence'?'residence':patch?.surface==='bridge'?'bridge':patch?.surface==='grass'?'lawn':patch?'courtyard':x>8.04?'gate':x>1.92||z<-10.9?'turn':z>6.1?'cabinet':'gallery';
+  if(zone!==n){zone=n;$('place').textContent={northPassage:'Северный проход',privateCourt:'Северный двор при покоях',eastPassage:'Восточный проход',residence:'Первый жилой двор',bridge:'Мост над водоёмом',lawn:'Газон внутреннего двора',courtyard:'Внутренний двор',gate:'Порог внутреннего двора',turn:'Поворот галереи',cabinet:'Дверь кабинета',gallery:'Дворцовая галерея'}[zone];}
   enter.hidden=!near;
-  const message=n==='gate'?'Во дворе можно идти по камню, по траве и через мосты.':n==='courtyard'&&x>33.37&&Math.abs(z-east.z)<1.9?'Восточные ворота ведут к жилому двору.':n==='residence'&&x>60.10&&Math.abs(z-re.z)<1.7?'Дальше жилое крыло пока закрыто.':n==='courtyard'&&z>-5.68&&Math.abs(x-south.x)<1.9?'Южный проход пока закрыт.':'';
+  const message=n==='gate'?'Во дворе можно идти по камню, по траве и через мосты.':n==='courtyard'&&x>33.37&&Math.abs(z-east.z)<1.9?'Восточные ворота ведут к жилому двору.':n==='privateCourt'&&z<-43.0&&Math.abs(x-NG.x)<1.9?'Дальше садовый проход. Пока закрыт.':n==='residence'&&z<-23.45&&Math.abs(x-narrowX)<1.9?'Северные ворота открыты.':n==='residence'&&x>60.10&&Math.abs(z-re.z)<1.7?'Дальше жилое крыло пока закрыто.':n==='courtyard'&&z>-5.68&&Math.abs(x-south.x)<1.9?'Южный проход пока закрыт.':'';
   main.dataset.surface=patch?.surface||'stone';main.dataset.district=extension?.id||'';
   if(message!==label.textContent){label.textContent=message;label.hidden=!message;}
  }
