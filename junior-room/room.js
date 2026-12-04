@@ -24,17 +24,34 @@
   state={...state,pose:'entry'};
  }
  let busy=false,notice='',leaving=false;
- const names={bed:'Кровать',table:'Стол',vanity:'Туалетный столик',wardrobe:'Сундук с одеждой',tea:'Чашка чая'};
+ const names={bed:'Кровать',table:'Стол',vanity:'Туалетный столик',wardrobe:'Сундук с одеждой',tea:'Чашка чая',door:'К двери'};
  const items=[...document.querySelectorAll('.object')];
  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
- const framing={
-  entry:[1,50,50,0,0,'0deg'],
-  table:[1.36,51,67,0,-1,'0deg'],
-  vanity:[1.47,69,48,-2,0,'0deg'],
-  bedside:[1.23,22,57,1,1,'0deg'],
-  bed:[1.32,25,61,1,2,'-4deg'],
-  wardrobe:[1.33,86,67,-1,-1,'0deg']
+ const cameraFor={entry:'entry',table:'table',vanity:'vanity',bedside:'bed',bed:'bed',wardrobe:'entry'};
+ const original=Object.fromEntries(items.map(el=>[el.dataset.item,el.getAttribute('d')]));
+ // The same physical object needs a separate silhouette in every view.
+ const contours={
+  entry:original,
+  table:{
+   bed:'M0 475H300L324 454 377 441 382 696 345 735 252 741 231 759 0 801Z',
+   vanity:'M602 498L669 492 679 404 687 364 711 332 751 316 792 323 820 351 840 384 846 492 954 506 957 521 949 730 910 770 895 776 760 776 727 756 723 735 617 728 601 513Z',
+   wardrobe:'M1105 617L1163 604 1196 578 1262 564 1363 574 1428 586 1470 612 1536 641 1536 843 1520 882 1436 911 1395 923 1127 805 1105 813Z',
+   tea:'M675 858Q730 831 790 845Q802 849 793 868L786 919Q774 948 743 950Q707 951 692 934L676 886Z'
+  },
+  vanity:{
+   door:'M0 124L56 121 173 166 171 573 92 619 90 712 0 757Z',
+   table:'M91 622L303 555 414 548 540 559 607 573 604 600 585 666 595 812 572 824 544 813 513 794 510 920 487 937 445 926 438 805 381 809 384 874 372 921 325 930 285 936 288 979 124 969 120 933 101 928 111 671 92 647Z',
+   bed:'M515 435L551 427 622 509 786 497 851 480 904 455 971 445 1038 463 1073 423 1124 419 1124 644 1077 676 1021 654 817 652 783 689 745 693 725 652 601 674Z',
+   tea:'M410 580Q438 571 466 579L471 585 465 609Q445 631 426 620L414 605Z'
+  },
+  bed:{
+   vanity:'M483 465L545 457 550 384 560 343 588 312 620 299 652 313 669 343 677 438 728 437 766 456 766 677 741 698 624 694 598 691 501 689Z',
+   wardrobe:'M870 527L909 518 935 493 1005 491 1045 500 1095 510 1132 534 1124 563 1070 581 1074 666 1008 671 873 659Z',
+   table:'M1056 569L1179 537 1536 538V883L1464 961 1374 974 1303 939 1291 849 1243 818 1237 792 1123 879 1073 891 1064 866 1068 603Z',
+   tea:'M1184 511Q1206 502 1233 511L1234 521 1225 539Q1214 556 1194 545L1185 530Z'
+  }
  };
+ const steamOffset={entry:[0,0],table:[-151,251],vanity:[-445,-9],bed:[323,-78]};
  function save(claim=false){
   if(leaving)return;
   if(playing)return store?.save('quarters',state,{claim});
@@ -67,15 +84,17 @@
   playAnimation('change',1150,()=>{state.outfit=key;notice=key==='night'?'Шин Хе переоделась в простую ночную одежду.':'Шин Хе снова в чёрном ханфу.';});
  }
  function render(focus=false){
-  const pose=state.pose,[z,px,py,dx,dy,lean]=framing[pose],inside=pose!=='entry';
-  scene.dataset.pose=pose;scene.dataset.outfit=state.outfit;scene.dataset.tea=state.tea;
+  const pose=state.pose,camera=cameraFor[pose],inside=pose!=='entry';
+  scene.dataset.pose=pose;scene.dataset.outfit=state.outfit;scene.dataset.tea=state.tea;frame.dataset.camera=camera;
+  const [steamX,steamY]=steamOffset[camera];$('steam-origin').setAttribute('transform',`translate(${steamX} ${steamY})`);
   $('outfit-label').textContent=outfits[state.outfit];
-  for(const [k,v] of [['zoom',z],['px',px+'%'],['py',py+'%'],['move-x',dx+'%'],['move-y',dy+'%'],['lean',lean]])shot.style.setProperty('--'+k,v);
-  for(const el of items)el.setAttribute('tabindex',inside?'-1':'0');
-  frame.classList.toggle('is-focused',inside);
+  for(const el of items){
+   const path=contours[camera][el.dataset.item]||'';
+   el.setAttribute('d',path);el.setAttribute('tabindex',path&&!busy?'0':'-1');el.setAttribute('aria-hidden',String(!path||busy));
+  }
   panel.hidden=!inside;$('hint').hidden=inside;
   if(!inside){$('object-name').hidden=true;return;}
-  $('object-name').hidden=true;$('actions').replaceChildren();
+  $('object-name').hidden=true;$('actions').replaceChildren();$('move-actions').replaceChildren();
   const data={
    table:['У стола','Шин Хе садится за низкий стол. На нём простой ужин и чай.'],
    vanity:['У зеркала','Шин Хе садится перед бронзовым зеркалом у восточного окна.'],
@@ -100,6 +119,16 @@
    for(const [key,name] of Object.entries(outfits))button(name,()=>dress(key),{primary:key!==state.outfit,pressed:state.outfit===key,disabled:busy});
    button('Закрыть сундук',reset,{disabled:busy});
   }
+  const destinations=[
+   ['К двери','entry',true],
+   ['К чайному столу','table',pose!=='table'],
+   ['К зеркалу','vanity',pose!=='vanity'],
+   ['К кровати','bedside',!['bedside','bed'].includes(pose)]
+  ];
+  for(const [name,target,visible] of destinations)if(visible){
+   const n=document.createElement('button');n.type='button';n.textContent=name;n.disabled=busy;
+   n.onclick=()=>position(target);$('move-actions').append(n);
+  }
   if(focus)$('action-title').focus({preventScroll:true});
   if(inside&&innerWidth<=680){
    const below=panel.getBoundingClientRect().bottom+12>innerHeight;
@@ -107,12 +136,13 @@
   }
  }
  function choose(id){
-  if(state.pose!=='entry')return;
+  if(busy)return;
+  if(id==='door'){position('entry');return;}
   if(id==='tea'){position('table','Шин Хе садится ближе к чашке.');if(state.tea==='full')sip();}
   else position(id==='bed'?'bedside':id);
  }
  for(const item of items){
-  const id=item.dataset.item,describe=()=>{if(state.pose==='entry'){$('object-name').textContent=names[id];$('object-name').hidden=false;}};
+  const id=item.dataset.item,describe=()=>{if(!busy){$('object-name').textContent=names[id];$('object-name').hidden=false;}};
   item.addEventListener('pointerenter',describe);item.addEventListener('pointerleave',()=>{$('object-name').hidden=true;});
   item.addEventListener('focus',describe);item.addEventListener('blur',()=>{$('object-name').hidden=true;});
   item.addEventListener('click',()=>choose(id));

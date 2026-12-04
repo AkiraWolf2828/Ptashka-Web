@@ -13,7 +13,7 @@ button:hover,.mast a:hover,button:focus-visible,.mast a:focus-visible{outline:2p
 #objects{overflow:visible}.object{fill:transparent;stroke:transparent;stroke-width:11;vector-effect:non-scaling-stroke;stroke-linejoin:round;cursor:pointer;outline:none}
 .tea-target{stroke-width:15}
 .object:is(:hover,:focus-visible){stroke:#f2c07f;stroke-width:2;fill:#d7ac6917;filter:drop-shadow(0 0 4px #e6ac66a1)}
-.tea-target:is(:hover,:focus-visible){stroke-width:1.55}.frame.is-focused #objects{pointer-events:none}
+.tea-target:is(:hover,:focus-visible){stroke-width:1.55}
 .steam,.glint,.veil,.sip{pointer-events:none}
 .steam{opacity:.42;transition:opacity .4s}
 .steam path{stroke:#f4e3c2;stroke-width:2;fill:none;stroke-linecap:round;stroke-dasharray:4 8;filter:blur(.65px);animation:steam 3.2s linear infinite}
@@ -36,7 +36,7 @@ button:hover,.mast a:hover,button:focus-visible,.mast a:focus-visible{outline:2p
 .hint,.status{margin:0;font-size:.83rem;color:#cbb799;align-self:start}.status{display:flex;gap:7px;align-items:center;justify-self:end;white-space:nowrap}
 #cloth-swatch{display:inline-block;width:14px;height:14px;border:1px solid #9a7f61;border-radius:50%;background:var(--outfit-light)}
 @media(min-width:850px) and (min-height:600px){
- .panel{position:absolute;z-index:3;left:50%;bottom:53px;transform:translateX(-50%);width:min(90%,420px);box-shadow:0 6px 26px #0c0806aa;background:#261a14f2}
+ .panel{width:min(100%,calc((100dvh - 142px)*1.5));background:#261a14f2}
 }
 @media(max-width:680px){
  #junior-scene{padding:max(11px,env(safe-area-inset-top)) 9px max(11px,env(safe-area-inset-bottom));gap:10px 6px}.frame,.panel{width:100%}
@@ -44,3 +44,17 @@ button:hover,.mast a:hover,button:focus-visible,.mast a:focus-visible{outline:2p
  .hint,.status{font-size:.76rem}.object{stroke-width:13}.object:is(:hover,:focus-visible){stroke-width:2}
 }
 @media(prefers-reduced-motion:reduce){.shot,.veil,.steam,.glint{transition:none}.steam path,.sip,.veil{animation:none!important}}
+
+/* A change of POV swaps the original illustration, never stretches it. */
+.angle{opacity:0;transition:opacity .22s ease;background:#251a13}
+.frame[data-camera=table] .angle[data-camera=table],
+.frame[data-camera=vanity] .angle[data-camera=vanity],
+.frame[data-camera=bed] .angle[data-camera=bed]{opacity:1}
+.object[aria-hidden=true]{display:none}
+.move-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid #6c513b}
+.move-actions button{min-height:34px;padding:5px 9px;font-size:.81rem;background:#231711}
+@media(min-width:850px) and (min-height:680px){
+ #junior-scene:has(.panel:not([hidden])) .frame{width:min(100%,calc((100dvh - 275px)*1.5))}
+}
+@media(max-width:680px){.move-actions button{min-height:40px}}
+@media(prefers-reduced-motion:reduce){.angle{transition:none}}
