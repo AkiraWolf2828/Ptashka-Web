@@ -1,0 +1,233 @@
+'use strict';
+(()=>{
+ const plan=window.PT_PALACE_PLAN;if(!plan)return;
+ const page=document.getElementById('walk')?'corridor':document.getElementById('game')?'cabinet':null;
+ const standalone=document.getElementById('palace-standalone');
+ if(!page&&!standalone)return;
+ const SVG='http://www.w3.org/2000/svg';
+ const h=(tag,attrs={},text)=>{const a=document.createElement(tag);for(const [k,v] of Object.entries(attrs)){if(k==='class')a.className=v;else a.setAttribute(k,v)}if(text!=null)a.textContent=text;return a;};
+ const sv=(tag,attrs={},text)=>{const a=document.createElementNS(SVG,tag);for(const [k,v] of Object.entries(attrs))a.setAttribute(k,v);if(text!=null)a.textContent=text;return a;};
+ const zones=new Map(plan.zones.map(z=>[z.id,z]));
+ const node=h(standalone?'section':'dialog',{class:'ptmap',id:'pt-map',role:standalone?'region':'dialog','aria-labelledby':'pt-map-title'});
+ const button=page?h('button',{class:'ptmap-open '+page,type:'button','aria-haspopup':'dialog','aria-controls':'pt-map'},'Карта'):null;
+ if(button)document.body.append(button);
+ const top=h('div',{class:'ptmap-top'}),head=h('div');
+ head.append(h('p',{class:'ptmap-kicker'},'ПТАШКА · ПЛАН ДВОРЦА'),h('h2',{id:'pt-map-title'},'Императорский дворец'));
+ const close=standalone?h('a',{class:'ptmap-close',href:'../?cabinet=1'},'В кабинет'):h('button',{class:'ptmap-close',type:'button','aria-label':'Закрыть карту'},'×');
+ top.append(head,close);node.append(top);
+ const tools=h('div',{class:'ptmap-tools'}), modes=h('div',{class:'ptmap-modes','aria-label':'Масштаб карты'});
+ const overall=h('button',{type:'button','aria-pressed':'true'},'Весь дворец'),local=h('button',{type:'button','aria-pressed':'false'},'Ближайший участок');
+ modes.append(overall,local);
+ const markerInfo=h('span',{class:'ptmap-location','aria-live':'polite'});
+ const zoomControls=h('div',{class:'ptmap-zoom','aria-label':'Приближение карты'});
+ const minus=h('button',{type:'button','aria-label':'Уменьшить карту'},'−'),plus=h('button',{type:'button','aria-label':'Увеличить карту'},'+');
+ zoomControls.append(minus,plus);tools.append(modes,markerInfo,zoomControls);node.append(tools);
+ const grid=h('div',{class:'ptmap-grid'}),left=h('div',{class:'ptmap-mapwrap'}),detail=h('aside',{class:'ptmap-detail','aria-label':'О выбранной области'});
+ const map=sv('svg',{class:'ptmap-svg',role:'group','aria-label':'Схема дворца: север вверху'});
+ const notes=h('div',{class:'ptmap-mapnote'});
+ notes.append(h('span',{class:'ptmap-dot-sample'},'●'),h('span',{},'Игровой участок'),h('span',{class:'ptmap-dotted'},'┄'),h('span',{},'Планируемые связи'));
+ const frame=h('div',{class:'ptmap-frame',tabindex:'0','aria-label':'Область карты с прокруткой'});frame.append(map);left.append(frame,notes);grid.append(left,detail);node.append(grid);
+ const footer=h('details',{class:'ptmap-sources'}),footlist=h('ul');
+ footer.append(h('summary',{},'Что взято из истории, а что добавлено для игры'));
+ footer.append(h('p',{},'Масштаб всего периметра опирается на размеры пекинского Запретного города: 753 × 961 м. Стороны света, основные оси и положение дворцовых частей сохранены в общих чертах. Это игровая схема по Мин–Цин, не обмерный план: служебные комнаты и точные связи между будущими сценами проектируются для «Пташки». Выбор области показывает её состав и ничего не открывает для ходьбы.'));
+ for(const [text,href] of plan.sources){const li=h('li');li.append(h('a',{href,target:'_blank',rel:'noopener noreferrer'},text));footlist.append(li);}
+ footer.append(footlist);node.append(footer);
+ (standalone||document.body).append(node);document.body.dataset.ptMapPage=page||'overview';
+ let context=null,selected='emperor',mode='all',mapPos=null,chip,gSelect,mapReady=false,zoom=0;
+ const levels=[1,1.55,2.15,3.0];
+ const roomNames={entry:'У двери кабинета',middle:'Центр кабинета',desk:'У письменного стола',window:'У окна',side:'У бокового столика',incense:'У курильницы',books:'У книжных полок',screen:'Перед ширмой'};
+ const spots={entry:[0,12.4],middle:[0,16.3],desk:[0,19.1],window:[-3.1,17.1],side:[-2.8,14.4],incense:[3.05,16.6],books:[2.9,18.3],screen:[1.55,20.2]};
+ function readPosition(){
+  if(page==='cabinet'){
+    const spot=window.ptPalaceCabinetSpot?.()||'entry', a=spots[spot]||spots.entry;
+    return {x:a[0],z:a[1],label:roomNames[spot]||'Кабинет императора',zone:'emperor',wing:'Кабинет императора'};
+  }
+  if(page==='corridor'){
+    const p=(document.getElementById('walk')?.dataset.position||'0,7.64,0').split(',').map(Number);
+    const x=Number.isFinite(p[0])?p[0]:0,z=Number.isFinite(p[1])?p[1]:7.64;
+    const label=x>8.04?'Порог внутреннего двора':x>1.92||z<-10.9?'Поворот галереи':z>6.1?'У двери кабинета':'Крытая галерея';
+    return {x,z,label,zone:'emperor',wing:'Дворцовая галерея'};
+  }
+  return null;
+ }
+ function refreshPosition(){
+   context=readPosition();if(!mapPos)return;
+   const source=context||(mode==='local'?{x:0,z:7.64}:null);
+   if(!context){mapPos.setAttribute('display','none');markerInfo.textContent='Обзорный план · вне игровой сцены';return;}
+   const point=mode==='local'?[source.x,source.z]:[source.x+plan.playable.origin[0],source.z+plan.playable.origin[1]];
+   mapPos.removeAttribute('display');mapPos.setAttribute('transform','translate('+point.join(' ')+')');
+   markerInfo.textContent='Вы здесь: '+context.label;
+   mapPos.querySelector('title').textContent=markerInfo.textContent;
+   if(chip)chip.textContent=markerInfo.textContent;
+ }
+ const hints=[
+  [56,70,95,16],[85,103,116,17],[68,126,89,13],[633,128,64,16],
+  [81,465,52,16],[144,513,75,15],[211,483,87,14],[554,460,43,17],
+  [115,527,46,16],[470,508,53,16],[536,739,66,21],[522,909,74,16],
+  [185,917,82,16],[87,900,77,12],[86,764,66,14],[631,610,47,19]
+ ];
+ const ink={wall:'#b16e60',court:'#dfad66',inner:'#cea767',women:'#c27d85',men:'#83a3be',service:'#aa9376',green:'#779d80',water:'#79a1aa',current:'#f2cb82'};
+ function labelLines(t){
+  const special={
+   'emperor':['Крыло','императора'],'imperial-garden':['Императорский сад'],
+   'west-palaces':['Западные','дворцы'],'east-palaces':['Восточные','дворцы'],
+   'imperial-family':['Три','дворца'],'queen-mother':['Двор','вдовствующей','императрицы'],
+   'retirement':['Ниншоу'],'kitchen':['Кухни'],'workshops':['Мастерские'],'princes':['Дворы','принцев'],
+   'outer-north':['Сохранение','гармонии'],'outer-middle':['Срединная','гармония'],
+   'outer-south':['Высшая гармония'],'grand-plaza':['Парадная площадь'],
+   'west-culture':['Уин'],'east-culture':['Вэньхуа'],'east-service':['Лекарь','и склады'],
+   'northwest':['Северо-западные','дворы'],'north-east-princes':['Северные','покои принцев'],'north-wall':['Стена'],
+   'ancestral':['Храм','предков'],'qianlong-garden':['Сад','Ниншоу'],'cining-garden':['Сад Цынин'],
+   'archives-inner':['Внутренние','службы'],'attendants':['Двор','слуг'],'guards-west':['Стража'],
+   'taihe-gate':['Ворота Высшей','гармонии'],'bridges':['Мосты Золотой воды'],
+   'north-gate':['Северные ворота'],'south-gate':['Ворота Умэнь'],
+   'inner-gate':['Внутренние','ворота'],'east-gate':[],'west-gate':[]
+  };return special[t.id]||[];
+ }
+ function designGroup(z){
+  const group=sv('g',{class:'ptmap-zone '+z.kind,tabindex:'0',role:'button','aria-label':z.title,'aria-pressed':String(z.id===selected),'data-zone':z.id});
+  const rect=sv('rect',{x:z.x,y:z.y,width:z.w,height:z.h,rx:4,fill:ink[z.kind],'fill-opacity':z.kind==='current'?'.31':'.22',stroke:ink[z.kind],'stroke-opacity':'.75','stroke-width':z.kind==='current'?3:1.55});
+  group.append(sv('title',{},z.title),rect);
+  const x=z.x+z.w/2,y=z.y+z.h/2;
+  if(z.kind==='green'){
+    for(let i=0;i<8;i++){const a=z.x+9+((i*37)%(z.w-17)),b=z.y+8+((i*21)%(z.h-16));group.append(sv('circle',{cx:a,cy:b,r:2.7+i%3,fill:ink.green,opacity:'.7'}));}
+    group.append(sv('path',{d:'M'+(x-z.w*.27)+' '+(y+12)+' Q'+x+' '+(y-5)+' '+(x+z.w*.28)+' '+(y-17),fill:'none',stroke:'#9ba68a',opacity:'.47','stroke-width':2}));
+  }else if(z.pattern==='six'||z.pattern==='three'){
+    const nx=z.pattern==='six'?2:1,ny=3;
+    for(let k=0;k<ny;k++)for(let j=0;j<nx;j++){
+      const W=(z.w-20)/nx,H=(z.h-22)/ny;
+      group.append(sv('rect',{x:z.x+11+j*W,y:z.y+8+k*H,width:W-5,height:H-5,rx:1,fill:ink[z.kind],'fill-opacity':'.12',stroke:ink[z.kind],'stroke-width':'.9','stroke-opacity':'.64'}));
+    }
+  }else if(z.kind!=='wall'&&z.kind!=='water'&&z.id!=='grand-plaza'){
+    group.append(sv('rect',{x:z.x+8,y:z.y+8,width:z.w-16,height:z.h-16,rx:1,fill:'none',stroke:ink[z.kind],'stroke-width':'.8', 'stroke-opacity':'.53'}));
+  }
+  const lines=labelLines(z);
+  const fs=z.h<30?10.3:Math.min(15,Math.max(11,z.w/9.2));
+  lines.forEach((s,i)=>group.append(sv('text',{x,y:y+(i-(lines.length-1)/2)*15+3,class:'ptmap-zone-label','font-size':fs,'text-anchor':'middle'},s)));
+  if(!lines.length||z.h>38)group.append(sv('text',{x:z.x+5,y:z.y+11,class:'ptmap-num'},String(z.number).padStart(2,'0')));
+  const activate=()=>choose(z.id,false);
+  group.addEventListener('click',activate);group.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate();}});
+  return group;
+ }
+ function mapMarker(scale){
+  const a=sv('g',{class:'ptmap-marker','aria-hidden':'true','pointer-events':'none'});
+  a.append(sv('title',{},''),sv('circle',{cx:0,cy:0,r:scale*1.72,fill:'#fff3ae','fill-opacity':'.17'}),sv('circle',{cx:0,cy:0,r:scale,fill:'#ffe193',stroke:'#1a1011','stroke-width':scale*.35}),sv('circle',{cx:0,cy:0,r:scale*.26,fill:'#714725'}));return a;
+ }
+ function overview(){
+  map.setAttribute('viewBox','-85 -75 923 1111');map.setAttribute('class','ptmap-svg ptmap-overview');
+  map.append(
+   sv('rect',{x:-85,y:-75,width:923,height:1111,fill:'#221c19'}),
+   sv('rect',{x:-62,y:-52,width:877,height:1065,rx:7,fill:'#315057',stroke:'#648485','stroke-width':1.2}),
+   sv('rect',{x:0,y:0,width:753,height:961,rx:2,fill:'#322723',stroke:'#b29368','stroke-width':3}),
+   sv('rect',{x:13,y:14,width:727,height:934,rx:1,fill:'#3c2b25',stroke:'#997655','stroke-width':1})
+  );
+  for(const [x,y] of [[15,16],[738,16],[15,946],[738,946]])map.append(sv('rect',{x:x-10,y:y-10,width:20,height:20,rx:2,fill:'#b67a62',stroke:'#d6af87','stroke-width':1.1}));
+  map.append(sv('path',{d:'M19 885 Q118 831 224 885 T460 885 T733 855',fill:'none',stroke:'#668f97','stroke-width':8,opacity:'.60'}));
+  map.append(sv('path',{d:'M19 465H734',fill:'none',stroke:'#c19c73','stroke-width':1.6,'stroke-dasharray':'9 10',opacity:'.68'}));
+  const connections=sv('g',{class:'ptmap-links','aria-hidden':'true'});
+  for(const [a,b] of plan.links){
+   const f=zones.get(a),t=zones.get(b),x1=f.x+f.w/2,x2=t.x+t.w/2,y1=f.y+f.h/2,y2=t.y+t.h/2;
+   connections.append(sv('path',{d:'M'+x1+' '+y1+' L'+x1+' '+((y1+y2)/2)+' L'+x2+' '+((y1+y2)/2)+' L'+x2+' '+y2,fill:'none',stroke:'#ddbf86','stroke-opacity':'.31','stroke-dasharray':'4 6','stroke-width':1.9}));
+  }
+  map.append(connections);
+  for(const [x,y,w,b] of hints)map.append(sv('rect',{x,y,width:w,height:b,rx:1,fill:'#bf9068','fill-opacity':'.12',stroke:'#947254','stroke-opacity':'.21'}));
+  for(const z of plan.zones)map.append(designGroup(z));
+  map.append(sv('text',{x:-68,y:255,class:'ptmap-margin','text-anchor':'middle',transform:'rotate(-90 -68 255)'},'ВНУТРЕННИЙ ДВОРЕЦ'),sv('text',{x:-68,y:699,class:'ptmap-margin','text-anchor':'middle',transform:'rotate(-90 -68 699)'},'ВНЕШНИЙ ДВОР'));
+  map.append(sv('path',{d:'M783 -12 V-42 M776 -32 L783 -43 L790 -32',stroke:'#e8c794','stroke-width':2.8,fill:'none'}),sv('text',{x:783,y:-50,'text-anchor':'middle',class:'ptmap-scale'},'С'));
+  map.append(sv('path',{d:'M25 987v7h100v-7',fill:'none',stroke:'#e0bd88','stroke-width':1.7}),sv('text',{x:75,y:1009,'text-anchor':'middle',class:'ptmap-scale'},'100 м'));
+  mapPos=mapMarker(8);map.append(mapPos);
+ }
+ function near(){
+  map.setAttribute('viewBox',plan.playable.localView.join(' '));map.setAttribute('class','ptmap-svg ptmap-near');
+  map.append(sv('rect',{x:-15,y:-22,width:46,height:46,fill:'#211a18'}));
+  const rect=(x,y,w,h,cls)=>sv('rect',{x,y,width:w,height:h,rx:.45,class:cls});
+  map.append(rect(-5.3,9.3,10.6,13.2,'ptmap-live'),rect(-2.2,-15.0,4.4,24.3,'ptmap-live'),rect(-2.2,-15.0,12.35,4.1,'ptmap-live'),rect(10.27,-18,18.7,20.4,'ptmap-future'));
+  map.append(sv('path',{d:'M0 17 V-12.95 H10.15',fill:'none',stroke:'#e9be78','stroke-width':'.25','stroke-dasharray':'.5 .55'}));
+  const [tx,tz]=plan.playable.courtyardThreshold;
+  map.append(sv('path',{d:'M'+tx+' '+(tz-1.6)+' v3.2',stroke:'#f9d99b','stroke-width':'.38'}));
+  const text=(x,y,s)=>sv('text',{x,y,'text-anchor':'middle',class:'ptmap-localtext'},s);
+  map.append(text(0,21.04,'Кабинет'),text(-8.1,-3,'Крытая галерея'),text(15.1,-19.3,'Порог двора'),text(19.8,-7.3,'Внутренний двор'),text(19.8,-5.7,'пока на плане'),sv('path',{d:'M12 -18.4 L10.2 -14.6',fill:'none',stroke:'#ebc489','stroke-width':'.18'}));
+  map.append(sv('path',{d:'M-12 -17 V-20 M-12.9 -19 L-12 -20.1 L-11.1 -19',fill:'none',stroke:'#ebc489','stroke-width':'.24'}),text(-12,-20.4,'С'));
+  map.append(sv('path',{d:'M-12 20v.55h5v-.55',fill:'none',stroke:'#eac07f','stroke-width':'.19'}),text(-9.5,22,'5 м'));
+  mapPos=mapMarker(.52);map.append(mapPos);
+ }
+ function draw(){
+  map.replaceChildren();
+  if(mode==='local')near();else overview();
+  overall.setAttribute('aria-pressed',String(mode==='all'));local.setAttribute('aria-pressed',String(mode==='local'));
+  zoom=0;applyZoom(false);refreshPosition();mapReady=true;
+ }
+ function applyZoom(recenter){
+  const level=levels[zoom];map.style.width=(level*100)+'%';map.style.height=(level*100)+'%';
+  minus.disabled=!zoom;plus.disabled=zoom===levels.length-1;
+  if(!zoom){frame.scrollTop=frame.scrollLeft=0;return;}
+  if(recenter){
+   const z=zones.get(selected);
+   const v=map.viewBox.baseVal;
+   const box=map.getBoundingClientRect();
+   const scale=Math.min(box.width/v.width,box.height/v.height);
+   const point=mode==='local'?[context?.x||0,context?.z||0]:[(z.x+z.w/2),(z.y+z.h/2)];
+   frame.scrollLeft=(box.width-scale*v.width)/2+(point[0]-v.x)*scale-frame.clientWidth/2;
+   frame.scrollTop=(box.height-scale*v.height)/2+(point[1]-v.y)*scale-frame.clientHeight/2;
+  }
+ }
+ minus.onclick=()=>{if(zoom){zoom--;applyZoom(true);}};
+ plus.onclick=()=>{if(zoom<levels.length-1){zoom++;applyZoom(true);}};
+ function details(){
+  const z=zones.get(selected);
+  detail.replaceChildren();
+  const t=h('div',{class:'ptmap-select-wrap'}),id='pt-map-district';
+  const l=h('label',{for:id},'Область на плане');
+  gSelect=h('select',{id});
+  for(const a of plan.zones){const o=h('option',{value:a.id},String(a.number).padStart(2,'0')+' · '+a.title);gSelect.append(o);}
+  gSelect.value=selected;gSelect.onchange=()=>choose(gSelect.value,true);
+  t.append(l,gSelect);detail.append(t,h('h3',{},z.title));
+  if(selected===context?.zone){
+   chip=h('p',{class:'ptmap-herecard'},'Вы здесь: '+context.label);detail.append(chip);
+  }else chip=null;
+  detail.append(h('p',{class:'ptmap-about'},z.desc));
+  detail.append(h('h4',{},z.pattern==='six'?'Отдельные дворцы':'Помещения и участки'));
+  const list=h('ul',{class:'ptmap-rooms'});
+  for(const room of z.rooms){const li=h('li');li.append(h('span',{},room.name),h('small',{class:room.state},room.state==='walkable'?'Открыто':'На плане'));list.append(li);}
+  detail.append(list);
+  const related=plan.links.flatMap(([a,b])=>a===z.id?[b]:b===z.id?[a]:[]);
+  if(related.length){
+   const nav=h('div',{class:'ptmap-adjacent'});
+   detail.append(h('h4',{},'Связи на плане'),nav);
+   for(const id of related){const b=h('button',{type:'button'},zones.get(id).title);b.onclick=()=>choose(id,false);nav.append(b);}
+  }
+ }
+ function choose(id,focusSelect){
+   if(!zones.has(id))return;selected=id;
+   if(mode==='local'&&id!=='emperor'){mode='all';draw();}
+   for(const a of map.querySelectorAll('[data-zone]'))a.setAttribute('aria-pressed',String(a.dataset.zone===id));
+   details();
+   if(focusSelect)gSelect.focus({preventScroll:true});
+ }
+ function setMode(next){mode=next;if(next==='local')selected='emperor';draw();details();}
+ overall.onclick=()=>setMode('all');local.onclick=()=>setMode('local');
+ if(button){
+  button.onclick=()=>{
+   context=readPosition();selected=context?.zone||'emperor';mode='all';
+   // Cancel a key or thumb held down when the overlay takes focus.
+   if(page==='corridor')window.dispatchEvent(new Event('blur'));
+   draw();details();
+   if(!node.open)node.showModal();
+   close.focus({preventScroll:true});
+  };
+  close.onclick=()=>node.close();
+  node.addEventListener('close',()=>button.focus({preventScroll:true}));
+  document.addEventListener('keydown',e=>{
+   if(!node.open)return;
+   if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();node.close();}
+   else if(/^(Arrow|Key[WASD]|KeyE)/.test(e.code))e.stopPropagation();
+  },true);
+  if(page==='corridor'){
+   const source=document.getElementById('walk');
+   new MutationObserver(()=>{if(node.open&&mapReady)refreshPosition();}).observe(source,{attributes:true,attributeFilter:['data-position']});
+  }
+ }else{
+  draw();details();
+ }
+ window.PTPalaceMap={get isOpen(){return !!node.open;},open:()=>button?.click()};
+})();

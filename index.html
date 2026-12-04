@@ -234,4 +234,7 @@ let seen=false;try{seen=localStorage.getItem('ptashka-immersive-intro-v1')==='1'
 if(!seen){modal('Пташка — первая встреча',['Нажимайте прямо на предметы и персонажей, чтобы открыть доступные действия.','Коснитесь свободного места сцены, чтобы открыть личные действия, перемещение и меню игры. Нажмите вне окна действий, чтобы закрыть его.'],el=>{addButton(el,'Начать',()=>{try{localStorage.setItem('ptashka-immersive-intro-v1','1')}catch(e){}$('modal').close();hide()})})}
 })();
 </script>
+<link rel="stylesheet" href="./palace/map-v1.css">
+<script>window.ptPalaceCabinetSpot=()=>s.position;</script>
+<script defer src="./palace/data-v1.js"></script><script defer src="./palace/map-v1.js"></script>
 </body></html>
