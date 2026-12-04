@@ -304,7 +304,7 @@ start.addEventListener('click',()=>openFilm(null));
 resumeStory.addEventListener('click',()=>{
  if(requested)return;
  const state=progressStore?.read();
- if(state?.active==='cabinet'){location.assign('../?cabinet=1&resume=1&v=progress');return;}
+ if(state?.active==='cabinet'){location.assign('../?cabinet=1&resume=1&v=audience');return;}
  if(state?.active==='walk'){location.assign('../corridor/?resume=1&v=progress');return;}
  openFilm(state?.prologue);
 });
