@@ -70,38 +70,26 @@ button:hover,.mast a:hover,button:focus-visible,.mast a:focus-visible{outline:2p
 /* Both outfits are part of the same room image, not a second panel. */
 .fitting{position:absolute;inset:0;pointer-events:none;margin:0}
 .fitting::before{content:'';position:absolute;left:62%;top:85%;height:4%;width:21%;border-radius:50%;background:#160e0975;filter:blur(.55vw)}
-.fitting-portrait{position:absolute;left:58.75%;top:22%;height:68%;width:34%;overflow:hidden;isolation:isolate;filter:drop-shadow(3px 4px 4px #1c120d65)}
+.fitting-portrait{position:absolute;left:58.75%;top:22%;height:68%;width:34%;overflow:hidden;isolation:isolate}
 .fitting-portrait img{position:absolute;top:0;left:0;width:200%;max-width:none;height:100%;object-fit:fill;user-select:none;pointer-events:none}
 .fitting[data-dress=night] img{left:-100%}
-.fitting-portrait img{filter:brightness(.76) contrast(.95) saturate(.88)}
-/* Two separately positioned sources from the room: paper lantern to the
-   left and the cooler lattice window on the right, clipped to cloth/skin. */
-.fitting-portrait::after{
- content:'';position:absolute;inset:0;pointer-events:none;
- mask:url(fitting-shin.webp) left center/200% 100% no-repeat;
- -webkit-mask:url(fitting-shin.webp) left center/200% 100% no-repeat;
- background:radial-gradient(ellipse at 20% 27%,#ffb166bd 1%,#dc89514b 43%,transparent 68%),
- linear-gradient(110deg,transparent 35%,#28314235 53%,#8cafd0a1 83%,#b3d2ee9c 100%);
- mix-blend-mode:soft-light;animation:lamp-breath 6.7s ease-in-out infinite;
-}
-.fitting[data-dress=night] .fitting-portrait::after{mask-position:right center;-webkit-mask-position:right center}
-@keyframes lamp-breath{0%,100%{opacity:.89}45%{opacity:1}72%{opacity:.93}}
-
 #fitting-caption{color:#f1d7ae;margin-top:3px}
-.mirror-portrait{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;filter:sepia(.24) saturate(.80) brightness(.76) contrast(.96);transition:opacity .22s}
-.frame[data-camera=vanity] .mirror-portrait{opacity:.91}
+.mirror-portrait{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity .22s}
+.frame[data-camera=vanity] .mirror-portrait{opacity:1}
 @media(prefers-reduced-motion:reduce){.tea-cover{animation:none!important}.mirror-portrait{transition:none}}
 
 /* On touch, use the authored contour instead of a browser highlight rectangle. */
 #objects,.object,.actions button,.move-actions button{-webkit-tap-highlight-color:transparent}
 
-/* A seated reflection uses authored successive poses. */
-.mirror-frame{opacity:0;transition:opacity 95ms linear}
+/* Keep the original illustrations untouched. Isolate additive crossfades so
+   the shared silhouette stays opaque instead of flashing the background. */
+.mirror-poses{isolation:isolate}
+.mirror-frame{opacity:0;mix-blend-mode:plus-lighter;transition:opacity var(--pose-fade,320ms) cubic-bezier(.36,0,.64,1)}
 .mirror-portrait[data-motion="0"] [data-hair-frame="0"],
 .mirror-portrait[data-motion="1"] [data-hair-frame="1"],
 .mirror-portrait[data-motion="2"] [data-hair-frame="2"],
 .mirror-portrait[data-motion="3"] [data-hair-frame="3"]{opacity:1}
-@media(prefers-reduced-motion:reduce){.mirror-frame{transition:none}.fitting-portrait::after{animation:none}}
+@media(prefers-reduced-motion:reduce){.mirror-frame{transition:none}}
 /* Same stage/overlay hierarchy as the cabinet, with no boxed picture. */
 html,body{height:100%;margin:0;overflow:hidden}
 body{background:#100b09}

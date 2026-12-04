@@ -79,14 +79,16 @@
    delete scene.dataset.animation;busy=false;done();save();render(true);
   },reduce.matches?0:length);
  }
+ // The artwork stays at its original color. Only the time spent between
+ // the artist's poses changes; no transform is applied to the figure.
  function groomHair(){
   if(busy||state.pose!=='vanity')return;
-  const set=n=>{mirror.dataset.motion=String(n);};
+  const set=(n,ms)=>{mirror.style.setProperty('--pose-fade',ms+'ms');mirror.dataset.motion=String(n);};
   if(!reduce.matches){
-   const timings=[[160,1],[440,2],[1030,3],[1410,0]];
-   for(const [ms,n] of timings)setTimeout(()=>{if(scene.dataset.animation==='hair')set(n);},ms);
-  }else set(2);
-  playAnimation('hair',1670,()=>{if(!reduce.matches)set(0);state.groomed=true;notice='Шин Хе убирает прядь за ухо и опускает руку.';});
+   const timings=[[20,1,345],[400,2,265],[1160,3,300],[1490,0,380]];
+   for(const [ms,n,fade] of timings)setTimeout(()=>{if(scene.dataset.animation==='hair')set(n,fade);},ms);
+  }
+  playAnimation('hair',1920,()=>{set(0,0);state.groomed=true;notice=reduce.matches?'Шин Хе убрала прядь за ухо.':'Шин Хе убирает прядь за ухо и опускает руку.';});
  }
  function sip(){
   if(state.tea!=='full'||busy)return;
