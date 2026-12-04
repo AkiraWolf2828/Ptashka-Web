@@ -33,3 +33,8 @@ button:focus-visible,a:focus-visible{outline:2px solid #efcc96;outline-offset:3p
 .end-links{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:24px}
 @media (max-aspect-ratio:3/4){#frame{inset:0 0 21svh}#captions{bottom:max(75px,calc(env(safe-area-inset-bottom) + 62px))}.actor{height:calc(var(--h)*.82);bottom:calc(var(--bottom,0%)*.86)}#back.throne{background-position:55% 40%}}
 @media (prefers-reduced-motion:reduce){.actor{will-change:auto}}
+.prologue-hall-layers{width:100%;height:100%;display:block}
+.wide-ka-pose{transition:opacity 115ms ease}
+#back.court{filter:brightness(.86)}
+#back.anxiety{background-position:center 55%;filter:brightness(.89)}
+@media(prefers-reduced-motion:reduce){.wide-ka-pose{transition:none}}

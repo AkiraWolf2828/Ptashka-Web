@@ -1,7 +1,7 @@
 'use strict';
 (() => {
 const $=id=>document.getElementById(id);
-const art=typeof PROLOGUE_ART==='object'?PROLOGUE_ART:{};
+const art={...(typeof PROLOGUE_ART==='object'?PROLOGUE_ART:{}),...(typeof PROLOGUE_EMOTION_ART==='object'?PROLOGUE_EMOTION_ART:{})};
 const back=$('back'), cast=$('cast'), scene=$('frame'), title=$('film-title'), captions=$('captions');
 const pause=$('pause'), skip=$('skip'), end=$('end'), progress=document.querySelector('#progress i');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
@@ -9,23 +9,33 @@ const PA='Канцлер Пак', KA='Ка Мин';
 const p=(image,x,h,motion='hold',bottom=0)=>({image,x,h,motion,bottom});
 const shots=[
  {d:4,bg:'doors',title:'Пташка',eyebrow:'Пролог · первая встреча',actors:[]},
- {d:5,bg:'doors',actors:[p('shinVeiled',52,80,'arrive',-4)],line:'Северный вход. За последними дверями канцлер оставляет дочь ждать разрешения.'},
- {d:5,bg:'hall',door:true,actors:[p('pakBow',40,74,'arrive',-5)],who:PA,line:'Ваше Величество.'},
- {d:7,bg:'hall',actors:[p('pakFirst',38,81,'offer',-7)],who:PA,line:'Первый свиток — доклад о победе. Но в списках награждаемых нет имени ещё одного человека.'},
- {d:8,bg:'throne',actors:[p('kaWrite',62,60,'hold',5),p('pakSecond',24,82,'offer',-8)],who:PA,line:'Под его руководством добыли карты и разведданные. За него я готов поручиться головой.'},
- {d:6,bg:'hall',actors:[p('pakSecond',34,78,'hold',-8),p('shinVeiled',67,77,'arrive',-5)],who:PA,line:'Позвольте представить вам мою дочь. Единственную дочь, Пак Шин Хе.'},
- {d:5,bg:'hall',actors:[p('pakFirst',33,80,'hold',-8),p('shinKneel',64,63,'lower',-7)],line:'Двери закрываются. Шин Хе опускается на одно колено, как офицер. Левая рука остаётся на рукояти.'},
- {d:9,bg:'hall',actors:[p('pakSecond',31,83,'offer',-8),p('shinKneel',64,63,'hold',-7)],who:PA,line:'Пусть она оберегает вас как личный телохранитель. Примите её под своё крыло и примите как свою жену.'},
- {d:5,bg:'hall',actors:[{...p('shinKneel',55,91,'hold',-20),hideAt:1200},{...p('shinReveal',55,91,'reveal',-20),after:1050}],line:'Она снимает вуаль и встречает его взгляд. Несмотря на боль в ребре, не произносит ни слова.'},
- {d:5,bg:'throne',actors:[p('kaGuard',54,69,'hold',1)],who:KA,line:'Это покажется странным и подозрительным.'},
- {d:8,bg:'throne',actors:[p('kaListen',53,71,'hold',1)],who:KA,line:'Пусть она останется при дворце. Я обещаю, что никто не причинит ей вреда. Отведите её в её покои.'},
- {d:5,bg:'hall',actors:[p('pakFirst',34,76,'hold',-9),p('shinSword',63,66,'lower',-9)],line:'Шин Хе кладёт катану к его ногам, низко кланяется и молча уходит.'},
- {d:7,bg:'hall',actors:[p('pakBow',42,82,'leave',-9)],who:PA,line:'Простите, если моя просьба была слишком большой. Просто позвольте мне защитить её.'},
- {d:3,bg:'hall',actors:[p('pakReach',56,60,'lower',-5)],line:'Канцлер подбирает катану.'},
- {d:4,bg:'throne',actors:[p('kaGuard',52,68,'hold',1)],line:'Двери закрываются. Ка Мин остаётся один.'},
+ {d:7,bg:'court',actors:[],line:'Накануне. Шин Хе задерживается во внутреннем дворе. Над крышей падает звезда.'},
+ {d:7,bg:'court',actors:[],who:'Шин Хе · про себя',line:'Мира и безопасности близким. Завтра она уйдёт во дворец, а друзья ещё ничего не знают.'},
+ {d:7,bg:'doors',actors:[p('shinVeiled',60,88,'arrive',-5)],line:'Северный вход. Чёрное ханфу вместо нарядного платья, любимая заколка и катана на поясе. Она готовилась к встрече как воин, не как невеста.'},
+ {d:7,bg:'doors',actors:[p('shinVeiled',62,93,'hold',-8)],line:'У стражи отец отстоял её право оставить меч. Теперь он велит ждать у последних дверей и входит первым.'},
+ {d:6,bg:'anxiety',actors:[],line:'Евнух и две служанки молчат. Под вуалью видны только глаза. Правая рука Шин Хе медленно сжимается в кулак.'},
+ {d:6,bg:'hall',door:true,imperial:['write','listen',1400],actors:[p('pakBow',40,74,'arrive',-5)],who:PA,line:'Ваше Величество.'},
+ {d:8,bg:'hall',imperial:['listen','write',3200],actors:[p('pakFirst',38,81,'offer',-7)],who:PA,line:'Первый свиток — доклад о победе. Почести получат генералы и офицеры, вернувшие гарнизоны в столицу.'},
+ {d:8,bg:'throne',actors:[p('kaWrite',62,60,'hold',5),p('pakSecond',24,82,'offer',-8)],who:PA,line:'Но я хотел бы отметить работу ещё одного человека. Его имени нет ни в одном из списков в ваших руках.'},
+ {d:8,bg:'hall',imperial:['write','listen',2200],actors:[p('pakSecond',38,82,'offer',-8)],who:PA,line:'Под его руководством добыли разведданные и карты, уничтожили склады и передали противнику ложные сведения. За него я готов поручиться головой.'},
+ {d:7,bg:'hall',imperial:['listen','guard',2600],actors:[p('pakSecond',34,78,'hold',-8),p('shinVeiled',66,77,'arrive',-5)],who:PA,line:'Позвольте представить вам мою дочь. Единственную дочь, Пак Шин Хе.'},
+ {d:7,bg:'hall',imperial:['guard','listen',2400],actors:[p('pakFirst',33,80,'hold',-8),p('shinKneel',64,63,'lower',-7)],line:'Она ждёт, пока двери за спиной закроются, останавливается на одном уровне с отцом и опускается на колено. Левая рука остаётся на рукояти.'},
+ {d:8,bg:'hall',imperial:['listen'],actors:[p('pakSecond',31,83,'offer',-8),p('shinKneel',64,63,'hold',-7)],who:PA,line:'Она владеет мечом и луком, обучена каллиграфии, музыке и манерам. Я хотел бы, чтобы она сопровождала вас лично и оберегала как телохранитель.'},
+ {d:9,bg:'hall',imperial:['listen','guard',2200],actors:[p('pakBow',32,82,'hold',-8),p('shinKneel',64,63,'hold',-7)],who:PA,line:'Примите её под своё крыло. Пусть это будет моей первой просьбой: примите как свою жену и не дайте злым языкам опорочить её имя.'},
+ {d:6,bg:'throne',actors:[{...p('kaListen',53,69,'hold',1),hideAt:2200},{...p('kaGuard',53,69,'reveal',1),after:2050}],line:''},
+ {d:7,bg:'hall',imperial:['guard'],actors:[p('shinKneel',55,94,'hold',-20)],line:'Правая ладонь, свободно свисающая с колена, чуть подрагивает. Ребро под повязками внезапно даёт о себе знать.'},
+ {d:8,bg:'hall',imperial:['guard','listen',3900],actors:[{...p('shinKneel',55,91,'hold',-20),hideAt:1700},{...p('shinReveal',55,91,'reveal',-20),after:1550}],line:'Шин Хе снимает вуаль. Поднимает глаза и едва улыбается.'},
+ {d:7,bg:'throne',actors:[p('kaListen',53,76,'hold',-3)],who:'Ка Мин · про себя',line:'Она не отводит взгляда. Вызов это или страх, который ей удаётся скрыть?'},
+ {d:6,bg:'throne',actors:[p('kaGuard',54,69,'hold',1)],who:KA,line:'Это покажется странным и подозрительным.'},
+ {d:8,bg:'throne',actors:[p('kaListen',53,71,'hold',1)],who:KA,line:'Пусть она останется при дворце. Я обещаю, что никто не причинит ей вреда. Девушка будет под моей защитой.'},
+ {d:6,bg:'hall',imperial:['listen'],actors:[p('pakFirst',34,76,'hold',-9),p('shinSword',63,66,'lower',-9)],who:KA,line:'Отведите её в её покои. Пусть отдохнёт с дороги.'},
+ {d:6,bg:'hall',imperial:['listen','guard',3700],actors:[p('shinSword',55,79,'leave',-12)],line:'Она кладёт катану к его ногам, низко кланяется и молча разворачивается на пятке.'},
+ {d:10,bg:'hall',imperial:['guard'],actors:[p('pakBow',42,82,'hold',-9)],who:PA,line:'Я всегда был искренен с вами, мой господин. Простите, если моя просьба была слишком большой. Просто позвольте мне защитить её.'},
+ {d:5,bg:'hall',imperial:['listen'],actors:[p('pakReach',56,60,'leave',-5)],line:'Пак подбирает её катану. Слуги закрывают двери.'},
+ {d:7,bg:'throne',actors:[p('kaGuard',52,69,'hold',1)],who:'Ка Мин · про себя',line:'Он обещал защиту. Но прежде чем довериться ей, хотел узнать, сможет ли она стать его глазами там, куда не добираются даже верные слуги.'},
 ];
 const starts=shots.map((x,i)=>shots.slice(0,i).reduce((a,b)=>a+b.d,0)*1000),total=shots.reduce((a,b)=>a+b.d,0)*1000;
-let elapsed=0,stamp=null,playing=false,finished=false,index=-1,frame=0,anims=[];
+let elapsed=0,stamp=null,playing=false,finished=false,index=-1,frame=0,anims=[],widePose=null;
 function stopAnims(){for(const a of anims)a.cancel();anims=[];}
 function animate(el,frames,opts){
  if(!el.animate)return;
@@ -52,10 +62,37 @@ function actor(spec,d){
  animate(image,tracks[spec.motion],{duration,delay:spec.after||0,easing:'ease-in-out'});
  if(spec.hideAt)animate(image,[{opacity:1},{opacity:0}],{duration:160,delay:spec.hideAt});
 }
+// Coordinates match the exact wide artwork used in the interactive cabinet.
+function mountHall(shot){
+ const svg=(tag,attrs={})=>{const el=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);return el};
+ const stage=svg('svg',{viewBox:'0 0 836 470.5',preserveAspectRatio:'xMidYMid slice',class:'prologue-hall-layers','aria-hidden':'true'});
+ const img=(x,y,width,height,href,more={})=>svg('image',{x,y,width,height,href,preserveAspectRatio:'none',...more});
+ const defs=svg('defs'),mask=svg('mask',{id:'film-ka-clean',maskUnits:'userSpaceOnUse',x:437.5,y:102.5,width:142.5,height:107.5});
+ const blur=svg('filter',{id:'film-clean-soft',x:'-20%',y:'-20%',width:'140%',height:'140%'});
+ blur.append(svg('feGaussianBlur',{stdDeviation:1.55}));defs.append(blur);
+ mask.append(svg('path',{d:'M462 204 Q460 194 476 177 Q483 167 494 161 L501 151 L501 137 Q501 125 508 122 L522 122 Q528 126 527 142 L528 154 Q529 158 538 164 Q545 170 552 185 Q557 193 555 204 Z',fill:'#fff',filter:'url(#film-clean-soft)'}));defs.append(mask);stage.append(defs);
+ stage.append(img(0,0,836,470.5,art.hall),img(437.5,102.5,142.5,107.5,art.throne,{mask:'url(#film-ka-clean)'}));
+ const poses={};
+ for(const [k,id] of Object.entries({write:'kaWrite',listen:'kaListen',guard:'kaGuard'})){
+   poses[k]=img(467,123,84,79,art[id],{class:'wide-ka-pose',opacity:0});stage.append(poses[k]);
+ }
+ stage.append(img(456,198.5,110,12,art.kaDeskFront));
+ back.append(stage);
+ let active='';
+ function show(k){
+   if(active===k||!poses[k])return;
+   active=k;stage.dataset.kaPose=k;
+   for(const [n,el] of Object.entries(poses))el.setAttribute('opacity',Number(n===k));
+ }
+ const cues=shot.imperial||['write'];
+ show(cues[0]);
+ return age=>show(cues[1]&&age>=cues[2]?cues[1]:cues[0]);
+}
+
 function render(i){
  stopAnims();index=i;
  const shot=shots[i],duration=shot.d*1000;scene.dataset.shot=String(i);
- back.className=shot.bg;back.style.backgroundImage='url("'+art[shot.bg]+'")';
+ back.replaceChildren();back.className=shot.bg;back.style.backgroundImage=shot.bg==='hall'?'none':'url("'+art[shot.bg]+'")';widePose=shot.bg==='hall'?mountHall(shot):null;
  cast.replaceChildren();title.replaceChildren();
  if(shot.title){
    const small=document.createElement('small');small.textContent=shot.eyebrow;
@@ -84,6 +121,7 @@ function tick(now){
  let i=index;
  while(i+1<shots.length&&elapsed>=starts[i+1])i++;
  if(i!==index)render(i);
+ if(widePose)widePose(elapsed-starts[i]);
  progress.style.transform='scaleX('+(elapsed/total)+')';
  frame=requestAnimationFrame(tick);
 }
@@ -115,7 +153,7 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden){stamp=null;cancelAnimationFrame(frame);frame=0;if(playing)for(const a of anims)a.pause();}
  else if(playing&&!finished){for(const a of anims)a.play();if(!frame)frame=requestAnimationFrame(tick);}
 });
-const required=['doors','hall','throne','shinVeiled','shinKneel','shinReveal','shinSword','pakBow','pakFirst','pakSecond','pakReach','kaWrite','kaGuard','kaListen'];
+const required=['doors','court','anxiety','hall','throne','kaDeskFront','shinVeiled','shinKneel','shinReveal','shinSword','pakBow','pakFirst','pakSecond','pakReach','kaWrite','kaGuard','kaListen'];
 (async()=>{
  try{
   await Promise.race([Promise.all(required.map(k=>{
