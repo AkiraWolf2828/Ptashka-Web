@@ -4,7 +4,7 @@ import {
  SRGBColorSpace,ACESFilmicToneMapping,MeshStandardMaterial,MeshBasicMaterial,AmbientLight,HemisphereLight,
  DirectionalLight,AdditiveBlending,DoubleSide,PCFSoftShadowMap
 } from 'three';
-import {palace,step,courtyardAt,courtyardElevation,residenceAt,northResidenceAt,gardenAt,eastGardenAt,sideGalleryAt,terrainElevation} from './layout.mjs';
+import {palace,walkable,step,courtyardAt,courtyardElevation,residenceAt,northResidenceAt,gardenAt,eastGardenAt,sideGalleryAt,terrainElevation} from './layout.mjs';
 import {sideGalleryPlan} from './side-gallery-v1.mjs';
 import {eastGardenPlan,eastGardenElevation} from './east-garden-v1.mjs';
 import {gardenPlan} from './garden-v1.mjs';
@@ -753,11 +753,24 @@ function start(){
  },undefined,()=>{});
  scene.updateMatrixWorld(true);
  let {x,z,yaw}=palace.route.spawn,pitch=-.037,joyX=0,joyY=0,last=0,look=null,stickId=null,near=false,hintTime=0;
+ const progress=window.PTASHKA_PROGRESS,query=new URLSearchParams(location.search),saved=progress?.read();
+ if(query.get('from')!=='cabinet'&&(query.get('resume')==='1'||saved?.active==='walk')){
+  const w=saved?.walk;
+  if(w&&walkable(w.x,w.z)){x=w.x;z=w.z;yaw=w.yaw;pitch=Math.max(-.62,Math.min(.59,w.pitch));}
+ }
+ let walkClaimed=false,nextSave=0,snapshot='';
+ function storeWalk(claim=false){
+  const spot={x:+x.toFixed(5),z:+z.toFixed(5),yaw:+Math.atan2(Math.sin(yaw),Math.cos(yaw)).toFixed(5),pitch:+pitch.toFixed(5),label:$('place').textContent};
+  const json=JSON.stringify(spot);
+  if(!claim&&(!walkClaimed||snapshot===json))return;
+  if(progress?.save('walk',spot,{claim})){snapshot=json;walkClaimed=true;}
+ }
  const EYE_HEIGHT=1.67;
  const keys=new Set(), fwdV=new Vector2(), desired=new Vector2(), velocity=new Vector2(), target=new Vector2();
  const hint=()=>$('controls').classList.add('faded');
  const moveKeys=['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
- function goCabinet(){if(near)location.assign(palace.portals.cabinetDoor.href);}
+ function goCabinet(){if(near){storeWalk();location.assign(palace.portals.cabinetDoor.href);}}
+ addEventListener('pagehide',()=>storeWalk());
  addEventListener('keydown',e=>{
   if(guide.open||e.altKey||e.ctrlKey||e.metaKey)return;
   if(e.code==='KeyE'&&!e.repeat)goCabinet();
@@ -765,7 +778,7 @@ function start(){
  });
  addEventListener('keyup',e=>keys.delete(e.code));
  const hideInput=()=>{keys.clear();velocity.set(0,0);look=null;stickId=null;joyX=joyY=0;stick.style.setProperty('--jx','0px');stick.style.setProperty('--jy','0px');view.classList.remove('grabbing');};
- addEventListener('blur',hideInput);document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden)hideInput();});
+ addEventListener('blur',()=>{storeWalk();hideInput();});document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden){storeWalk();hideInput();}});
  view.addEventListener('pointerdown',e=>{
   if(e.button!==0||look)return;
   look={id:e.pointerId,x:e.clientX,y:e.clientY};view.setPointerCapture(e.pointerId);view.classList.add('grabbing');hint();
@@ -833,6 +846,10 @@ function start(){
    if(t>hintTime){hintTime=t+90;ui();
     main.dataset.position=[x,z,yaw].map(v=>v.toFixed(3)).join(',');
     main.dataset.eyeHeight=camera.position.y.toFixed(3);
+    if(!walkClaimed&&nextSave===0){
+     storeWalk(true);nextSave=t+800;
+     if(walkClaimed&&query.get('from')==='cabinet'){const url=new URL(location.href);url.searchParams.delete('from');history.replaceState(null,'',url);}
+    }else if(t>=nextSave){nextSave=t+800;storeWalk();}
    }
   }
   for(const tree of evergreens)tree.rotation.y=Math.atan2(camera.position.x-tree.position.x,camera.position.z-tree.position.z);

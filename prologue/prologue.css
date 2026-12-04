@@ -68,3 +68,11 @@ button:focus-visible,a:focus-visible{outline:2px solid #efcc96;outline-offset:3p
 #welcome-status{margin:12px auto 0;color:#d4b99b;font:500 12px/1.45 system-ui;min-height:1.45em}
 #captions:focus:not(:focus-visible){outline:none}
 @media(max-height:460px){.welcome-inner{padding-block:19px}#welcome h1{font-size:clamp(36px,8vh,60px)}.welcome-guide{margin-bottom:13px}}
+
+.welcome-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+#continue-story{min-height:49px;min-width:156px;border-color:#e4b587;background:#dfb689;color:#24150d;padding:11px 20px}
+#continue-story:hover{background:#f4d0a6}
+#continue-story[aria-disabled=true]{opacity:.68;cursor:default}
+#start-story.secondary{min-width:0;background:#211712;color:#f0d7b3;border-color:#a57955}
+#start-story.secondary:hover{background:#37251a}
+#continue-place{margin:12px auto 0;color:#e3c9a7;font:550 12px/1.45 system-ui}

@@ -100,6 +100,20 @@ const shots=[
 ];
 const starts=shots.map((x,i)=>shots.slice(0,i).reduce((a,b)=>a+b.d,0)*1000),total=shots.reduce((a,b)=>a+b.d,0)*1000;
 let elapsed=0,stamp=null,playing=false,finished=false,index=-1,frame=0,anims=[],widePose=null;
+const progressStore=window.PTASHKA_PROGRESS;
+let prologueClaimed=false,status='playing',lastStored=-1000;
+function saveFilm(claim=false){
+ if(!claim&&!prologueClaimed)return;
+ const time=Math.max(0,Math.min(total,elapsed));
+ if(progressStore?.save('prologue',{time:Math.floor(time),status,watched:Math.floor(time)},{claim})){
+  prologueClaimed=true;lastStored=time;
+ }
+}
+function atTime(ms){
+ let i=0;
+ while(i+1<shots.length&&ms>=starts[i+1])i++;
+ return i;
+}
 function stopAnims(){for(const a of anims)a.cancel();anims=[];}
 function animate(el,frames,opts){
  if(!el.animate)return;
@@ -191,7 +205,8 @@ function tick(now){
  frame=0;if(!playing||finished||document.hidden){stamp=null;return;}
  if(stamp!==null)elapsed+=now-stamp;
  stamp=now;
- if(elapsed>=total){finish();return;}
+ if(elapsed>=total){elapsed=total;finish('complete');return;}
+ if(elapsed-lastStored>=1000)saveFilm();
  let i=index;
  while(i+1<shots.length&&elapsed>=starts[i+1])i++;
  if(i!==index)render(i);
@@ -210,51 +225,87 @@ function suspend(){
  for(const a of anims)a.pause();
  pause.textContent='Продолжить';
 }
-function finish(){
+function finish(result='complete',claim=false){
  if(finished)return;
- const transfer=document.activeElement===pause||document.activeElement===skip;
- suspend();stopAnims();finished=true;captions.hidden=true;$('bar').hidden=true;end.hidden=false;
+ const transfer=[pause,skip,captions].includes(document.activeElement);
+ suspend();stopAnims();finished=true;status=result;captions.hidden=true;$('bar').hidden=true;end.hidden=false;
+ saveFilm(claim);
  if(transfer)$('replay').focus({preventScroll:true});
 }
-function begin(){
- finished=false;elapsed=0;index=-1;progress.style.transform='scaleX(0)';end.hidden=true;captions.hidden=false;$('bar').hidden=false;pause.disabled=false;
- render(0);resume();
+function begin(milliseconds=0){
+ finished=false;status='playing';elapsed=Math.max(0,Math.min(total-1,milliseconds));index=-1;
+ progress.style.transform='scaleX('+(elapsed/total)+')';end.hidden=true;captions.hidden=false;$('bar').hidden=false;pause.disabled=false;
+ const i=atTime(elapsed);render(i);const age=elapsed-starts[i];
+ for(const a of anims)if(age>0)a.currentTime=age;
+ if(widePose)widePose(age);
+ resume();
 }
-pause.onclick=()=>playing?suspend():resume();
-skip.onclick=finish;
-$('replay').onclick=()=>{begin();pause.focus({preventScroll:true});};
+pause.onclick=()=>{if(playing){suspend();saveFilm();}else resume();};
+skip.onclick=()=>finish('skipped');
+$('replay').onclick=()=>{begin();saveFilm(true);pause.focus({preventScroll:true});};
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden){stamp=null;cancelAnimationFrame(frame);frame=0;if(playing)for(const a of anims)a.pause();}
+ if(document.hidden){saveFilm();stamp=null;cancelAnimationFrame(frame);frame=0;if(playing)for(const a of anims)a.pause();}
  else if(playing&&!finished){for(const a of anims)a.play();if(!frame)frame=requestAnimationFrame(tick);}
 });
-// Keep the clock and the first shot stopped until the visitor chooses to start.
-const welcome=$('welcome'), start=$('start-story'), welcomeStatus=$('welcome-status');
-const openingReady=fetchArt(sources[0]).then(()=>{
- if(!art.openOutburst)return;
- hintImages(0);
- // Warm only the first image; never wait for the other scenes to decode.
- const first=warmed.get('openOutburst');
- if(first?.decode)return first.decode().catch(()=>{});
-});
-const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-let requested=false, opened=false;
-start.disabled=false;
-start.addEventListener('click',async()=>{
+addEventListener('pagehide',()=>saveFilm());
+
+const welcome=$('welcome'), start=$('start-story'), resumeStory=$('continue-story'), place=$('continue-place'), welcomeStatus=$('welcome-status');
+function refreshWelcome(){
  if(requested)return;
- requested=true;start.setAttribute('aria-disabled','true');
- welcomeStatus.textContent='Готовим первый кадр…';
- const laterReady=Promise.allSettled(sources.slice(1).map(s=>fetchArt(s)));
- await Promise.race([openingReady,wait(4500)]);
- opened=true;welcome.hidden=true;scene.hidden=false;
- begin();captions.focus({preventScroll:true});
- Promise.allSettled([openingReady,laterReady]).then(()=>{
- scene.dataset.mediaReady=String(Boolean(art.openOutburst&&art.hall&&art.dinner));
- if(!opened||finished||index<0)return;
- const shot=shots[index];
- if(!back.style.backgroundImage||back.style.backgroundImage==='none'&&!back.firstChild){
-   const picture=art[shot.bg];if(picture&&shot.bg!=='hall')back.style.backgroundImage='url("'+picture+'")';
+ const state=progressStore?.read(),selected=state?.active;
+ place.hidden=resumeStory.hidden=!selected;
+ start.classList.toggle('secondary',Boolean(selected));
+ start.textContent=selected?'Смотреть с начала':'Начать историю';
+ if(selected==='prologue')place.textContent=state.prologue.status==='playing'?'Продолжить пролог с сохранённого места':'Продолжить с конца пролога';
+ else if(selected==='cabinet')place.textContent='Сохранено в кабинете императора';
+ else if(selected==='walk')place.textContent='Место сохранения: '+(state.walk.label||'Дворцовая галерея');
+}
+function warmScene(i){
+ hintImages(i);
+ const target=warmed.get(shots[i].bg);
+ return target?.decode?.().catch(()=>{});
+}
+// Warm only the opening pack on arrival. Later packs are fetched once the viewer starts.
+const openingReady=fetchArt(sources[0]).then(()=>warmScene(0));
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+let requested=false;
+start.disabled=false;
+refreshWelcome();
+addEventListener('pageshow',refreshWelcome);
+addEventListener('storage',e=>{if(e.key===progressStore?.key)refreshWelcome();});
+async function openFilm(record){
+ if(requested)return;
+ requested=true;start.setAttribute('aria-disabled','true');resumeStory.setAttribute('aria-disabled','true');
+ const priorTime=Math.max(0,Math.min(total,record?.time||0));
+ elapsed=priorTime;
+ if(record&&record.status!=='playing'){
+  welcome.hidden=true;scene.hidden=false;
+  finish(record.status,true);$('replay').focus({preventScroll:true});return;
  }
- hintImages(index);
-});
+ saveFilm(true);
+ welcomeStatus.textContent=priorTime>0?'Открываем сохранённый кадр…':'Готовим первый кадр…';
+ const laterReady=Promise.allSettled(sources.slice(1).map(s=>fetchArt(s)));
+ const i=atTime(priorTime);
+ const wanted=i===0?openingReady:(shots[i].opening?openingReady:laterReady).then(()=>warmScene(i));
+ await Promise.race([wanted,wait(4500)]);
+ welcome.hidden=true;scene.hidden=false;
+ begin(priorTime);captions.focus({preventScroll:true});
+ Promise.allSettled([openingReady,laterReady]).then(()=>{
+  scene.dataset.mediaReady=String(Boolean(art.openOutburst&&art.hall&&art.dinner));
+  if(finished||index<0)return;
+  const shot=shots[index];
+  if(!back.style.backgroundImage||back.style.backgroundImage==='none'&&!back.firstChild){
+   const picture=art[shot.bg];if(picture&&shot.bg!=='hall')back.style.backgroundImage='url("'+picture+'")';
+  }
+  hintImages(index);
+ });
+}
+start.addEventListener('click',()=>openFilm(null));
+resumeStory.addEventListener('click',()=>{
+ if(requested)return;
+ const state=progressStore?.read();
+ if(state?.active==='cabinet'){location.assign('../?cabinet=1&resume=1&v=progress');return;}
+ if(state?.active==='walk'){location.assign('../corridor/?resume=1&v=progress');return;}
+ openFilm(state?.prologue);
 });
 })();
