@@ -90,7 +90,15 @@ function hide(){panel.hidden=true;custom.classList.remove('immersive-open')}
 function show(){panel.hidden=false}
 const center=document.createElement('button');center.type='button';center.id='return-center';center.textContent='← В центр';center.setAttribute('aria-label','В центр');center.hidden=true;
 const introLink=document.createElement('a');introLink.id='open-prologue';introLink.href='./prologue/';introLink.textContent='Смотреть пролог';introLink.hidden=true;
-$('game').append(center,introLink);center.onclick=()=>{move('middle');hide();stage.querySelector('[data-object="rug"]')?.focus({preventScroll:true});};
+$('game').append(center,introLink);center.onclick=()=>{
+  if(s.position==='middle'){
+    move('entry');
+    objectMenu(objects.find(o=>o.id==='exit'));
+    Array.from(choices.querySelectorAll('button')).find(b=>b.textContent==='Выйти в галерею')?.focus({preventScroll:true});
+  }else{
+    move('middle');hide();center.focus({preventScroll:true});
+  }
+};
 close.onclick=hide;
 const oldRender=render, oldUpdate=updateView;
 const outlines={
@@ -214,7 +222,10 @@ if(o.id==='exit'){
  else button('Подойти к двери кабинета',()=>{move('entry');objectMenu(o)});
 }
 show()}
-updateView=function(){const changed=lastView!==positions[s.position][1];oldUpdate();center.hidden=s.ended||s.position==='entry'||s.position==='middle';introLink.hidden=s.ended||s.position!=='entry';if(changed||!$('spots').firstChild)drawObjects(s.position)};
+updateView=function(){const changed=lastView!==positions[s.position][1];oldUpdate();const atMiddle=s.position==='middle';
+ center.hidden=s.ended||s.position==='entry';
+ center.textContent=atMiddle?'← К выходу':'← В центр';
+ center.setAttribute('aria-label',atMiddle?'К выходу':'В центр');introLink.hidden=s.ended||s.position!=='entry';if(changed||!$('spots').firstChild)drawObjects(s.position)};
 render=function(){oldRender();custom.classList.remove('immersive-open');if(s.mode==='explore'&&!s.ended){choices.replaceChildren();button('Продолжить осмотр',hide)}else if(s.mode==='greeting'||s.mode==='decision'){button('Своя реплика',()=>{custom.classList.add('immersive-open');$('command').focus()})}if(s.ended)button('Выйти в галерею',enterGallery);show()};
 stage.addEventListener('click',e=>{if(e.target.closest('.object-outline'))return;if(!panel.hidden){hide();return}selfMenu()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modal').open){if(panel.hidden)selfMenu();else hide()}});
