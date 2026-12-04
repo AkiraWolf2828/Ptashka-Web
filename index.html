@@ -43,6 +43,11 @@ body{overflow:hidden}#game{max-width:none;height:100dvh;min-height:0;position:re
 #stage{width:min(100vw,177.7778dvh);height:min(100dvh,56.25vw);aspect-ratio:16/9;overflow:hidden}
 #spots{position:absolute;inset:0;pointer-events:none}
 .scene-map{display:block;width:100%;height:100%;pointer-events:none}
+.object-outline[data-object="screen"]{fill:transparent!important;stroke:none!important}
+.screen-frame-glow{pointer-events:none;fill:none;stroke:#ffe2a1;stroke-width:.7;stroke-linecap:round;stroke-linejoin:round;opacity:0;transition:opacity .15s}
+@media(hover:hover){[data-object="screen"]:hover~.screen-frame-glow{opacity:.42}}
+[data-object="screen"]:focus-visible~.screen-frame-glow,[data-object="screen"]:active~.screen-frame-glow{opacity:.53}
+@media(hover:hover){.scene-map:has(.object-outline:hover) [data-object="screen"]:focus-visible:not(:hover)~.screen-frame-glow{opacity:0}}
 .object-outline{pointer-events:visiblePainted;fill:transparent;stroke:transparent;stroke-width:1;stroke-linejoin:round;cursor:pointer;outline:none;transition:fill .16s,stroke .16s}
 @media(hover:hover){.object-outline:hover{fill:#fff0c613;stroke:#ffe8b169}}
 .object-outline:focus-visible{fill:#ffe5a916;stroke:#ffe2a181}.object-outline:active{fill:#ffe5a90d;stroke:#ffe2a148}.object-outline[data-object="emperor"]{stroke-width:.7}.object-outline[data-object="emperor"]:hover,.object-outline[data-object="emperor"]:focus-visible{fill:#ffe5a90a;stroke:#ffe2a177}
@@ -68,7 +73,7 @@ close.onclick=hide;
 const oldRender=render, oldUpdate=updateView;
 const outlines={
   "window": "M0 0H168Q164 68 139 133L122 153 123 217 0 220Z M144 156Q183 117 209 61V221H145Z",
-  "screen": "M408 67H599V199H546L538 176 522 162 521 143 516 128 508 128 504 143 501 161 482 173 469 199H408Z",
+  "screen": "M409 69H462V156L457 158 450 163V167H448L445 171H441L437 175 434 180H409Z M465 69H542V157L535 157 530 155 525 154 524 141 520 132 518 125H509L506 131 503 143 502 153 494 155 485 156 478 158 471 158 465 161Z M546 69H596V170L587 171 579 173 569 174 562 171 556 167 551 165 546 164Z M409 50H462V65H409Z M466 50H542V65H466Z M546 50H596V65H546Z",
   "books": "M686 164L699 163 700 159 711 161 725 160 725 185 686 185Z M686 192L696 193 698 187 710 190 724 189 724 205 686 205Z M687 214H724V229H687Z",
   "desk": "M347 201L631 200 636 204 632 210 630 252 620 253 618 215 584 215 581 250 570 250 570 244 435 244 433 251 421 251 420 215 361 215 358 253 349 253 351 211 346 208Z",
   "rug": "M341 299L645 299 836 421V429H152Z",
@@ -139,6 +144,7 @@ function placeKa(scene,pos){
      painted=name;root.dataset.frame=name;
      const hit=scene.querySelector('[data-object="emperor"]');
      if(hit){hit.setAttribute('d',KA_HIT_PATHS[name]);hit.dataset.frame=name;}
+     scene.querySelector('.screen-actor-occlusion')?.setAttribute('d',KA_HIT_PATHS[name]);
    }
    kaView.apply=apply;apply();root.dataset.ready='true';root.setAttribute('opacity','1');
  });
@@ -160,6 +166,15 @@ function drawObjects(pos){
     scene.append(path);
     const box=path.getBBox();
     if(box.x+box.width<=x*836 || box.x>=X*836 || box.y+box.height<=y*470.5 || box.y>=Y*470.5){path.remove();continue}
+    if(id==='screen'){
+      const defs=svgNode('defs',{});
+      const mask=svgNode('mask',{id:'screen-foreground-mask',maskUnits:'userSpaceOnUse',x:400,y:45,width:205,height:165});
+      mask.append(svgNode('rect',{x:400,y:45,width:205,height:165,fill:'#fff'}),
+        svgNode('path',{d:'M432 185 Q436 175 445 171 Q449 164 459 160 Q468 153 480 156 Q491 149 505 143 Q517 143 523 151 Q534 153 543 156 Q557 161 566 173 Q574 170 588 177L599 185V212H432Z',fill:'#000'}),
+        svgNode('path',{class:'screen-actor-occlusion',d:KA_HIT_PATHS.write,fill:'#000'}));
+      defs.append(mask);scene.append(defs);
+      scene.append(svgNode('path',{class:'screen-frame-glow',d:'M409 69H596 M409 69V181 M462 69V179 M465 69V179 M542 69V179 M546 69V181 M596 69V181 M410 95H462 M466 95H542 M546 95H595 M409 50H462V65H409Z M466 50H542V65H466Z M546 50H596V65H546Z',mask:'url(#screen-foreground-mask)','aria-hidden':'true'}));
+    }
     path.onclick=e=>{e.stopPropagation();objectMenu(o)};
     path.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();objectMenu(o)}};
   }
