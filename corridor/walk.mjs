@@ -329,7 +329,17 @@ function start(){
  box(0,4.054,-15.16,4.51,.79,.18,mahogany);
  box(0,3.814,-15.03,4.22,.216,.104,ornament);
  box(0,3.971,-14.99,4.43,.040,.060,gold);
- box(0,1.67,9.47,4.51,3.35,.20,red);
+ // The old solid end-wall sat directly behind the new cabinet leaves,
+ // so the leaves disappeared into it instead of revealing a doorway.
+ for(const side of [-1,1]){
+  box(side*1.80,1.67,9.47,.94,3.34,.20,red);
+  box(side*1.43,1.65,10.10,.19,3.30,1.34,carved);
+ }
+ box(0,3.90,9.47,4.51,1.46,.20,mahogany);
+ box(0,-.074,10.16,2.88,.15,1.52,under);
+ box(0,3.33,10.16,2.88,.17,1.52,carved);
+ box(0,1.64,10.94,2.89,3.31,.16,mahogany);
+ lattice([0,10.79,0],2.42,1.78,1.03,true);
  // Lightweight, animated wooden leaves. The guards are ordinary scene props, not actors.
  const routeDoors=[];
  const guardCloth=surface('#474954',wood,.88),guardLeather=surface('#4b2824',wood,.79);
@@ -406,16 +416,24 @@ function start(){
    }
   }
   for(const s of config.pair?[-1,1]:[1])guards.push(guardModel([...anchor,config.guardSide],s));
-  routeDoors.push({gate,hinges,guards,open:0});
+  routeDoors.push({gate,angle:anchor[2],hinges,guards,open:0,waiting:false,swing:1});
  }
  function gateAtAnchor(x,z){
   return shinWing.gates.find(g=>Math.hypot(x-g.x,z-g.z)<.15);
  }
  function tickRouteDoors(x,z,dt,initial=false){
   for(const d of routeDoors){
-   const q=approachGate(x,z,d.gate),target=q.near||(!q.clear&&d.open>.55);
+   const q=approachGate(x,z,d.gate,d.waiting);
+   const target=q.near||(!q.clear&&d.open>.55);
+   if(target&&!d.waiting&&d.open<.02){
+    // Use the leaf group's real local orientation. Latch it until fully
+    // shut, otherwise the two leaves would flip when crossing the threshold.
+    const facing=(x-d.gate.x)*Math.sin(d.angle)+(z-d.gate.z)*Math.cos(d.angle);
+    d.swing=d.gate.id==='cabinet'||facing<=0?1:-1;
+   }
+   d.waiting=target;
    d.open=gateMotion(d.open,target,dt,reduced||initial);
-   for(const {pivot,side} of d.hinges)pivot.rotation.y=side*d.open*1.48;
+   for(const {pivot,side} of d.hinges)pivot.rotation.y=side*d.swing*d.open*Math.PI*.5;
   }
  }
  function travelClear(x,z){
@@ -1387,8 +1405,9 @@ function start(){
   if(zone!==n){zone=n;$('place').textContent={...shinWing.labels,...imperialLabels,sideGallery:'Боковая галерея',eastGardenPassage:'Переход между садами',eastGarden:'Восточный сад',eastGardenBridge:'Мост в Восточном саду',gardenPassage:'Садовый проход',gardenPavilion:'Садовый павильон',garden:'Сад при покоях',northPassage:'Северный проход',privateCourt:'Северный двор при покоях',eastPassage:'Восточный проход',residence:'Первый жилой двор',bridge:'Мост над водоёмом',lawn:'Газон внутреннего двора',courtyard:'Внутренний двор',gate:'Порог внутреннего двора',turn:'Поворот галереи',cabinet:'Дверь кабинета',gallery:'Дворцовая галерея'}[zone];}
   enter.hidden=!near;
   const exterior=exteriorGateHints.find(g=>Math.hypot(g.x-x,g.z-z)<2.1);
-  const routeMarker=routeDoors.find(g=>approachGate(x,z,g.gate).near);
-  const message=routeMarker?routeMarker.gate.label:exterior?exterior.text+' · пока закрыто':n==='gate'?'Пруд можно обойти по берегу или перейти по каменному мосту.':n==='courtyard'&&x>33.37&&Math.abs(z-east.z)<1.9?'Восточные ворота ведут к жилому двору.':n==='privateCourt'&&z<-43.0&&Math.abs(x-NG.x)<1.9?'Ворота в сад открыты.':n==='garden'&&z<-70.3&&Math.abs(x-gn.x)<1.9?'Ворота ведут в дальнюю садовую галерею.':n==='eastGarden'&&x>88.1&&Math.abs(z-ee.z)<1.9?'Боковая галерея открыта.':n==='sideGallery'&&z<S.end.z+1.5?'Дальше открывается садовый двор.':n==='residence'&&z<-23.45&&Math.abs(x-narrowX)<1.9?'Северные ворота открыты.':n==='residence'&&x>60.10&&Math.abs(z-re.z)<1.7?'Проход к личным покоям открыт.':n==='courtyard'&&z>-5.68&&Math.abs(x-south.x)<1.9?'Южный проход ведёт к приёмной и стражам.':'';
+  const routeMarker=routeDoors.filter(g=>approachGate(x,z,g.gate,g.waiting).near)
+   .sort((a,b)=>Math.hypot(x-a.gate.x,z-a.gate.z)-Math.hypot(x-b.gate.x,z-b.gate.z))[0];
+  const message=routeMarker?routeMarker.gate.label+(routeMarker.open<.96?' · открывается':''):exterior?exterior.text+' · пока закрыто':n==='gate'?'Пруд можно обойти по берегу или перейти по каменному мосту.':n==='courtyard'&&x>33.37&&Math.abs(z-east.z)<1.9?'Восточные ворота ведут к жилому двору.':n==='privateCourt'&&z<-43.0&&Math.abs(x-NG.x)<1.9?'Ворота в сад открыты.':n==='garden'&&z<-70.3&&Math.abs(x-gn.x)<1.9?'Ворота ведут в дальнюю садовую галерею.':n==='eastGarden'&&x>88.1&&Math.abs(z-ee.z)<1.9?'Боковая галерея открыта.':n==='sideGallery'&&z<S.end.z+1.5?'Дальше открывается садовый двор.':n==='residence'&&z<-23.45&&Math.abs(x-narrowX)<1.9?'Северные ворота открыты.':n==='residence'&&x>60.10&&Math.abs(z-re.z)<1.7?'Проход к личным покоям открыт.':n==='courtyard'&&z>-5.68&&Math.abs(x-south.x)<1.9?'Южный проход ведёт к приёмной и стражам.':'';
   main.dataset.surface=patch?.surface||'stone';main.dataset.district=n==='eastGardenBridge'?n:extension?.id||'';
   main.dataset.routeDoors=JSON.stringify(routeDoors.map(d=>[d.gate.id,+d.open.toFixed(3),d.guards.length]));
   if(message!==label.textContent){label.textContent=message;label.hidden=!message;}

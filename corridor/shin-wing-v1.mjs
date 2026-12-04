@@ -57,12 +57,18 @@ export function shinWingAt(x,z){
  }
  return null;
 }
-export function approachGate(x,z,lock){
+// Start the swing before the player reaches the lintel, even on an
+// oblique approach. Keep the leaves open slightly farther away than
+// the opening distance to avoid repeatedly reversing at the boundary.
+export function approachGate(x,z,lock,wasOpen=false){
  const along=lock.axis==='x'?x-lock.x:z-lock.z,cross=lock.axis==='x'?z-lock.z:x-lock.x;
- return {along,cross,near:Math.abs(along)<2.45&&Math.abs(cross)<1.70,clear:Math.abs(along)>.22||Math.abs(cross)>1.43};
+ const travel=Math.abs(along),offset=Math.abs(cross);
+ const near=(travel<(wasOpen?3.7:3.2)&&offset<(wasOpen?1.98:1.84))
+            ||(travel<.92&&offset<1.98);
+ return {along,cross,near,clear:travel>.24||offset>=1.43};
 }
 export function gateMotion(amount,near,dt,reduced=false){
  const target=near?1:0;
  if(reduced)return target;
- return Math.min(1,Math.max(0,amount+Math.max(-1.78*dt,Math.min(3.35*dt,target-amount))));
+ return Math.min(1,Math.max(0,amount+Math.max(-2.2*dt,Math.min(3.75*dt,target-amount))));
 }
