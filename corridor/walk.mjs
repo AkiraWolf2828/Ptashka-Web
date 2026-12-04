@@ -4,7 +4,8 @@ import {
  SRGBColorSpace,ACESFilmicToneMapping,MeshStandardMaterial,MeshBasicMaterial,AmbientLight,HemisphereLight,
  DirectionalLight,AdditiveBlending,DoubleSide,PCFSoftShadowMap
 } from 'three';
-import {palace,step,courtyardAt,courtyardElevation,residenceAt,northResidenceAt,gardenAt} from './layout.mjs';
+import {palace,step,courtyardAt,courtyardElevation,residenceAt,northResidenceAt,gardenAt,eastGardenAt,terrainElevation} from './layout.mjs';
+import {eastGardenPlan,eastGardenElevation} from './east-garden-v1.mjs';
 import {gardenPlan} from './garden-v1.mjs';
 import {northResidence} from './north-residence-v1.mjs';
 import {residencePlan} from './residence-v1.mjs';
@@ -524,7 +525,7 @@ function start(){
  wallZ(G.z0-.18,G.x0,gn.x-1.42);wallZ(G.z0-.18,gn.x+1.42,G.x1+.19);
  wallX(G.x1+.18,G.z0,ge.z-1.42);wallX(G.x1+.18,ge.z+1.42,G.z1);
  wallX(G.x0-.16,G.z0,G.z1);
- shutGate(gn.x,G.z0-.18,Math.PI);shutGate(G.x1+.18,ge.z,Math.PI/2);
+ shutGate(gn.x,G.z0-.18,Math.PI);shutGate(G.x1+.18,ge.z,Math.PI/2,ge.open);
  // Cut an actual basin from the lawn plane. The edge follows gardenAt's ellipse.
  const turf=new Shape();
  turf.moveTo(G.x0,-G.z0);turf.lineTo(G.x1,-G.z0);turf.lineTo(G.x1,-G.z1);turf.lineTo(G.x0,-G.z1);turf.closePath();
@@ -547,11 +548,11 @@ function start(){
  // Continuous paved ribbons share the exact centre lines of the walking terrain.
  const gardenStone=surface('#afaa98',stone,.76,0,{side:DoubleSide});
  loadTex('stone.webp',[gardenStone],{bump:.012});
- for(const line of gardenPlan.paths){
+ function gardenRibbons(plan){for(const line of plan.paths){
   const coords=[],uvs=[],idx=[];
   for(let i=0;i<line.length;i++){
     const [x,z]=line[i],[a,b]=line[Math.max(0,i-1)],[c,d]=line[Math.min(line.length-1,i+1)];
-    const length=Math.hypot(c-a,d-b),r=gardenPlan.pathHalfWidth;
+    const length=Math.hypot(c-a,d-b),r=plan.pathHalfWidth;
     for(const sign of [-1,1]){
       const px=x+(d-b)/length*r*sign,pz=z-(c-a)/length*r*sign;
       coords.push(px,.018,pz);uvs.push(px*.64,pz*.64);
@@ -562,6 +563,8 @@ function start(){
   geo.setAttribute('uv',new Float32BufferAttribute(uvs,2));geo.computeVertexNormals();
   const path=new Mesh(geo,gardenStone);path.receiveShadow=litDesktop;scene.add(path);
  }
+ }
+ gardenRibbons(gardenPlan);
  const pav=gardenPlan.pavilion,pavX=pav.x,pavZ=pav.z;
  const ring=(y,top,bottom,h,mat)=>{
   const piece=new Mesh(new CylinderGeometry(top,bottom,h,6),mat);
@@ -585,6 +588,46 @@ function start(){
  }
  distantHall(48.05,-75.25,8.8,4.0);distantHall(60.16,-75.14,8.9,3.85);
 
+ // East garden: flat approach, low stone arch and two dry routes around the water.
+ const E=eastGardenPlan.bounds,ep=eastGardenPlan.approach,ew=eastGardenPlan.water,eb=eastGardenPlan.bridge;
+ const westWall=E.x0-.16, eastWall=E.x1+.18, midZ=ge.z;
+ layerUnion([ep],-.06,.12,yardSurface);
+ for(let i=0;i<4;i++)tile(ep.x0+(i+.5)*(ep.x1-ep.x0)/4,midZ,(ep.x1-ep.x0)/4,ep.z1-ep.z0,(i+2)%7);
+ for(const z of [midZ-1.41,midZ+1.41])wallZ(z,ge.x,westWall);
+ wallX(westWall,E.z0,midZ-1.42);wallX(westWall,midZ+1.42,E.z1);
+ shutGate(westWall,midZ,Math.PI/2,true);
+ wallZ(E.z0-.16,westWall,eastWall);wallZ(E.z1+.16,westWall,eastWall);
+ const ee=eastGardenPlan.eastGate;
+ wallX(eastWall,E.z0,ee.z-1.42);wallX(eastWall,ee.z+1.42,E.z1);
+ shutGate(eastWall,ee.z,Math.PI/2);
+ const grassRect=(x0,x1,z0,z1)=>box((x0+x1)/2,-.019,(z0+z1)/2,x1-x0,.052,z1-z0,lawnMaterial);
+ grassRect(E.x0,ew.x0,E.z0,E.z1);grassRect(ew.x1,E.x1,E.z0,E.z1);
+ grassRect(ew.x0,ew.x1,E.z0,ew.z0);grassRect(ew.x0,ew.x1,ew.z1,E.z1);
+ const stream=new Mesh(new PlaneGeometry(ew.x1-ew.x0,ew.z1-ew.z0),water);
+ stream.rotation.x=-Math.PI*.5;stream.position.set((ew.x0+ew.x1)/2,-.115,(ew.z0+ew.z1)/2);scene.add(stream);
+ for(const x of [ew.x0,ew.x1])for(const [a,b] of [[ew.z0,eb.z0],[eb.z1,ew.z1]]){
+  const n=Math.ceil((b-a)/.76),sz=(b-a)/n;
+  for(let i=0;i<n;i++)box(x,-.045,a+(i+.5)*sz,.20,.18,sz-.013,i%4?borderStone:plinth);
+ }
+ for(const z of [ew.z0,ew.z1])box((ew.x0+ew.x1)/2,-.045,z,ew.x1-ew.x0,.18,.20,borderStone);
+ gardenRibbons(eastGardenPlan);
+ const bm=(eb.z0+eb.z1)/2,bs=eb.z1-eb.z0,bi=18,bw=(eb.x1-eb.x0)/bi;
+ for(let i=0;i<bi;i++){
+  const x=eb.x0+(i+.5)*bw,y=eastGardenElevation(x,bm);
+  const angle=Math.atan2(eastGardenElevation(x+.01,bm)-eastGardenElevation(x-.01,bm),.02);
+  box(x,y-.172,bm,bw+.017,.344,bs+.21,plinth,0,boxG,0,angle);
+  box(x,y+.008,bm,bw+.012,.068,bs, i%3?borderStone:stone,0,boxG,0,angle);
+  for(const z of [eb.z0-.077,eb.z1+.077]){
+   box(x,y+.27,z,bw+.012,.113,.126,borderStone,0,boxG,0,angle);
+   if(i%4===0||i===bi-1)box(x,y+.143,z,.123,.36,.15,plinth);
+  }
+ }
+ for(const [x,z] of eastGardenPlan.lamps)lanternStand(x,z);
+ for(const [i,t] of eastGardenPlan.rocks.entries()){
+  block(t.x,t.h*.39,t.z,t.r,t.h*.71,t.r*.85,i%2?plinth:borderStone,i*.86,rockShape,.19,.28);
+ }
+ distantHall(92.7,-65.72,7.5,4.0);
+
  const leaf=['#2e3b2b','#3e543c','#4d6448','#344e46','#67714e','#263d36'].map(c=>surface(c,null,1));const twig=new IcosahedronGeometry(1,1),treeBark=beam.clone();
  function tree(x,z,i){
   treeParts.push([x,z,i]);cyl(x,1.20,z,.115,2.64,treeBark);
@@ -599,7 +642,7 @@ function start(){
    }
   }
  }
- tree(5.54,4.9,0);tree(5.67,-3.0,1);for(const t of [...innerYard.trees,...residencePlan.trees,...northResidence.trees,...gardenPlan.trees])tree(t.x,t.z,t.variant);
+ tree(5.54,4.9,0);tree(5.67,-3.0,1);for(const t of [...innerYard.trees,...residencePlan.trees,...northResidence.trees,...gardenPlan.trees,...eastGardenPlan.trees])tree(t.x,t.z,t.variant);
  for(const [x,z] of [[5.49,-3],[5.54,4.9]]){
   box(x,-.11,z,1.88,.18,1.63,plinth);box(x,-.016,z,1.60,.07,1.35,verdigris);
  }
@@ -688,13 +731,13 @@ function start(){
   const q=palace.portals.cabinetDoor;
   const d=Math.hypot(x-q.at[0],z-q.at[2]);
   near=d<2.10 && (Math.cos(yaw)<-.22||z>8.38);
-  const extension=(z<-44.28?gardenAt(x,z):null)||(z<-24.62?northResidenceAt(x,z):null)||(x>34.54?residenceAt(x,z):null);
+  const extension=(x>64.38?eastGardenAt(x,z):null)||(z<-44.28?gardenAt(x,z):null)||(z<-24.62?northResidenceAt(x,z):null)||(x>34.54?residenceAt(x,z):null);
   const patch=extension||(x>10.23?courtyardAt(x,z):null);
-  const n=extension?.id==='gardenPassage'?'gardenPassage':extension?.id==='gardenPavilion'?'gardenPavilion':extension?.id==='garden'?'garden':extension?.id==='northPassage'?'northPassage':extension?.id==='privateCourt'?'privateCourt':extension?.id==='eastPassage'?'eastPassage':extension?.id==='residence'?'residence':patch?.surface==='bridge'?'bridge':patch?.surface==='grass'?'lawn':patch?'courtyard':x>8.04?'gate':x>1.92||z<-10.9?'turn':z>6.1?'cabinet':'gallery';
-  if(zone!==n){zone=n;$('place').textContent={gardenPassage:'Садовый проход',gardenPavilion:'Садовый павильон',garden:'Сад при покоях',northPassage:'Северный проход',privateCourt:'Северный двор при покоях',eastPassage:'Восточный проход',residence:'Первый жилой двор',bridge:'Мост над водоёмом',lawn:'Газон внутреннего двора',courtyard:'Внутренний двор',gate:'Порог внутреннего двора',turn:'Поворот галереи',cabinet:'Дверь кабинета',gallery:'Дворцовая галерея'}[zone];}
+  const n=extension?.id==='eastGardenPassage'?'eastGardenPassage':extension?.id==='eastGarden'?(extension.surface==='bridge'?'eastGardenBridge':'eastGarden'):extension?.id==='gardenPassage'?'gardenPassage':extension?.id==='gardenPavilion'?'gardenPavilion':extension?.id==='garden'?'garden':extension?.id==='northPassage'?'northPassage':extension?.id==='privateCourt'?'privateCourt':extension?.id==='eastPassage'?'eastPassage':extension?.id==='residence'?'residence':patch?.surface==='bridge'?'bridge':patch?.surface==='grass'?'lawn':patch?'courtyard':x>8.04?'gate':x>1.92||z<-10.9?'turn':z>6.1?'cabinet':'gallery';
+  if(zone!==n){zone=n;$('place').textContent={eastGardenPassage:'Переход между садами',eastGarden:'Восточный сад',eastGardenBridge:'Мост в Восточном саду',gardenPassage:'Садовый проход',gardenPavilion:'Садовый павильон',garden:'Сад при покоях',northPassage:'Северный проход',privateCourt:'Северный двор при покоях',eastPassage:'Восточный проход',residence:'Первый жилой двор',bridge:'Мост над водоёмом',lawn:'Газон внутреннего двора',courtyard:'Внутренний двор',gate:'Порог внутреннего двора',turn:'Поворот галереи',cabinet:'Дверь кабинета',gallery:'Дворцовая галерея'}[zone];}
   enter.hidden=!near;
-  const message=n==='gate'?'Во дворе можно идти по камню, по траве и через мосты.':n==='courtyard'&&x>33.37&&Math.abs(z-east.z)<1.9?'Восточные ворота ведут к жилому двору.':n==='privateCourt'&&z<-43.0&&Math.abs(x-NG.x)<1.9?'Ворота в сад открыты.':n==='garden'&&z<-70.3&&Math.abs(x-gn.x)<1.9?'Дальние садовые ворота пока закрыты.':n==='residence'&&z<-23.45&&Math.abs(x-narrowX)<1.9?'Северные ворота открыты.':n==='residence'&&x>60.10&&Math.abs(z-re.z)<1.7?'Дальше жилое крыло пока закрыто.':n==='courtyard'&&z>-5.68&&Math.abs(x-south.x)<1.9?'Южный проход пока закрыт.':'';
-  main.dataset.surface=patch?.surface||'stone';main.dataset.district=extension?.id||'';
+  const message=n==='gate'?'Во дворе можно идти по камню, по траве и через мосты.':n==='courtyard'&&x>33.37&&Math.abs(z-east.z)<1.9?'Восточные ворота ведут к жилому двору.':n==='privateCourt'&&z<-43.0&&Math.abs(x-NG.x)<1.9?'Ворота в сад открыты.':n==='garden'&&z<-70.3&&Math.abs(x-gn.x)<1.9?'Дальние садовые ворота пока закрыты.':n==='eastGarden'&&x>88.1&&Math.abs(z-ee.z)<1.9?'Боковая галерея пока закрыта.':n==='residence'&&z<-23.45&&Math.abs(x-narrowX)<1.9?'Северные ворота открыты.':n==='residence'&&x>60.10&&Math.abs(z-re.z)<1.7?'Дальше жилое крыло пока закрыто.':n==='courtyard'&&z>-5.68&&Math.abs(x-south.x)<1.9?'Южный проход пока закрыт.':'';
+  main.dataset.surface=patch?.surface||'stone';main.dataset.district=n==='eastGardenBridge'?n:extension?.id||'';
   if(message!==label.textContent){label.textContent=message;label.hidden=!message;}
  }
  // Stable coordinates are available for continuation and automated traversal tests.
@@ -718,7 +761,7 @@ function start(){
     if(velocity.lengthSq()<.00002)velocity.set(0,0);
     const [nx,nz]=step(x,z,velocity.x*slice,velocity.y*slice);x=nx;z=nz;
    }
-   camera.position.set(x,EYE_HEIGHT+courtyardElevation(x,z),z);camera.rotation.set(pitch,yaw,0,'YXZ');
+   camera.position.set(x,EYE_HEIGHT+terrainElevation(x,z),z);camera.rotation.set(pitch,yaw,0,'YXZ');
    if(t>hintTime){hintTime=t+90;ui();
     main.dataset.position=[x,z,yaw].map(v=>v.toFixed(3)).join(',');
     main.dataset.eyeHeight=camera.position.y.toFixed(3);

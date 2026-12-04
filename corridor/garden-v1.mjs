@@ -21,7 +21,7 @@ export const gardenPlan=Object.freeze({
  pavilion:{...hub,columns:Array.from({length:6},(_,i)=>[hub.x+Math.cos(i*Math.PI/3+Math.PI/6)*hub.r,hub.z+Math.sin(i*Math.PI/3+Math.PI/6)*hub.r])},
  entry:{x:54.34,z:-44.46},
  northGate:{x:54.34,z:-71.65,label:'Дальние садовые ворота',open:false,next:'imperial-garden-route'},
- eastGate:{x:64.64,z:-66.52,label:'Ворота в соседний сад',open:false,next:'garden-east'}
+ eastGate:{x:64.64,z:-66.52,label:'Ворота в соседний сад',open:true,next:'eastGarden'}
 });
 export function distanceToRun(x,z,run){
  let d=Infinity;

@@ -47,7 +47,7 @@
     const x=Number.isFinite(p[0])?p[0]:0,z=Number.isFinite(p[1])?p[1]:7.64;
     const surface=document.getElementById('walk')?.dataset.surface;
     const district=document.getElementById('walk')?.dataset.district;
-    const label=district==='gardenPavilion'?'Садовый павильон':district==='garden'?'Сад при покоях':district==='gardenPassage'?'Садовый проход':district==='privateCourt'?'Северный двор при покоях':district==='northPassage'?'Северный проход':district==='residence'?'Первый жилой двор':district==='eastPassage'?'Восточный проход':x>10.23?(surface==='bridge'?'Мост над водоёмом':surface==='grass'?'Газон внутреннего двора':'Внутренний двор'):x>8.04?'Порог внутреннего двора':x>1.92||z<-10.9?'Поворот галереи':z>6.1?'У двери кабинета':'Крытая галерея';
+    const label=district==='eastGarden'?'Восточный сад':district==='eastGardenBridge'?'Мост в Восточном саду':district==='eastGardenPassage'?'Переход между садами':district==='gardenPavilion'?'Садовый павильон':district==='garden'?'Сад при покоях':district==='gardenPassage'?'Садовый проход':district==='privateCourt'?'Северный двор при покоях':district==='northPassage'?'Северный проход':district==='residence'?'Первый жилой двор':district==='eastPassage'?'Восточный проход':x>10.23?(surface==='bridge'?'Мост над водоёмом':surface==='grass'?'Газон внутреннего двора':'Внутренний двор'):x>8.04?'Порог внутреннего двора':x>1.92||z<-10.9?'Поворот галереи':z>6.1?'У двери кабинета':'Крытая галерея';
     return {x,z,label,zone:'emperor',wing:'Дворцовая галерея'};
   }
   return null;
@@ -171,9 +171,16 @@
   map.append(sv('ellipse',{cx:g.pond.x,cy:g.pond.z,rx:g.pond.rx,ry:g.pond.rz,fill:'#436675',stroke:'#9eb8b8','stroke-width':'.19'}));
   map.append(sv('circle',{cx:g.pavilion.x,cy:g.pavilion.z,r:2.33,fill:'#7a583b',stroke:'#e9bf7e','stroke-width':'.19'}));
   for(const a of g.trees)map.append(sv('circle',{cx:a.x,cy:a.z,r:.55,fill:'#223529',stroke:'#aec798','stroke-width':'.13'}));
+  const e=plan.playable.eastGarden;
+  const eastLawn=rectArea(e.bounds,'ptmap-live');eastLawn.setAttribute('style','fill:#465d3d;stroke:#8da780');map.append(eastLawn);
+  const passage=rectArea(e.approach,'ptmap-live');passage.setAttribute('style','fill:#8c7354;stroke:#bf9d6f;stroke-width:.10');map.append(passage);
+  for(const line of e.paths)map.append(sv('polyline',{points:line.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#9a835c','stroke-width':e.pathHalfWidth*2,'stroke-linecap':'round','stroke-linejoin':'round'}));
+  const stream=rectArea(e.water,'ptmap-live');stream.setAttribute('style','fill:#436675;stroke:#9eb8b8;stroke-width:.17');map.append(stream);
+  const eastBridge=rectArea(e.bridge,'ptmap-live');eastBridge.setAttribute('style','fill:#ae8961;stroke:#f2d394;stroke-width:.17');map.append(eastBridge);
+  for(const a of e.trees)map.append(sv('circle',{cx:a.x,cy:a.z,r:.55,fill:'#223529',stroke:'#aec798','stroke-width':'.13'}));
   map.append(sv('path',{d:'M0 17 V-12.95 H10.15 M34.78 -12.95 H40.75 V-17.44 H45.1 M54.34 -24.44 V-31.72 M54.34 -44.28 V-51.54',fill:'none',stroke:'#e9be78','stroke-width':'.25','stroke-dasharray':'.5 .55'}));
   const text=(x,y,s)=>sv('text',{x,y,'text-anchor':'middle',class:'ptmap-localtext'},s);
-  map.append(text(0,21.04,'Кабинет'),text(-8.1,-3,'Крытая галерея'),text(14.55,-22.3,'Газоны'),text(21.5,-17.2,'Водоём'),text(21.5,-14.85,'Главный мост'),text(21.5,-7.51,'Боковой мост'),text(28.0,-22.3,'Внутренний двор'),text(35.9,-9.6,'Восточный проход'),text(48.9,-26.0,'Первый жилой двор'),text(61.0,-29.4,'Северный проход'),text(60.57,-48.3,'Садовый проход'),text(54.65,-73.72,'Сад при покоях'),text(49.75,-61.34,'Пруд'),text(60.4,-61.6,'Павильон'),text(54.45,-36.52,'Северный двор при покоях'),text(63.9,-17.1,'Закрытые'),text(63.9,-15.65,'ворота'));
+  map.append(text(0,21.04,'Кабинет'),text(-8.1,-3,'Крытая галерея'),text(14.55,-22.3,'Газоны'),text(21.5,-17.2,'Водоём'),text(21.5,-14.85,'Главный мост'),text(21.5,-7.51,'Боковой мост'),text(28.0,-22.3,'Внутренний двор'),text(35.9,-9.6,'Восточный проход'),text(48.9,-26.0,'Первый жилой двор'),text(61.0,-29.4,'Северный проход'),text(60.57,-48.3,'Садовый проход'),text(54.65,-73.72,'Сад при покоях'),text(79.4,-77.12,'Восточный сад'),text(77.46,-64.15,'Канал'),text(77.46,-66.3,'Мост'),text(49.75,-61.34,'Пруд'),text(60.4,-61.6,'Павильон'),text(54.45,-36.52,'Северный двор при покоях'),text(63.9,-17.1,'Закрытые'),text(63.9,-15.65,'ворота'));
   map.append(sv('path',{d:'M-12 -20 V-24 M-12.9 -23 L-12 -24.1 L-11.1 -23',fill:'none',stroke:'#ebc489','stroke-width':'.24'}),text(-12,-24.4,'С'));
   map.append(sv('path',{d:'M-12 20v.55h5v-.55',fill:'none',stroke:'#eac07f','stroke-width':'.19'}),text(-9.5,22,'5 м'));
   mapPos=mapMarker(.52);map.append(mapPos);
