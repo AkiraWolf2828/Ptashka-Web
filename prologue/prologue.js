@@ -1,7 +1,36 @@
 'use strict';
 (() => {
 const $=id=>document.getElementById(id);
-const art={...(typeof PROLOGUE_ART==='object'?PROLOGUE_ART:{}),...(typeof PROLOGUE_EMOTION_ART==='object'?PROLOGUE_EMOTION_ART:{}),...(typeof PROLOGUE_DINNER_ART==='object'?PROLOGUE_DINNER_ART:{}),...(typeof PROLOGUE_OPENING_ART==='object'?PROLOGUE_OPENING_ART:{})};
+const art={};
+const sources=[
+ ['opening-art-v1.js',()=>typeof PROLOGUE_OPENING_ART==='object'?PROLOGUE_OPENING_ART:null],
+ ['dinner-art-v1.js',()=>typeof PROLOGUE_DINNER_ART==='object'?PROLOGUE_DINNER_ART:null],
+ ['emotion-art-v1.js',()=>typeof PROLOGUE_EMOTION_ART==='object'?PROLOGUE_EMOTION_ART:null],
+ ['prologue-art.js',()=>typeof PROLOGUE_ART==='object'?PROLOGUE_ART:null]
+];
+function adopt(get){
+ const data=get();if(!data)return false;Object.assign(art,data);return true;
+}
+adopt(sources[0][1]);
+function fetchArt([path,get],retry=false){
+ if(adopt(get))return Promise.resolve(true);
+ return new Promise(resolve=>{
+  const tag=document.createElement('script');
+  tag.src=path+(retry?'?retry='+Date.now():'?v=20261204');tag.async=true;
+  const done=()=>{tag.onload=tag.onerror=null;const ok=adopt(get);
+   if(!ok&&!retry){tag.remove();resolve(fetchArt([path,get],true));}else resolve(ok);
+  };
+  tag.onload=tag.onerror=done;document.head.append(tag);
+ });
+}
+const warmed=new Map();
+function hintImages(i,limit=4){
+ for(const shot of shots.slice(i,i+limit))for(const k of [shot.bg,...shot.actors.map(x=>x.image)]){
+  if(!art[k]||warmed.has(k))continue;
+  const im=new Image();im.src=art[k];warmed.set(k,im);
+ }
+ while(warmed.size>13)warmed.delete(warmed.keys().next().value);
+}
 const back=$('back'), cast=$('cast'), scene=$('frame'), title=$('film-title'), captions=$('captions');
 const pause=$('pause'), skip=$('skip'), end=$('end'), progress=document.querySelector('#progress i');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
@@ -77,6 +106,7 @@ function animate(el,frames,opts){
  const a=el.animate(frames,{fill:'both',...opts});anims.push(a);return a;
 }
 function actor(spec,d){
+ if(!art[spec.image])return;
  const image=document.createElement('img');image.className='actor '+(spec.image.startsWith('ka')?'ka':spec.image.startsWith('pak')?'pak':'shin');
  image.alt='';image.src=art[spec.image];image.style.setProperty('--x',spec.x+'%');image.style.setProperty('--h',spec.h+'%');image.style.setProperty('--bottom',spec.bottom+'%');
  cast.append(image);
@@ -127,7 +157,11 @@ function mountHall(shot){
 function render(i){
  stopAnims();index=i;
  const shot=shots[i],duration=shot.d*1000;scene.dataset.shot=String(i);
- back.replaceChildren();back.className=shot.bg;back.dataset.focus=shot.focus||'';back.dataset.opening=shot.opening?'true':'';back.style.backgroundImage=shot.bg==='hall'?'none':'url("'+art[shot.bg]+'")';widePose=shot.bg==='hall'?mountHall(shot):null;
+ back.replaceChildren();back.className=shot.bg;back.dataset.focus=shot.focus||'';back.dataset.opening=shot.opening?'true':'';
+ const picture=art[shot.bg]||(shot.opening?art.openOutburst:art.dinner||art.doors);
+ const layered=shot.bg==='hall'&&['hall','throne','kaDeskFront','kaWrite','kaGuard','kaListen'].every(k=>art[k]);
+ back.style.backgroundImage=layered||!picture?'none':'url("'+picture+'")';widePose=layered?mountHall(shot):null;
+ hintImages(i);
  cast.replaceChildren();title.replaceChildren();
  if(shot.title){
    const small=document.createElement('small');small.textContent=shot.eyebrow;
@@ -137,7 +171,7 @@ function render(i){
  }
  $('speaker').textContent=shot.who||'';$('subtitle').textContent=shot.line||'';
  for(const item of shot.actors)actor(item,shot.d);
- if(shot.door&&!reduce.matches){
+ if(shot.door&&art.doors&&!reduce.matches){
    for(const [side,clip,dir] of [['left','inset(0 50% 0 0)',-1],['right','inset(0 0 0 50%)',1]]){
      const layer=document.createElement('div');Object.assign(layer.style,{position:'absolute',inset:'0',clipPath:clip,backgroundImage:'url("'+art.doors+'")',backgroundSize:'cover',backgroundPosition:'center',zIndex:'3',filter:'brightness(.73)'});
      layer.dataset.door=side;cast.append(layer);animate(layer,[{transform:'none'},{transform:'translateX('+(dir*55)+'%)'}],{duration:1650,easing:'ease-in'});
@@ -193,17 +227,28 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden){stamp=null;cancelAnimationFrame(frame);frame=0;if(playing)for(const a of anims)a.pause();}
  else if(playing&&!finished){for(const a of anims)a.play();if(!frame)frame=requestAnimationFrame(tick);}
 });
-const required=["openOutburst","openOrder","openYear","openDoubt","openReturn","openBowl","openConcern","openUnease","openKneel","openPatrol","openTorch","openComfort",'doors','dinner','embrace','court','anxiety','hall','throne','kaDeskFront','shinVeiled','shinKneel','shinReveal','shinSword','pakBow','pakFirst','pakSecond','pakReach','kaWrite','kaGuard','kaListen'];
-(async()=>{
- try{
-  await Promise.race([Promise.all(required.map(k=>{
-    if(!art[k])throw Error(k);
-    const im=new Image();im.src=art[k];return im.decode();
-  })),new Promise((_,no)=>setTimeout(()=>no(Error('timeout')),12000))]);
-  if(!finished)begin();
- }catch{
-  if(!finished)$('subtitle').textContent='Не удалось загрузить кадры пролога. Обнови страницу или открой кабинет.';
-  skip.textContent='В кабинет';skip.onclick=()=>location.assign('../?cabinet=1');
+// The first caption and picture can start without decoding the rest of the film.
+const openingReady=fetchArt(sources[0]);
+const laterReady=Promise.allSettled(sources.slice(1).map(s=>fetchArt(s)));
+let opened=false;
+function beginWhenReady(){
+ if(opened||finished)return;
+ opened=true;begin();
+}
+if(art.openOutburst){
+ hintImages(0);beginWhenReady();
+}else{
+ openingReady.then(beginWhenReady).catch(beginWhenReady);
+ // Even if the webview blocks image delivery, the dialogue remains playable.
+ setTimeout(beginWhenReady,4500);
+}
+Promise.allSettled([openingReady,laterReady]).then(()=>{
+ scene.dataset.mediaReady=String(Boolean(art.openOutburst&&art.hall&&art.dinner));
+ if(!opened||finished||index<0)return;
+ const shot=shots[index];
+ if(!back.style.backgroundImage||back.style.backgroundImage==='none'&&!back.firstChild){
+   const picture=art[shot.bg];if(picture&&shot.bg!=='hall')back.style.backgroundImage='url("'+picture+'")';
  }
-})();
+ hintImages(index);
+});
 })();
