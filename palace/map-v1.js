@@ -53,7 +53,7 @@
     const addition=[...wing.courts,...wing.links,...wing.courts.flatMap(c=>c.rooms)].find(a=>a.id===district);
     const shin=plan.playable.shinWing?.labels?.[district];
     const label=shin|| (addition?addition.label:district==='sideGallery'?'Боковая галерея':district==='eastGarden'?'Восточный сад':district==='eastGardenBridge'?'Мост в Восточном саду':district==='eastGardenPassage'?'Переход между садами':district==='gardenPavilion'?'Садовый павильон':district==='garden'?'Сад при покоях':district==='gardenPassage'?'Садовый проход':district==='privateCourt'?'Северный двор при покоях':district==='northPassage'?'Северный проход':district==='residence'?'Первый жилой двор':district==='eastPassage'?'Восточный проход':x>10.23?(surface==='bridge'?'Мост над водоёмом':surface==='grass'?'Газон внутреннего двора':'Внутренний двор'):x>8.04?'Порог внутреннего двора':x>1.92||z<-10.9?'Поворот галереи':z>6.1?'У двери кабинета':'Крытая галерея');
-    return {x,z,label,zone:shin?(district==='shinCourt'||district==='shinRoom'?'east-palaces':'approach-shin'):'emperor',wing:shin?'Восточное крыло':'Крыло императора'};
+    return {x,z,label,zone:shin?(['shinCourt','shinRoom','shinSideWalk','shinWaiting'].includes(district)?'east-palaces':'approach-shin'):'emperor',wing:shin?'Восточное крыло':'Крыло императора'};
   }
   return null;
  }
@@ -259,6 +259,13 @@
   routeMarks(map,()=>true);
   textAt(map,4,26,'Кабинет',5.3);textAt(map,57,-56,'Крыло императора',5.5);textAt(map,170,-9,'Поперечная галерея',5.5);
   textAt(map,244,-117,'Покои Шин Хе',5.3);
+  const w=plan.eastQuarter.waiting;
+  if(w){
+   for(const a of w.arms)liveArea(map,a);
+   liveArea(map,w.bounds,'#616849');
+   flooredRoute(w.mapTrace,.62);
+   textAt(map,281,-138,'Двор сопровождения',4.6);
+  }
   map.append(mapPos);
  }
  function eastQuarter(){
@@ -305,7 +312,20 @@
   map.append(sv('path',{d:`M${gx} ${gz-2} v4`,stroke:'#ec9a91','stroke-width':'1.24','stroke-dasharray':'1 .55'}));
   textAt(map,262,-265,'К Императорскому саду',4.4,'#aaa98a');
   textAt(map,292,-258,'Длинная восточная улица',4.35,'#ebc4a4');
-  textAt(map,278,-103,'Будущие ворота',3.65,'#efaaa2');
+  const waiting=q.waiting;
+  if(waiting){
+   for(const a of waiting.arms)liveArea(map,a);
+   liveArea(map,waiting.bounds,'#666947');
+   for(const a of waiting.lawns)atRect(map,rectFrom(a),{fill:'#405640'});
+   for(const {x,z} of waiting.trees)map.append(sv('circle',{cx:x,cy:z,r:1.55,fill:'#839067'}));
+   const h=waiting.hall;
+   atRect(map,[h.x-h.w/2,h.z-h.d/2,h.x+h.w/2,h.z+h.d/2],{fill:'#826349',stroke:'#c69b72','stroke-width':'.43'});
+   flooredRoute(waiting.mapTrace,.67);
+   routeMarks(map,g=>g.id==='shinSide'||g.id==='waitingYard');
+   textAt(map,272.6,-120,['Двор','сопровождения'],3.75);
+   textAt(map,271,-96,'Боковой проход',3.75);
+  }
+  textAt(map,297,-119,'Заперто',3.55,'#efaaa2');
   map.append(sv('path',{d:'M237 -109 L242 -109 M237 -109 L217 -123',fill:'none',stroke:'#f1ca8c','stroke-width':'.6'}));
   textAt(map,221,-130,['Покои','Шин Хе'],4.8,'#ffdea4');
   textAt(map,278,-87,['Служебная галерея','из крыла императора'],4.55);
@@ -319,7 +339,7 @@
   if(mode==='local')near();else if(mode==='shin')shinRoute();else if(mode==='east')eastQuarter();else overview();
   overall.setAttribute('aria-pressed',String(mode==='all'));local.setAttribute('aria-pressed',String(mode==='local'));shinButton.setAttribute('aria-pressed',String(mode==='shin'));eastButton.setAttribute('aria-pressed',String(mode==='east'));
   const east=mode==='east';
-  notes.replaceChildren(h('span',{class:'ptmap-dot-sample'},east?'━':'●'),h('span',{},east?'Доступный путь и покои':'Игровой участок'),h('span',{class:'ptmap-dotted'},'┄'),h('span',{},east?'Дворы и улицы пока на плане':'Планируемые связи'));
+  notes.replaceChildren(h('span',{class:'ptmap-dot-sample'},east?'━':'●'),h('span',{},east?'Доступные проходы и дворы':'Игровой участок'),h('span',{class:'ptmap-dotted'},'┄'),h('span',{},east?'Дворы и улицы пока на плане':'Планируемые связи'));
   zoom=0;applyZoom(false);refreshPosition();mapReady=true;
  }
  function applyZoom(recenter){
@@ -355,7 +375,7 @@
   if(selected==='east-palaces'&&plan.eastQuarter&&mode!=='east'){
    const go=h('button',{type:'button'},'Открыть план женского крыла');go.onclick=()=>setMode('east');detail.append(go);
   }
-  if(mode==='east')detail.append(h('p',{class:'ptmap-about'},'Шесть именных дворцов в историческом порядке по сторонам Длинной восточной улицы. Южные дворы, комната Шин Хе и связь с галереей придуманы для игры. Карта не даёт разрешения пройти через ворота.'));
+  if(mode==='east')detail.append(h('p',{class:'ptmap-about'},'Шесть именных дворцов расположены по обеим сторонам Длинной восточной улицы. Южные дворы, комната Шин Хе и боковой проход придуманы для игры. Ворота из двора сопровождения на саму улицу пока закрыты.'));
   detail.append(h('h4',{},z.pattern==='six'?'Отдельные дворцы':'Помещения и участки'));
   const list=h('ul',{class:'ptmap-rooms'});
   for(const room of z.rooms){const li=h('li');li.append(h('span',{},room.name),h('small',{class:room.state},room.state==='walkable'?'Открыто':'На плане'));list.append(li);}

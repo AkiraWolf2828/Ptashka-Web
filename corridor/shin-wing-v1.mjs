@@ -9,9 +9,39 @@ const arms=line.slice(1).map(([x,z],i)=>{
 const court=rect(240.13,258.53,-104.05,-91.35);
 const room=rect(241.37,257.24,-112.24,-103.98);
 const g=(id,label,x,z,axis,guardSide,pair=false)=>({id,label,x,z,axis,guardSide,pair});
+// First playable slice beyond the guest quarters. The geometry lives in
+// the same world coordinates as the approved plan, not a separate scene.
+const walkWidth=1.51;
+export const waitingCourt=Object.freeze({
+ line:[[258.53,-101],[274,-101],[274,-114]],w:walkWidth,
+ arms:[rect(258.18,275.51,-102.51,-99.49),rect(272.49,275.51,-114.34,-99.49)],
+ bounds:rect(260,285,-134,-114),
+ lawns:[rect(261.12,269.02,-126.44,-115.60),rect(278.06,283.64,-130.29,-116.12)],
+ trees:[{x:264.12,z:-120.22,r:.44,variant:1},{x:280.96,z:-123.64,r:.43,variant:4}],
+ lamps:[[271.22,-116.70],[277.10,-119.10],[282.39,-132.04]],
+ hall:{x:270.09,z:-130.02,w:13.12,d:6.11},
+ pillars:[[264.14,-127.50],[267.99,-127.50],[271.99,-127.50],[276.01,-127.50],
+          [264.14,-132.53],[267.99,-132.53],[271.99,-132.53],[276.01,-132.53]],
+ benches:[{x:267.20,z:-131.87,w:2.41,d:.53},{x:273.12,z:-131.87,w:2.41,d:.53}],
+ screen:{x:270.04,z:-132.83,w:4.58,d:.16},
+ closedEast:{x:285,z:-124.0},
+ mapTrace:[[249.34,-100.04],[252.0,-101],[258.53,-101],[274,-101],[274,-114],[274,-122]]
+});
+export function waitingCourtAt(x,z){
+ const p=waitingCourt;
+ if(p.arms.some(a=>inRect(a,x,z)))return {id:'shinSideWalk',surface:'stone'};
+ const b=p.bounds;
+ if(!inRect(b,x,z)||z<b.z0+.25||x<b.x0+.23||x>b.x1-.23)return null;
+ if(z>b.z1-.32&&Math.abs(x-p.line.at(-1)[0])>1.15)return null;
+ if(p.trees.some(t=>Math.hypot(x-t.x,z-t.z)<t.r)
+  ||[...p.pillars,...p.lamps].some(([a,c])=>Math.hypot(x-a,z-c)<.27)
+  ||[...p.benches,p.screen].some(a=>Math.abs(x-a.x)<a.w/2+.11&&Math.abs(z-a.z)<a.d/2+.10))return null;
+ return {id:'shinWaiting',surface:p.lawns.some(a=>inRect(a,x,z))?'grass':'stone'};
+}
+
 export const shinWing=Object.freeze({
  line,arms,w,court,room,threshold:249.34,
- lawns:[rect(241.66,246.31,-101.98,-94.48),rect(252.03,257.07,-102.72,-93.39)],
+ lawns:[rect(241.66,246.31,-101.98,-94.48),rect(252.03,257.07,-102.72,-101.78),rect(252.03,257.07,-100.22,-93.39)],
  trees:[{x:243.38,z:-98.59,r:.43,variant:1},{x:254.82,z:-97.71,r:.43,variant:3}],
  posts:[[246.5,-100.36],[252.16,-100.45]],
  furniture:[
@@ -21,7 +51,7 @@ export const shinWing=Object.freeze({
   {kind:'chest',x:244.52,z:-105.20,w:1.43,d:.69},
   {kind:'cabinet',x:256.08,z:-106.17,w:.63,d:1.30}
  ],
- labels:{shinWest:'Служебный проход',shinCross:'Поперечная галерея',shinEast:'Галерея восточного крыла',shinCourt:'Двор у покоев Шин Хе',shinRoom:'Покои Шин Хе'},
+ labels:{shinWest:'Служебный проход',shinCross:'Поперечная галерея',shinEast:'Галерея восточного крыла',shinCourt:'Двор у покоев Шин Хе',shinRoom:'Покои Шин Хе',shinSideWalk:'Боковой проход женского крыла',shinWaiting:'Двор сопровождения'},
  gates:[
   g('cabinet','Дверь кабинета',0,9.3,'z',-1,true),
   g('yard','Ворота внутреннего двора',10.15,-12.95,'x',1,true),
@@ -33,7 +63,9 @@ export const shinWing=Object.freeze({
   g('cross','Ворота поперечной галереи',139.82,-20.4,'x',-1),
   g('screen','Двери восточной галереи',244.70,-53.12,'z',1),
   g('shinCourt','Ворота двора Шин Хе',244.70,-91.35,'z',1,true),
-  g('shinRoom','Дверь в покои Шин Хе',249.34,-104.05,'z',1)
+  g('shinRoom','Дверь в покои Шин Хе',249.34,-104.05,'z',1),
+  g('shinSide','Боковые ворота женского крыла',258.53,-101,'x',-1),
+  g('waitingYard','Ворота двора сопровождения',274,-114,'z',-1)
  ],
  mapTrace:[[0,9.32],[0,-12.95],[35.8,-12.95],[40.75,-12.95],[40.75,-17.44],[61.63,-17.44],[73,-17.44],[73,-32.05],...line,[244.7,-95.12],[249.34,-99.7],[249.34,-104.05],[249.34,-106.50]]
 });
@@ -51,11 +83,11 @@ export function shinWingAt(x,z){
   return {id:'shinRoom',surface:'stone'};
  }
  if(inRect(C,x,z)){
-  if((z<C.z0+.30&&Math.abs(x-p.threshold)>1.08)||(z>C.z1-.33&&Math.abs(x-244.7)>1.11)||x<C.x0+.24||x>C.x1-.24)return null;
+  if((z<C.z0+.30&&Math.abs(x-p.threshold)>1.08)||(z>C.z1-.33&&Math.abs(x-244.7)>1.11)||x<C.x0+.24||(x>C.x1-.24&&Math.abs(z-waitingCourt.line[0][1])>1.12))return null;
   if(p.trees.some(t=>Math.hypot(x-t.x,z-t.z)<t.r)||p.posts.some(([a,b])=>Math.hypot(x-a,z-b)<.27))return null;
   return {id:'shinCourt',surface:p.lawns.some(a=>inRect(a,x,z))?'grass':'stone'};
  }
- return null;
+ return waitingCourtAt(x,z);
 }
 // Start the swing before the player reaches the lintel, even on an
 // oblique approach. Keep the leaves open slightly farther away than

@@ -6,7 +6,7 @@ import {
 } from 'three';
 import {palace,walkable,step,courtyardAt,courtyardElevation,residenceAt,northResidenceAt,gardenAt,eastGardenAt,sideGalleryAt,imperialAt,shinWingAt,terrainElevation} from './layout.mjs';
 import {imperialWing,imperialLabels} from './imperial-wing-v1.mjs';
-import {shinWing,approachGate,gateMotion} from './shin-wing-v1.mjs';
+import {shinWing,waitingCourt,approachGate,gateMotion} from './shin-wing-v1.mjs';
 import {doorSpec,doorAccess} from './door-access-v1.mjs';
 import {sideGalleryPlan} from './side-gallery-v1.mjs';
 import {eastGardenPlan,eastGardenElevation} from './east-garden-v1.mjs';
@@ -1244,7 +1244,7 @@ function start(){
   const B=route.court,O=route.room,opening=route.threshold;
   groundPaving.push(B,O);pavingHoles.push(...route.lawns);
   for(const a of route.lawns)boxArea(a,-.045,.106,lawnMaterial);
-  outlineRoom(B,[{side:'s',axis:244.7,open:true},{side:'n',axis:opening,open:true,skip:true}]);
+  outlineRoom(B,[{side:'s',axis:244.7,open:true},{side:'n',axis:opening,open:true,skip:true},{side:'e',axis:waitingCourt.line[0][1],open:true}]);
   for(const [x,z] of route.posts)lanternStand(x,z);
   const zRoof=(O.z0+O.z1)/2,xRoof=(O.x0+O.x1)/2,wRoof=O.x1-O.x0,dRoof=O.z1-O.z0;
   // The only window to the outside is on the east wall.
@@ -1271,7 +1271,7 @@ function start(){
   ceilingTrim(xRoof,zRoof,4.12,wRoof-.66,dRoof-.39,true);
   for(const sign of [-1,1])block(xRoof,4.88,zRoof+sign*dRoof*.26,wRoof+.98,.20,dRoof*.54+.5,darkRoof,0,boxG,sign*.27,0);
   box(xRoof,5.25,zRoof,wRoof+1.04,.16,.17,edgeRoof);
-  shutGate(opening,route.gates.at(-1).z,0,true);
+  shutGate(opening,route.gates.find(g=>g.id==='shinRoom').z,0,true);
   lantern(opening,-108.22,53);
   const cloth=surface('#8f7a68',wood,.88),paperVeil=surface('#bcb0a0',null,.92,0,{transparent:true,opacity:.32,depthWrite:false,side:DoubleSide});
   const ceramic=surface('#d6d3bc',null,.53,.03),rice=surface('#ebe1c5',null,.85),pork=surface('#825742',null,.91),tea=surface('#705b46',null,.60);
@@ -1305,7 +1305,42 @@ function start(){
    }
   }
  }
- makeShinHall();makeShinYard();
+ function makeWaitingCourt(){
+  const p=waitingCourt,b=p.bounds,[entryX]=p.line.at(-1);
+  paintLink(p);
+  groundPaving.push(b);pavingHoles.push(...p.lawns);
+  outlineRoom(b,[{side:'s',axis:entryX,open:true},
+                 {side:'e',axis:p.closedEast.z,open:false,label:'Длинная восточная улица'}],{id:'waitingCourt'});
+  for(const a of p.lawns)boxArea(a,-.045,.106,lawnMaterial);
+  for(const [x,z] of p.lamps)lanternStand(x,z);
+  for(const [x,z] of p.pillars)column(x,z,3.54);
+  const a=p.hall;
+  groundPaving.push({x0:a.x-a.w/2,x1:a.x+a.w/2,z0:a.z-a.d/2,z1:a.z+a.d/2});
+  for(const sign of [-1,1]){
+   const ez=a.z+sign*a.d*.47;
+   carvedBeam(a.x,ez,a.w,true);
+   box(a.x,3.82,ez,a.w+.32,.130,.20,ornament);
+   box(a.x,3.93,ez,a.w+.45,.094,.24,teal);
+   block(a.x,4.52,a.z+sign*a.d*.245,a.w+.82,.154,a.d*.525,darkRoof,0,boxG,sign*.275,0);
+   box(a.x,4.10,a.z+sign*a.d*.515,a.w+.96,.102,.164,edgeRoof);
+  }
+  box(a.x,4.99,a.z,a.w+1.00,.157,.184,edgeRoof);
+  box(a.x,4.16,a.z,a.w,.183,a.d,mahogany);
+  ceilingTrim(a.x,a.z,4.014,a.w-.34,a.d-.26,true);
+  for(const [x,z] of [[266.04,-128.88],[274.19,-128.88]])lantern(x,z,Math.round(x));
+  for(const f of p.benches)salonFurniture({...f,kind:'bench'});
+  salonFurniture({...p.screen,kind:'screen'});
+  // The screen and stone sill are part of the waiting shelter, not an NPC interaction.
+  for(const [x,z,r,h] of [[262.15,-125.80,.44,.49],[267.94,-117.13,.37,.31],[282.72,-129.71,.56,.54],[282.80,-127.22,.34,.36]]){
+   block(x,h*.24,z,r,h*.61,r*.74,borderStone,.72,rockShape,.18,.24);
+  }
+  distantHall(295.91,-125.70,7.88,4.59);
+  distantHall(295.88,-141.07,8.48,4.83);
+  distantHall(265.61,-140.97,7.68,3.89);
+  const apron={x0:257.0,x1:301.2,z0:-144.5,z1:-96.5};
+  boxArea(apron,-.197,.19,localSkirt);
+ }
+ makeShinHall();makeShinYard();makeWaitingCourt();
  flushPaving();
  flushWallSkirts();
 
@@ -1324,7 +1359,7 @@ function start(){
    }
   }
  }
- tree(92.11,-73.72,1);tree(92.04,-79.24,2);tree(5.54,4.9,0);tree(5.67,-3.0,1);for(const t of [...innerYard.trees,...residencePlan.trees,...northResidence.trees,...gardenPlan.trees,...eastGardenPlan.trees,...imperialWing.courts.flatMap(c=>c.trees),...shinWing.trees])tree(t.x,t.z,t.variant);
+ tree(92.11,-73.72,1);tree(92.04,-79.24,2);tree(5.54,4.9,0);tree(5.67,-3.0,1);for(const t of [...innerYard.trees,...residencePlan.trees,...northResidence.trees,...gardenPlan.trees,...eastGardenPlan.trees,...imperialWing.courts.flatMap(c=>c.trees),...shinWing.trees,...waitingCourt.trees])tree(t.x,t.z,t.variant);
  for(const [x,z] of [[5.49,-3],[5.54,4.9]]){
   box(x,-.11,z,1.88,.18,1.63,plinth);box(x,-.016,z,1.60,.07,1.35,verdigris);
  }
