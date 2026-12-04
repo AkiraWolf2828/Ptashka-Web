@@ -22,10 +22,18 @@ button:hover,.mast a:hover,button:focus-visible,.mast a:focus-visible{outline:2p
 [data-tea=empty] .steam{opacity:0}
 .glint{opacity:0;transition:opacity .5s}[data-pose=vanity] .glint{opacity:.27}
 .veil{background:#140e12;opacity:0;transition:opacity .65s}[data-pose=bed] .veil{opacity:.45}
-.sip{position:absolute;width:37%;min-width:132px;left:45%;bottom:-1%;opacity:0;transform-origin:55% 78%;transform:translate(24%,45%) rotate(9deg)}
-.sip .liquid{fill:#786641}[data-tea=empty] .sip .liquid{fill:#828e77}
-[data-animation=sip] .sip{animation:sip 1.36s cubic-bezier(.39,.1,.33,1) both}
-@keyframes sip{0%{opacity:0;transform:translate(22%,43%) rotate(9deg)}24%{opacity:1}55%{opacity:1;transform:translate(-5%,-29%) rotate(-12deg) scale(1.38)}74%{opacity:1;transform:translate(-5%,-25%) rotate(-10deg) scale(1.32)}100%{opacity:0;transform:translate(19%,43%) rotate(9deg)}}
+/* Small, matched, photographic-style cutout. The seated shot remains stable. */
+.tea-cover{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}
+[data-animation=sip] .tea-cover{animation:hide-cup 1.77s linear both}
+.sip{position:absolute;width:24%;height:auto;left:40.7%;bottom:-3.1%;opacity:0;transform-origin:29% 42%;transform:translate(5%,35%) rotate(2deg)}
+[data-animation=sip] .sip{animation:sip 1.77s cubic-bezier(.39,.1,.33,1) both}
+@keyframes sip{0%{opacity:0;transform:translate(9%,30%) rotate(2deg)}
+19%{opacity:1;transform:translate(0,0)}
+52%,63%{opacity:1;transform:translate(-16%,-14%) rotate(-6deg) scale(1.19)}
+86%{opacity:1;transform:translate(0,0)}
+100%{opacity:0;transform:translate(6%,34%) rotate(2deg)}}
+@keyframes hide-cup{0%,13%{opacity:0}22%,85%{opacity:1}95%,100%{opacity:0}}
+[data-animation=sip] .steam{opacity:0}
 [data-animation=change] .veil{animation:dress 1.15s ease both}
 @keyframes dress{0%,100%{opacity:0}45%,62%{opacity:.89}}
 .object-name{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);border-radius:8px;background:#241912e8;border:1px solid #9a734a;padding:6px 11px;font-size:.85rem;pointer-events:none;text-align:center;min-width:130px}
@@ -58,3 +66,23 @@ button:hover,.mast a:hover,button:focus-visible,.mast a:focus-visible{outline:2p
 }
 @media(max-width:680px){.move-actions button{min-height:40px}}
 @media(prefers-reduced-motion:reduce){.angle{transition:none}}
+
+/* Both outfits use the same full-height character art in the fitting panel. */
+.fitting{display:grid;grid-template-columns:1fr;justify-items:center;gap:6px;margin:6px 0 11px;text-align:center}
+.fitting-portrait{height:clamp(240px,45dvh,445px);aspect-ratio:3/4;position:relative;overflow:hidden;border:1px solid #8a6746;border-radius:8px;background:radial-gradient(ellipse at 48% 40%,#5f4835,#251b17 70%);box-shadow:inset 0 0 35px #0e09074d}
+.fitting-portrait img{position:absolute;top:0;left:0;width:200%;max-width:none;height:100%;object-fit:fill;user-select:none;pointer-events:none}
+.fitting[data-dress=night] img{left:-100%}
+.fitting figcaption{font-size:.88rem;color:#f0d7b4}
+#junior-scene[data-pose=wardrobe] .panel{grid-column:2;grid-row:2/4;width:100%;margin:0;max-width:320px;align-self:start}
+#junior-scene[data-pose=wardrobe] .frame{grid-column:1;grid-row:2;width:100%;align-self:start}
+#junior-scene[data-pose=wardrobe]{grid-template-columns:minmax(0,1fr) minmax(270px,320px)}
+#junior-scene[data-pose=wardrobe] .status{grid-column:1;grid-row:3}
+@media(max-width:770px){
+ #junior-scene[data-pose=wardrobe]{grid-template-columns:1fr auto}
+ #junior-scene[data-pose=wardrobe] .frame,#junior-scene[data-pose=wardrobe] .panel{grid-column:1/-1;grid-row:auto;max-width:none}
+ #junior-scene[data-pose=wardrobe] .status{grid-column:2;grid-row:auto}
+ .fitting-portrait{height:clamp(228px,35dvh,340px)}
+ #junior-scene[data-pose=wardrobe] .frame{aspect-ratio:2.55;display:grid;place-items:center}
+ #junior-scene[data-pose=wardrobe] .shot{inset:auto;width:auto;height:100%;aspect-ratio:3/2}
+}
+@media(prefers-reduced-motion:reduce){.tea-cover{animation:none!important}}
