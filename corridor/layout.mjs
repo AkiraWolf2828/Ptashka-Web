@@ -1,0 +1,27 @@
+// Fixed palace coordinates in metres (Y up). The yard is a reserved neighbour,
+// not a clickable destination or a second playable zone in this release.
+export const palace={
+  rooms:{
+    cabinet:{id:'cabinet',label:'Кабинет императора',anchor:[0,0,9.3]},
+    gallery:{id:'gallery',label:'Дворцовая галерея',walkable:[
+      {id:'northWing',x0:-1.85,x1:1.85,z0:-14.8,z1:9.22},
+      {id:'eastTurn',x0:-1.85,x1:10.1,z0:-14.8,z1:-11.1},
+    ]},
+    courtyard:{id:'courtyard',label:'Внутренний двор',anchor:[10.3,0,-12.95]},
+    garden:{id:'garden',label:'Сад',planned:true,accessFrom:'courtyard'},
+  },
+  portals:{
+    cabinetDoor:{id:'cabinetDoor',between:['cabinet','gallery'],at:[0,0,9.32],landing:[0,7.65],facing:[0,1],href:'../?cabinet=1&from=corridor'},
+    courtyardGate:{id:'courtyardGate',between:['gallery','courtyard'],at:[10.15,0,-12.95],landing:[9.6,-12.95],facing:[1,0],lockedForBuild:true}
+  },
+  route:{spawn:{x:0,z:7.64,yaw:0},turnAt:-12.95,thresholdX:10.15}
+};
+export function walkable(x,z){
+ return palace.rooms.gallery.walkable.some(({x0,x1,z0,z1})=>x>=x0&&x<=x1&&z>=z0&&z<=z1);
+}
+export function step(x,z,dx,dz){
+ // Separate axes let a walker slide along a wall instead of getting stuck.
+ if(walkable(x+dx,z))x+=dx;
+ if(walkable(x,z+dz))z+=dz;
+ return [x,z];
+}

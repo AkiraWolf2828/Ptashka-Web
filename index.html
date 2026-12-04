@@ -11,6 +11,19 @@ const $=id=>document.getElementById(id), key='ptashka-web-v02';
 const fresh=()=>({position:'entry',turn:0,respect:0,suspicion:0,met:false,bowed:false,ended:false,seen:[],log:[],posture:'стоит',held:null,noticed:false,mode:'entry',speaker:'',text:'Ты входишь в кабинет императора. Ка-Мин занят бумагами. В зале пахнет благовониями. Можно осмотреться или приблизиться к столу.'});
 let onKaCue=null,onKaMove=null;
 let s=fresh(),labels=false,noticeTimer,lastView='';
+const corridorReturn='ptashka-corridor-return-v1';
+if(new URLSearchParams(location.search).get('from')==='corridor'){
+ try{
+  const snapshot=JSON.parse(sessionStorage.getItem(corridorReturn)||'null');
+  if(snapshot&&Array.isArray(snapshot.log)&&Array.isArray(snapshot.seen)){
+    s={...s,...snapshot,position:'entry'};sessionStorage.removeItem(corridorReturn);
+  }
+ }catch{}
+}
+function enterGallery(){
+ try{sessionStorage.setItem(corridorReturn,JSON.stringify(s));}catch{}
+ location.assign('./corridor/');
+}
 const objects=[{id:'flowers',x:12,y:49,name:'Цветущие ветви',text:'Светлые цветы в расписной вазе смягчают строгость кабинета.'},{id:'window',x:26,y:28,name:'Окна',text:'Солнечный свет проходит сквозь деревянную решётку и ложится на пол.'},{id:'scrolls',x:18,y:57,name:'Свитки',text:'На боковом столике сложены свитки. Их содержание отсюда не разобрать.'},{id:'emperor',x:60,y:35,name:'Ка-Мин'},{id:'desk',x:59,y:46,name:'Письменный стол',text:'Кисти, тушь и государственные бумаги лежат на столе в строгом порядке.'},{id:'screen',x:67,y:25,name:'Ширма',text:'Золотые драконы обрамляют солнечный диск. Каждая деталь подчёркивает императорское достоинство.'},{id:'incense',x:91,y:56,name:'Курильница',text:'Тонкая струя дыма поднимается над бронзовой курильницей.'},{id:'books',x:85,y:38,name:'Книги',text:'Полки заполнены документами и переплетёнными книгами.'},{id:'rug',x:56,y:76,name:'Центральный проход',text:'Золотые узоры ковра ведут к возвышению.'},{id:'exit',x:48,y:94,name:'Выход'}];
 const positions={entry:['У входа','study'],middle:['В центре кабинета','middle'],desk:['Перед письменным столом','desk'],window:['У окна','window'],side:['У бокового столика','side'],incense:['У курильницы','incense'],books:['У книжных полок','books'],screen:['Перед ширмой','screen']};
 const near={flowers:'side',window:'window',scrolls:'side',emperor:'desk',desk:'desk',screen:'screen',incense:'incense',books:'books',rug:'middle',exit:'entry'};
@@ -195,10 +208,14 @@ if(p&&s.position!==p)button('Подойти',()=>{move(p);if(p==='desk')hide();e
 button(o.id==='emperor'?'Заговорить':'Осмотреть',()=>{if(s.position!==p&&p)move(p);inspect(o.id)});
 if(o.id==='emperor'){button('Поклониться',bow);button('Посмотреть на него',()=>perform('взгляд'));button('Своя реплика',()=>{custom.classList.add('immersive-open');$('command').focus()});if(s.mode==='decision')button('Продолжить разговор',()=>render())}
 if(o.id==='rug')button('Перейти в центр',()=>{move('middle');hide()});
-if(o.id==='exit')button('Вернуться к входу',()=>{move('entry');hide()});
+if(o.id==='exit'){
+ $('story').textContent='За этой дверью начинается крытая дворцовая галерея.';
+ if(s.position==='entry')button('Выйти в галерею',enterGallery);
+ else button('Подойти к двери кабинета',()=>{move('entry');objectMenu(o)});
+}
 show()}
 updateView=function(){const changed=lastView!==positions[s.position][1];oldUpdate();center.hidden=s.ended||s.position==='entry'||s.position==='middle';introLink.hidden=s.ended||s.position!=='entry';if(changed||!$('spots').firstChild)drawObjects(s.position)};
-render=function(){oldRender();custom.classList.remove('immersive-open');if(s.mode==='explore'&&!s.ended){choices.replaceChildren();button('Продолжить осмотр',hide)}else if(s.mode==='greeting'||s.mode==='decision'){button('Своя реплика',()=>{custom.classList.add('immersive-open');$('command').focus()})}show()};
+render=function(){oldRender();custom.classList.remove('immersive-open');if(s.mode==='explore'&&!s.ended){choices.replaceChildren();button('Продолжить осмотр',hide)}else if(s.mode==='greeting'||s.mode==='decision'){button('Своя реплика',()=>{custom.classList.add('immersive-open');$('command').focus()})}if(s.ended)button('Выйти в галерею',enterGallery);show()};
 stage.addEventListener('click',e=>{if(e.target.closest('.object-outline'))return;if(!panel.hidden){hide();return}selfMenu()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modal').open){if(panel.hidden)selfMenu();else hide()}});
 render();hide();
