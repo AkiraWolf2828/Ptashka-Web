@@ -1,15 +1,45 @@
 'use strict';
 (() => {
 const $=id=>document.getElementById(id);
-const art={...(typeof PROLOGUE_ART==='object'?PROLOGUE_ART:{}),...(typeof PROLOGUE_EMOTION_ART==='object'?PROLOGUE_EMOTION_ART:{}),...(typeof PROLOGUE_DINNER_ART==='object'?PROLOGUE_DINNER_ART:{})};
+const art={...(typeof PROLOGUE_ART==='object'?PROLOGUE_ART:{}),...(typeof PROLOGUE_EMOTION_ART==='object'?PROLOGUE_EMOTION_ART:{}),...(typeof PROLOGUE_DINNER_ART==='object'?PROLOGUE_DINNER_ART:{}),...(typeof PROLOGUE_OPENING_ART==='object'?PROLOGUE_OPENING_ART:{})};
 const back=$('back'), cast=$('cast'), scene=$('frame'), title=$('film-title'), captions=$('captions');
 const pause=$('pause'), skip=$('skip'), end=$('end'), progress=document.querySelector('#progress i');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const PA='Канцлер Пак', KA='Ка Мин';
 const p=(image,x,h,motion='hold',bottom=0)=>({image,x,h,motion,bottom});
 const shots=[
- {d:4,bg:'doors',title:'Пташка',eyebrow:'Пролог · первая встреча',actors:[]},
- {d:7,bg:'embrace',actors:[],line:'Накануне. Шин Хе обнимает отца и шёпотом благодарит его за прощение.'},
+ {"d":4,"bg":"openOutburst","actors":[],"opening":true,"who":"Шин Хе","line":"Да ни в жизни! Даже не пытайся меня уговорить! Нет!"},
+ {"d":4,"bg":"openOrder","actors":[],"opening":true,"who":"Канцлер Пак","line":"А я не уговариваю! Я приказываю тебе!"},
+ {"d":4,"bg":"openYear","actors":[],"opening":true,"who":"Шин Хе","line":"Отец! Ну дай мне ещё год! Всего год!"},
+ {"d":5,"bg":"openOrder","actors":[],"opening":true,"who":"Канцлер Пак","line":"Я давал тебе его уже! Неужели ты не наскакалась до сих пор?!"},
+ {"d":7,"bg":"openOutburst","actors":[],"opening":true,"who":"Шин Хе","line":"Да! Мне мало! Через неделю ребята идут за границу, и без меня?! Они же провалятся там без меня!"},
+ {"d":6,"bg":"openOrder","actors":[],"opening":true,"who":"Канцлер Пак","line":"Ты девушка! Ты должна детей рожать, а не головы рубить! Тем более это тоже задание!"},
+ {"d":4,"bg":"openYear","actors":[],"opening":true,"who":"Шин Хе","line":"Ну отец! Ну неужели у нас нет никого лучше меня?"},
+ {"d":9,"bg":"openOrder","actors":[],"opening":true,"who":"Канцлер Пак","line":"Да нету! Шин Хе, ты лучше всех подходишь для этого. Ты прекрасно знаешь, что готовится переворот во дворце и мы до сих пор не знаем, кто это. Так?"},
+ {"d":3,"bg":"openDoubt","actors":[],"opening":true,"who":"Шин Хе","line":"Так…"},
+ {"d":10,"bg":"openOrder","actors":[],"opening":true,"who":"Канцлер Пак","line":"Ты обязана быть рядом с Его Величеством. Наша семья испокон веков верно служила и его деду, его отцу и ему самому! Ты знаешь, что это твой долг, ты должна…"},
+ {"d":5,"bg":"openOutburst","actors":[],"opening":true,"who":"Шин Хе","line":"Отец! Умоляю тебя, хотя бы не надо меня убивать очередной лекцией…"},
+ {"d":5,"bg":"openOrder","actors":[],"opening":true,"who":"Канцлер Пак","line":"А что, разве я что-то не так говорю? Ты никогда меня не слушаешь!"},
+ {"d":7,"bg":"openDoubt","actors":[],"opening":true,"who":"Шин Хе","line":"Ну конечно! Пф… А если провалюсь? Если я ему не понравлюсь? Мне придётся жить в змеином гнезде!"},
+ {"d":8,"bg":"openOrder","actors":[],"opening":true,"who":"Канцлер Пак","line":"Куница, чтобы поймать и убить змею, нередко залезает в самые глубокие и скрытые тоннели змеиных нор, чтобы найти там свой ужин…"},
+ {"d":4,"bg":"openDoubt","actors":[],"opening":true,"who":"Шин Хе","line":"Да, я поняла тебя. Но ты ведь правда не бросишь меня?"},
+ {"d":7,"bg":"openOrder","actors":[],"opening":true,"who":"Канцлер Пак","line":"Нет. Но посещать тебя тоже не смогу. Если чиновники признают, что ты моя дочь, моя любимая старшая дочь…"},
+ {"d":9,"bg":"openOrder","actors":[],"opening":true,"who":"Канцлер Пак","line":"Они сразу начнут осторожничать и попытаются убрать тебя… А пока у тебя будут из соперников лишь наложницы, которым всё никак неймётся…"},
+ {"d":2,"bg":"openDoubt","actors":[],"opening":true,"line":""},
+ {"d":8,"bg":"openReturn","actors":[],"opening":true,"dip":true,"line":"Шин Хе вернулась из похода на сутки раньше императорского войска. Наутро оно войдёт в столицу и объявит о победе."},
+ {"d":8,"bg":"openBowl","actors":[],"opening":true,"line":"Она побывала по обе стороны поля боя. Её задачей было остаться неизвестной. Теперь, за ужином, она теряет нить разговора."},
+ {"d":6,"bg":"openConcern","actors":[],"opening":true,"dip":true,"who":"Канцлер Пак","line":"Что тебя так сильно беспокоит? Обычно, когда возвращаешься домой, ты весёлая и активная."},
+ {"d":7,"bg":"openConcern","actors":[],"opening":true,"who":"Канцлер Пак","line":"Почему твой разум где-то далеко от нашей беседы? Тебя настолько беспокоит встреча с императором?"},
+ {"d":3,"bg":"openUnease","actors":[],"opening":true,"who":"Шин Хе","line":"Нет, отец… Я… Не поэтому…"},
+ {"d":5,"bg":"openConcern","actors":[],"opening":true,"who":"Канцлер Пак","line":"Тогда скажи мне. Я должен знать, что у моего ребёнка на душе."},
+ {"d":5,"bg":"openKneel","actors":[],"opening":true,"who":"Шин Хе","line":"Отец… Я… Я всё испортила! Я не выполнила ваше поручение должным образом!"},
+ {"d":8,"bg":"openPatrol","actors":[],"opening":true,"dip":true,"who":"Шин Хе","line":"Я раскрыла себя! Меня видели и могли узнать. На переходе границы патруль, охранявший лагерь наших войск, остановил наш отряд…"},
+ {"d":7,"bg":"openTorch","actors":[],"opening":true,"who":"Шин Хе","line":"Я не скрыла лица и открыто говорила… Нам пришлось прорываться с боем, чтобы не раскрыть себя!"},
+ {"d":6,"bg":"openKneel","actors":[],"opening":true,"dip":true,"who":"Шин Хе","line":"Отец… Мне так стыдно… Никто из них не умер и каждый может узнать по возвращении…"},
+ {"d":3,"bg":"openComfort","actors":[],"opening":true,"line":""},
+ {"d":9,"bg":"openComfort","actors":[],"opening":true,"who":"Канцлер Пак","line":"Ты всегда была моей маленькой героиней. Уверен, в патруле были лишь рядовые и вероятность увидеться тебе с ними ещё раз очень мала."},
+ {"d":4,"bg":"openComfort","actors":[],"opening":true,"who":"Канцлер Пак","line":"Отпусти и не переживай, во дворце тебя не узнают."},
+ {d:7,bg:'embrace',actors:[],line:'Шин Хе обнимает отца и шёпотом благодарит его за прощение.'},
  {d:7,bg:'dinner',focus:'father',actors:[],line:'Отец уговаривает её доесть и расспрашивает о том, что она видела на поле боя. Закончив ужин, Шин Хе кланяется ему.'},
  {d:7,bg:'dinner',focus:'father',actors:[],who:PA,line:'Шин Хе, прошу тебя, не забудь. Одень своё самое лучшее платье. Ты должна быть самой красивой!'},
  {d:7,bg:'dinner',focus:'daughter',actors:[],who:'Шин Хе',line:'Отец. Если я красивая, то мою красоту и в обносках не скрыть!'},
@@ -97,7 +127,7 @@ function mountHall(shot){
 function render(i){
  stopAnims();index=i;
  const shot=shots[i],duration=shot.d*1000;scene.dataset.shot=String(i);
- back.replaceChildren();back.className=shot.bg;back.dataset.focus=shot.focus||'';back.style.backgroundImage=shot.bg==='hall'?'none':'url("'+art[shot.bg]+'")';widePose=shot.bg==='hall'?mountHall(shot):null;
+ back.replaceChildren();back.className=shot.bg;back.dataset.focus=shot.focus||'';back.dataset.opening=shot.opening?'true':'';back.style.backgroundImage=shot.bg==='hall'?'none':'url("'+art[shot.bg]+'")';widePose=shot.bg==='hall'?mountHall(shot):null;
  cast.replaceChildren();title.replaceChildren();
  if(shot.title){
    const small=document.createElement('small');small.textContent=shot.eyebrow;
@@ -113,7 +143,11 @@ function render(i){
      layer.dataset.door=side;cast.append(layer);animate(layer,[{transform:'none'},{transform:'translateX('+(dir*55)+'%)'}],{duration:1650,easing:'ease-in'});
    }
  }
- if(!reduce.matches){
+ if(shot.opening&&!reduce.matches){
+   const range=shot.bg==='openReturn'?1.06:1.04;
+   animate(back,[{transform:'scale(1.015)'},{transform:'scale('+range+')'}],{duration,easing:'ease-out'});
+   if(shot.dip)animate($('curtain'),[{opacity:.64},{opacity:0}],{duration:480});
+ }else if(!reduce.matches){
    const close=shot.focus==='father'||shot.focus==='daughter';
    animate(back,[{transform:close?'scale(1.38)':'scale(1.015)'},{transform:close?'scale(1.47)':'scale(1.065) translateX('+(i%2?.6:-.6)+'%)'}],{duration,easing:'ease-out'});
    animate($('curtain'),[{opacity:.85},{opacity:0,offset:Math.min(.25,420/duration)},{opacity:0,offset:Math.max(.75,1-320/duration)},{opacity:i===shots.length-1?1:.42}],{duration});
@@ -159,7 +193,7 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden){stamp=null;cancelAnimationFrame(frame);frame=0;if(playing)for(const a of anims)a.pause();}
  else if(playing&&!finished){for(const a of anims)a.play();if(!frame)frame=requestAnimationFrame(tick);}
 });
-const required=['doors','dinner','embrace','court','anxiety','hall','throne','kaDeskFront','shinVeiled','shinKneel','shinReveal','shinSword','pakBow','pakFirst','pakSecond','pakReach','kaWrite','kaGuard','kaListen'];
+const required=["openOutburst","openOrder","openYear","openDoubt","openReturn","openBowl","openConcern","openUnease","openKneel","openPatrol","openTorch","openComfort",'doors','dinner','embrace','court','anxiety','hall','throne','kaDeskFront','shinVeiled','shinKneel','shinReveal','shinSword','pakBow','pakFirst','pakSecond','pakReach','kaWrite','kaGuard','kaListen'];
 (async()=>{
  try{
   await Promise.race([Promise.all(required.map(k=>{

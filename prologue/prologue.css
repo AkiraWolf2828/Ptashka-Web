@@ -44,3 +44,13 @@ button:focus-visible,a:focus-visible{outline:2px solid #efcc96;outline-offset:3p
 #back[data-focus="daughter"]{transform-origin:68% 36%}
 @media(max-aspect-ratio:3/4){#back.dinner[data-focus="father"]{background-position:28% center;transform-origin:56% 36%}#back.dinner[data-focus="daughter"]{background-position:72% center;transform-origin:44% 36%}}
 #back.embrace{background-position:50% 32%;filter:brightness(.93)}
+
+/* The first exchange uses editorial cuts; dialogue never sits behind the frame. */
+#back[data-opening=true]{background-position:center 40%;filter:saturate(.91)}
+#back.openReturn{background-position:center 48%;filter:saturate(.79) brightness(.87)}
+#back.openPatrol,#back.openTorch{filter:saturate(.84) brightness(.88)}
+#back.openBowl{background-position:center 58%}
+@media (max-aspect-ratio:3/4) {
+ #back.openKneel{background-position:49% 53%}
+ #back.openComfort{background-position:52% 50%}
+}
