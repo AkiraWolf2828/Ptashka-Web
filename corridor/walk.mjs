@@ -13,6 +13,7 @@ import {northResidence} from './north-residence-v1.mjs';
 import {residencePlan} from './residence-v1.mjs';
 import {innerYard,inRect} from './courtyard-v1.mjs';
 import {pavingRuns} from './paving-v1.mjs';
+import {addFirstPondLife,pondSaveFallback} from './pond-v1.mjs';
 
 const $=id=>document.getElementById(id);
 const view=$('view'), main=$('walk'), guide=$('guide'), stick=$('stick'), label=$('portal'), enter=$('enter');
@@ -362,7 +363,6 @@ function start(){
   if(j%4===0)box(x,4.24,-12.95,.19,.09,4.56,mahogany);
  }
  const courtFloor=surface('#737d81',stone);loadTex('stone.webp',[courtFloor],{bump:.012,repeatX:8,repeatY:8});
- box(18,-.34,-11,24,.34,31,courtFloor);
  box(6.8,-.52,3.6,8.9,.61,20.5,courtFloor);
  box(6.77,-.534,-8.70,8.91,.54,4.35,courtFloor);
  const borderStone=surface('#aeaa9b',stone,.61), bankRock=surface('#686c6c',stone,.8);
@@ -378,41 +378,82 @@ function start(){
  const water=surface('#92acb2',waterMap,.34,.11,{emissive:'#233538',emissiveIntensity:.28});
  const boxArea=(r,y,h,m)=>box((r.x0+r.x1)*.5,y,(r.z0+r.z1)*.5,r.x1-r.x0,h,r.z1-r.z0,m);
  const Y=innerYard.bounds,W=innerYard.pool;
- // One level yard, cut out at the basin; the water never covers a walkable surface.
+ // The nearest pond is a single, shallow basin. The saved world grid and main crossing stay fixed.
+ const pondOldFoundation={x0:6,x1:30,z0:-26.5,z1:4.5};
+ for(const a of [
+  {...pondOldFoundation,x1:W.x0},{...pondOldFoundation,x0:W.x1},
+  {x0:W.x0,x1:W.x1,z0:pondOldFoundation.z0,z1:W.z0},
+  {x0:W.x0,x1:W.x1,z0:W.z1,z1:pondOldFoundation.z1}
+ ])boxArea(a,-.34,.34,courtFloor);
  groundPaving.push(Y);pavingHoles.push(W,...innerYard.lawns);
- boxArea(W,-.136,.045,water);
  for(const a of innerYard.lawns)boxArea(a,-.045,.106,lawnMaterial);
- for(const x of [W.x0,W.x1]){
-   box(x,-.098,(W.z0+W.z1)/2,.23,.33,W.z1-W.z0+.2,bankRock);
-   box(x,.043,(W.z0+W.z1)/2,.278,.074,W.z1-W.z0+.22,borderStone);
-   const length=W.z1-W.z0;
-   for(let j=0;j<14;j++){
-     const z=W.z0+(j+.5)*length/14;
-     if(innerYard.bridges.some(b=>z>=b.z0-.35&&z<=b.z1+.35))continue;
-     box(x,.085,z,.31,.025,.024,iron);
+ const runPondLife=addFirstPondLife(scene,W,waterMap,{lit:litDesktop});
+ const paleStone=surface('#c1b9a2',stone,.81),stoneBead=surface('#a49e85',stone,.87);
+ const pierFoot=new CylinderGeometry(.071,.109,1,6),pierNeck=new CylinderGeometry(.087,.054,1,8);
+ // Beveled piers, low spindle rails, and openings at the bridge and at two viewing bays.
+ function fenceRail(x,z0,x1,z1,{bridge=false,height=.43,finish=()=>0}={}){
+  const dx=x1-x,dz=z1-z0,L=Math.hypot(dx,dz);if(L<.075)return;
+  const angle=-Math.atan2(dz,dx),ux=dx/L,uz=dz/L;
+  const span=bridge?.50:.65,n=Math.max(1,Math.round(L/span)),piece=L/n;
+  const stretch=(height-.119)/.311,shaft=y=>.119+(y-.119)*stretch;
+  for(let i=0;i<n;i++){
+   const u=(i+.5)*piece,cx=x+u*ux,cz=z0+u*uz,cy=finish(cx,cz);
+   const rz=bridge?Math.atan2(finish(cx+.015,cz)-finish(cx-.015,cz),.030):0;
+   block(cx,cy+height,cz,piece+(bridge?.012:.003),.101,.129,paleStone,angle,boxG,0,rz);
+   block(cx,cy+height-.067,cz,piece-.009,.035,.109,stoneBead,angle,boxG,0,rz);
+   block(cx,cy+.119,cz,piece-.011,.059,.139,borderStone,angle,boxG,0,rz);
+   for(const s of [-1,1]){
+    const a=u+s*piece*.24,px=x+a*ux,pz=z0+a*uz,py=finish(px,pz);
+    block(px,py+shaft(.204),pz,.98,.131*stretch,.98,paleStone,angle,pierFoot);
+    block(px,py+shaft(.284),pz,1,.088*stretch,1,stoneBead,angle,pierNeck);
+    box(px,py+shaft(.352),pz,.111,.075*stretch,.111,borderStone,angle);
    }
+  }
+  for(const u of [0,L]){
+   const px=x+u*ux,pz=z0+u*uz,py=finish(px,pz);
+   box(px,py+.096,pz,.24,.14,.24,borderStone,angle);
+   box(px,py+height*.56,pz,.183,height*.76,.183,paleStone,angle);
+   box(px,py+height+.032,pz,.235,.079,.235,stoneBead,angle);
+   block(px,py+height+.113,pz,.106,.074,.106,paleStone,angle,sphere);
+  }
+ }
+ const bridge=innerYard.bridges[0],bridgeZ=(bridge.z0+bridge.z1)/2,pondBridgeWidth=bridge.z1-bridge.z0;
+ for(const x of [W.x0,W.x1]){
+  const mid=(W.z0+W.z1)/2,zlen=W.z1-W.z0,c=(x===W.x0?.062:-.062);
+  box(x,-.258,mid,.29,.61,zlen+.13,bankRock);
+  box(x,.056,mid,.291,.113,zlen+.18,borderStone);
+  box(x,.118,mid,.326,.047,zlen+.18,stoneBead);
+  for(const [a,b] of [[W.z0+.2,bridge.z0-.43],[bridge.z1+.39,-10.51],[-9.21,W.z1-.21]]){
+   fenceRail(x+c,a,x+c,b);
+  }
  }
  for(const z of [W.z0,W.z1]){
-   box((W.x0+W.x1)/2,-.102,z,W.x1-W.x0,.31,.24,bankRock);
-   box((W.x0+W.x1)/2,.043,z,W.x1-W.x0+.16,.074,.29,borderStone);
+  const x=(W.x0+W.x1)*.5,w=W.x1-W.x0,c=(z===W.z0?.073:-.073);
+  box(x,-.258,z,w,.60,.24,bankRock);
+  box(x,.057,z,w-.19,.112,.29,borderStone);
+  box(x,.116,z,w-.23,.047,.31,stoneBead);
+  fenceRail(W.x0+.24,z+c,W.x1-.24,z+c);
  }
- for(const bridge of innerYard.bridges){
-   const z=(bridge.z0+bridge.z1)*.5,w=bridge.z1-bridge.z0;
-   bridgePaving(bridge,courtyardElevation);
-   const pieces=16,span=(bridge.x1-bridge.x0)/pieces;
-   function slope(x){const lo=x-.007,hi=x+.007;return Math.atan2(courtyardElevation(hi,z)-courtyardElevation(lo,z),.014);}
-   for(let j=0;j<pieces;j++){
-     const x=bridge.x0+(j+.5)*span,high=courtyardElevation(x,z),rz=slope(x);
-     block(x,high-.151,z,span+.022,.26,w+.24,borderStone,0,boxG,0,rz);
-     for(const side of [bridge.z0-.088,bridge.z1+.088]){
-       block(x,high+.72,side,span+.014,.102,.127,carved,0,boxG,0,rz);
-       block(x,high+.18,side,span+.014,.062,.117,mahogany,0,boxG,0,rz);
-       if(j%2===0){
-        box(x,high+.44,side,.10,.52,.11,carved);
-        box(x,high+.778,side,.128,.045,.147,gold);
-       }
-     }
-   }
+ bridgePaving(bridge,courtyardElevation);
+ const count=21,dx=(bridge.x1-bridge.x0)/count;
+ for(let j=0;j<count;j++){
+  const x=bridge.x0+(j+.5)*dx,y=courtyardElevation(x,bridgeZ);
+  const a=Math.atan2(courtyardElevation(x+.01,bridgeZ)-courtyardElevation(x-.01,bridgeZ),.02);
+  block(x,y-.209,bridgeZ,dx+.022,.362,pondBridgeWidth+.30,bankRock,0,boxG,0,a);
+  for(const z of [bridge.z0-.155,bridge.z1+.155]){
+   block(x,y-.062,z,dx-.013,.173,.129,j%4?borderStone:paleStone,0,boxG,0,a);
+   block(x,y+.028,z,dx+.004,.044,.159,stoneBead,0,boxG,0,a);
+  }
+ }
+ for(const z of [bridge.z0-.106,bridge.z1+.106]){
+  const xf=x=>courtyardElevation(x,bridgeZ);
+  const sections=[bridge.x0+.05,bridge.x0+1.50,(bridge.x0+bridge.x1)*.5,bridge.x1-1.50,bridge.x1-.05];
+  fenceRail(sections[0],z,sections.at(-1),z,{bridge:true,height:.69,finish:xf});
+  for(const x of sections.slice(1,-1)){
+   const h=xf(x);box(x,h+.379,z,.162,.757,.206,paleStone);
+   box(x,h+.749,z,.224,.098,.253,stoneBead);
+   block(x,h+.831,z,.122,.109,.122,paleStone,0,sphere);
+  }
  }
  // A distant enclosure and roofs outside the playable footprint establish the
  // courtyard view without opening its navigation yet.
@@ -1007,7 +1048,8 @@ function start(){
  const progress=window.PTASHKA_PROGRESS,query=new URLSearchParams(location.search),saved=progress?.read();
  if(query.get('from')!=='cabinet'&&(query.get('resume')==='1'||saved?.active==='walk')){
   const w=saved?.walk;
-  if(w&&walkable(w.x,w.z)){x=w.x;z=w.z;yaw=w.yaw;pitch=Math.max(-.62,Math.min(.59,w.pitch));}
+  const point=w&&(walkable(w.x,w.z)?w:pondSaveFallback(w.x,w.z,W));
+  if(point&&walkable(point.x,point.z)){x=point.x;z=point.z;yaw=w.yaw;pitch=Math.max(-.62,Math.min(.59,w.pitch));}
  }
  let walkClaimed=false,nextSave=0,snapshot='';
  function storeWalk(claim=false){
@@ -1069,7 +1111,7 @@ function start(){
   if(zone!==n){zone=n;$('place').textContent={...imperialLabels,sideGallery:'Боковая галерея',eastGardenPassage:'Переход между садами',eastGarden:'Восточный сад',eastGardenBridge:'Мост в Восточном саду',gardenPassage:'Садовый проход',gardenPavilion:'Садовый павильон',garden:'Сад при покоях',northPassage:'Северный проход',privateCourt:'Северный двор при покоях',eastPassage:'Восточный проход',residence:'Первый жилой двор',bridge:'Мост над водоёмом',lawn:'Газон внутреннего двора',courtyard:'Внутренний двор',gate:'Порог внутреннего двора',turn:'Поворот галереи',cabinet:'Дверь кабинета',gallery:'Дворцовая галерея'}[zone];}
   enter.hidden=!near;
   const exterior=exteriorGateHints.find(g=>Math.hypot(g.x-x,g.z-z)<2.1);
-  const message=exterior?exterior.text+' · пока закрыто':n==='gate'?'Во дворе можно идти по камню, по траве и через мосты.':n==='courtyard'&&x>33.37&&Math.abs(z-east.z)<1.9?'Восточные ворота ведут к жилому двору.':n==='privateCourt'&&z<-43.0&&Math.abs(x-NG.x)<1.9?'Ворота в сад открыты.':n==='garden'&&z<-70.3&&Math.abs(x-gn.x)<1.9?'Ворота ведут в дальнюю садовую галерею.':n==='eastGarden'&&x>88.1&&Math.abs(z-ee.z)<1.9?'Боковая галерея открыта.':n==='sideGallery'&&z<S.end.z+1.5?'Дальше открывается садовый двор.':n==='residence'&&z<-23.45&&Math.abs(x-narrowX)<1.9?'Северные ворота открыты.':n==='residence'&&x>60.10&&Math.abs(z-re.z)<1.7?'Проход к личным покоям открыт.':n==='courtyard'&&z>-5.68&&Math.abs(x-south.x)<1.9?'Южный проход ведёт к приёмной и стражам.':'';
+  const message=exterior?exterior.text+' · пока закрыто':n==='gate'?'Пруд можно обойти по берегу или перейти по каменному мосту.':n==='courtyard'&&x>33.37&&Math.abs(z-east.z)<1.9?'Восточные ворота ведут к жилому двору.':n==='privateCourt'&&z<-43.0&&Math.abs(x-NG.x)<1.9?'Ворота в сад открыты.':n==='garden'&&z<-70.3&&Math.abs(x-gn.x)<1.9?'Ворота ведут в дальнюю садовую галерею.':n==='eastGarden'&&x>88.1&&Math.abs(z-ee.z)<1.9?'Боковая галерея открыта.':n==='sideGallery'&&z<S.end.z+1.5?'Дальше открывается садовый двор.':n==='residence'&&z<-23.45&&Math.abs(x-narrowX)<1.9?'Северные ворота открыты.':n==='residence'&&x>60.10&&Math.abs(z-re.z)<1.7?'Проход к личным покоям открыт.':n==='courtyard'&&z>-5.68&&Math.abs(x-south.x)<1.9?'Южный проход ведёт к приёмной и стражам.':'';
   main.dataset.surface=patch?.surface||'stone';main.dataset.district=n==='eastGardenBridge'?n:extension?.id||'';
   if(message!==label.textContent){label.textContent=message;label.hidden=!message;}
  }
@@ -1110,6 +1152,7 @@ function start(){
    if(halo){mesh.quaternion.copy(camera.quaternion);mesh.material.opacity=.24+f;}
    else mesh.material.emissiveIntensity=1.75+f;
   }
+  runPondLife(reduced?null:t);
   if(!reduced){waterMap.offset.x=(t*.000007)%1;waterMap.offset.y=(t*.000011)%1;}
   renderer.render(scene,camera);
  }

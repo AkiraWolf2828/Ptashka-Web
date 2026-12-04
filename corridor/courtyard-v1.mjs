@@ -4,8 +4,7 @@ export const innerYard=Object.freeze({
  bounds:{x0:10.08,x1:34.52,z0:-21.14,z1:-4.90},
  pool:{x0:19.2,x1:23.8,z0:-19.63,z1:-7.36},
  bridges:[
-  {id:'mainBridge',x0:18.33,x1:24.67,z0:-14.17,z1:-11.73,crest:.22},
-  {id:'sideBridge',x0:18.46,x1:24.54,z0:-9.91,z1:-8.05,crest:.15}
+  {id:'mainBridge',x0:18.33,x1:24.67,z0:-14.17,z1:-11.73,crest:.22}
  ],
  lawns:[
   {id:'oldLawn',x0:10.94,x1:16.05,z0:-19.72,z1:-15.27},
