@@ -513,7 +513,7 @@ function start(){
  shutGate(south.x,Y.z1-.17,0,south.open);
  shutGate(north.x,Y.z0-.16,Math.PI,north.open);
  function lanternStand(x,z){
-   box(x,.076,z,.44,.14,.42,plinth);box(x,.19,z,.36,.15,.35,borderStone);
+   box(x,.076,z,.39,.14,.38,plinth);box(x,.19,z,.36,.15,.35,borderStone);
    box(x,.29,z,.28,.10,.27,plinth);
    cyl(x,.79,z,.092,1.11,mahogany);cyl(x,.362,z,.115,.097,agedBrass);
    cyl(x,1.276,z,.121,.092,carved);cyl(x,1.324,z,.15,.063,agedBrass);
@@ -550,8 +550,8 @@ function start(){
   for(const [q,axis] of [[.23,1],[.77,-1]]){
    const f=alongX?x0+w*q:x0,g=alongX?z0:z0+w*q,L=Math.min(1.05,w*.36);
    box(f,2.035,g,alongX?L:.226,1.35,alongX?.226:L,mahogany);
-   const a=alongX?[f,g+.127,Math.PI]:[f+.12,g,-Math.PI/2];
-   const b=alongX?[f,g-.127,0]:[f-.12,g,Math.PI/2];
+   const a=alongX?[f,g+.173,Math.PI]:[f+.173,g,-Math.PI/2];
+   const b=alongX?[f,g-.173,0]:[f-.173,g,Math.PI/2];
    lattice(a,L-.11,1.29,1.39,true);lattice(b,L-.11,1.29,1.39,true);
   }
  }
@@ -766,7 +766,7 @@ function start(){
   column(F.west,z);
   if(i)carvedBeam(F.west,(z+S.bays[i-1])/2,z-S.bays[i-1]);
   const panel=[F.east-.14,z,Math.PI/2];
-  local(panel,0,1.52,.087,1.72,1.79,.154,mahogany);
+  local(panel,0,1.52,.143,1.72,1.79,.154,mahogany);
   lattice(panel,1.58,1.27,1.03,true);
  }
  const railAt=F.west+.03,runs=[[F.north,F.neckNorth],[F.neckSouth,F.south]];
