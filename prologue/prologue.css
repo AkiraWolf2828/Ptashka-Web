@@ -54,3 +54,17 @@ button:focus-visible,a:focus-visible{outline:2px solid #efcc96;outline-offset:3p
  #back.openKneel{background-position:49% 53%}
  #back.openComfort{background-position:52% 50%}
 }
+
+/* An arrival screen, not a timed shot. It can scroll on a short phone display. */
+#welcome{position:absolute;inset:0;z-index:9;overflow:auto;display:flex;padding:max(24px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));background:linear-gradient(90deg,#120b09b5,#140c0a76,#120b09b5),linear-gradient(180deg,#10090923,#0c0707d4),#21120e url('welcome-doors.webp') center 44%/cover no-repeat}
+.welcome-inner{margin:auto;min-width:0;width:min(35rem,100%);padding:clamp(23px,5vw,47px) clamp(18px,6vw,48px);text-align:center;background:#140d0bf2;border:1px solid #a87c526e;border-radius:4px;box-shadow:0 12px 70px #0804038f,inset 0 0 0 5px #ad82591a}
+.welcome-kicker{margin:0 auto 10px;color:#d4a976;letter-spacing:.18em;text-transform:uppercase;font:600 11px/1.45 system-ui;letter-spacing:.21em}
+#welcome h1{font-size:clamp(45px,10vw,83px);letter-spacing:.035em;font-weight:500;line-height:.96;margin:.14em 0 .30em;color:#fae3c3;text-shadow:0 2px 6px #0007}
+.welcome-lead{font-size:clamp(18px,3vw,23px);line-height:1.32;margin:0 auto 13px;color:#f5ddbe;text-wrap:pretty;max-width:31ch}
+.welcome-guide{font-size:clamp(15px,2.4vw,17px);line-height:1.46;color:#d8bfa1;text-wrap:pretty;margin:0 auto 21px;max-width:41ch}
+#start-story{min-height:49px;min-width:182px;border-color:#e4b587;background:#dfb689;color:#24150d;padding:11px 20px}
+#start-story:hover{background:#f4d0a6}
+#start-story[aria-disabled=true],#start-story:disabled{opacity:.68;cursor:default}
+#welcome-status{margin:12px auto 0;color:#d4b99b;font:500 12px/1.45 system-ui;min-height:1.45em}
+#captions:focus:not(:focus-visible){outline:none}
+@media(max-height:460px){.welcome-inner{padding-block:19px}#welcome h1{font-size:clamp(36px,8vh,60px)}.welcome-guide{margin-bottom:13px}}

@@ -217,7 +217,7 @@ function finish(){
  if(transfer)$('replay').focus({preventScroll:true});
 }
 function begin(){
- finished=false;elapsed=0;index=-1;end.hidden=true;captions.hidden=false;$('bar').hidden=false;pause.disabled=false;
+ finished=false;elapsed=0;index=-1;progress.style.transform='scaleX(0)';end.hidden=true;captions.hidden=false;$('bar').hidden=false;pause.disabled=false;
  render(0);resume();
 }
 pause.onclick=()=>playing?suspend():resume();
@@ -227,22 +227,27 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden){stamp=null;cancelAnimationFrame(frame);frame=0;if(playing)for(const a of anims)a.pause();}
  else if(playing&&!finished){for(const a of anims)a.play();if(!frame)frame=requestAnimationFrame(tick);}
 });
-// The first caption and picture can start without decoding the rest of the film.
-const openingReady=fetchArt(sources[0]);
-const laterReady=Promise.allSettled(sources.slice(1).map(s=>fetchArt(s)));
-let opened=false;
-function beginWhenReady(){
- if(opened||finished)return;
- opened=true;begin();
-}
-if(art.openOutburst){
- hintImages(0);beginWhenReady();
-}else{
- openingReady.then(beginWhenReady).catch(beginWhenReady);
- // Even if the webview blocks image delivery, the dialogue remains playable.
- setTimeout(beginWhenReady,4500);
-}
-Promise.allSettled([openingReady,laterReady]).then(()=>{
+// Keep the clock and the first shot stopped until the visitor chooses to start.
+const welcome=$('welcome'), start=$('start-story'), welcomeStatus=$('welcome-status');
+const openingReady=fetchArt(sources[0]).then(()=>{
+ if(!art.openOutburst)return;
+ hintImages(0);
+ // Warm only the first image; never wait for the other scenes to decode.
+ const first=warmed.get('openOutburst');
+ if(first?.decode)return first.decode().catch(()=>{});
+});
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+let requested=false, opened=false;
+start.disabled=false;
+start.addEventListener('click',async()=>{
+ if(requested)return;
+ requested=true;start.setAttribute('aria-disabled','true');
+ welcomeStatus.textContent='Готовим первый кадр…';
+ const laterReady=Promise.allSettled(sources.slice(1).map(s=>fetchArt(s)));
+ await Promise.race([openingReady,wait(4500)]);
+ opened=true;welcome.hidden=true;scene.hidden=false;
+ begin();captions.focus({preventScroll:true});
+ Promise.allSettled([openingReady,laterReady]).then(()=>{
  scene.dataset.mediaReady=String(Boolean(art.openOutburst&&art.hall&&art.dinner));
  if(!opened||finished||index<0)return;
  const shot=shots[index];
@@ -250,5 +255,6 @@ Promise.allSettled([openingReady,laterReady]).then(()=>{
    const picture=art[shot.bg];if(picture&&shot.bg!=='hall')back.style.backgroundImage='url("'+picture+'")';
  }
  hintImages(index);
+});
 });
 })();
