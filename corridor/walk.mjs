@@ -2,7 +2,7 @@ import {
  WebGLRenderer,Scene,PerspectiveCamera,FogExp2,Color,Vector2,Vector3,Group,Mesh,InstancedMesh,Object3D,
  BoxGeometry,CylinderGeometry,SphereGeometry,IcosahedronGeometry,PlaneGeometry,TorusGeometry,CircleGeometry,BufferGeometry,Float32BufferAttribute,Shape,Path,ShapeGeometry,CanvasTexture,TextureLoader,RepeatWrapping,EquirectangularReflectionMapping,
  SRGBColorSpace,ACESFilmicToneMapping,MeshStandardMaterial,MeshBasicMaterial,AmbientLight,HemisphereLight,
- DirectionalLight,AdditiveBlending,DoubleSide,PCFSoftShadowMap
+ DirectionalLight,PointLight,AdditiveBlending,DoubleSide,PCFSoftShadowMap
 } from 'three';
 import {palace,walkable,step,courtyardAt,courtyardElevation,residenceAt,northResidenceAt,gardenAt,eastGardenAt,sideGalleryAt,imperialAt,terrainElevation} from './layout.mjs';
 import {imperialWing,imperialLabels} from './imperial-wing-v1.mjs';
@@ -169,12 +169,12 @@ function start(){
  const paperMap=fiber();
  const paper=surface('#b9a184',paperMap,.77,0,{emissive:'#e6ab60',emissiveIntensity:.43,emissiveMap:paperMap});
  const lanternPaper=surface('#e9c78e',paperMap,.72,0,{emissive:'#edab61',emissiveIntensity:1.75,emissiveMap:paperMap});
- const ornament=surface('#f3d9b8',null,.52,.09);
+ const ornament=surface('#f3d9b8',null,.52,.09),pondGateArt=surface('#f4d0a6',null,.62,.08);
  const beamTrim=surface('#e5b97c',null,.53,.13);
  loadTex('lacquer.webp',[red,redLit,carved],{bump:.020});
  loadTex('stone.webp',[white,plinth],{bump:.019});
  loadTex('plaster.webp',[plaster],{bump:.014});
- loadTex('filigree.webp',[ornament,beamTrim],{bump:.010});
+ loadTex('filigree.webp',[ornament,beamTrim,pondGateArt],{bump:.010});
  const silk=surface('#843a2b',null,.88),coverSilk=surface('#813d42',wood,.88),agedBrass=surface('#af8852',null,.62,.18);const darkRoof=surface('#343e46',null,.83), edgeRoof=surface('#6e6445',null,.79);
  const boxG=new BoxGeometry(1,1,1),cylG=new CylinderGeometry(1,1,1,16),sphere=new SphereGeometry(1,16,10),plane=new PlaneGeometry(1,1);
  const hexTop=new CylinderGeometry(.226,.315,1,6),hexBase=new CylinderGeometry(.245,.224,1,6),hexPaper=new CylinderGeometry(.208,.177,.455,6);
@@ -388,7 +388,17 @@ function start(){
  groundPaving.push(Y);pavingHoles.push(W,...innerYard.lawns);
  for(const a of innerYard.lawns)boxArea(a,-.045,.106,lawnMaterial);
  const runPondLife=addFirstPondLife(scene,W,waterMap,{lit:litDesktop});
- const paleStone=surface('#c1b9a2',stone,.81),stoneBead=surface('#a49e85',stone,.87);
+ const paleStone=surface('#c0b9ab',stone,.77),stoneBead=surface('#928773',stone,.83);
+ const bridgeMedal=surface('#a1865f',stone,.71,.13),carvedStone=surface('#8b7c65',stone,.89);
+ const medalShell=new CylinderGeometry(.093,.099,1,16),petalRelief=new SphereGeometry(1,8,6);
+ function relief(x,y,z,side){
+  block(x,y,z,.99,.029,.99,carvedStone,0,medalShell,Math.PI/2);
+  block(x,y,z+side*.021,.027,.030,.023,bridgeMedal,0,sphere);
+  for(let j=0;j<5;j++){
+   const a=j*Math.PI*2/5;
+   block(x+Math.cos(a)*.045,y+Math.sin(a)*.045,z+side*.022,.028,.015,.016,bridgeMedal,0,petalRelief,0,a);
+  }
+ }
  const pierFoot=new CylinderGeometry(.071,.109,1,6),pierNeck=new CylinderGeometry(.087,.054,1,8);
  // Beveled piers, low spindle rails, and openings at the bridge and at two viewing bays.
  function fenceRail(x,z0,x1,z1,{bridge=false,height=.43,finish=()=>0}={}){
@@ -443,6 +453,7 @@ function start(){
   for(const z of [bridge.z0-.155,bridge.z1+.155]){
    block(x,y-.062,z,dx-.013,.173,.129,j%4?borderStone:paleStone,0,boxG,0,a);
    block(x,y+.028,z,dx+.004,.044,.159,stoneBead,0,boxG,0,a);
+   if(j%3===1)relief(x,y-.033,z+(z>bridgeZ?.071:-.071),z>bridgeZ?1:-1);
   }
  }
  for(const z of [bridge.z0-.106,bridge.z1+.106]){
@@ -553,6 +564,44 @@ function start(){
  shutGate(Y.x1+.26,east.z,Math.PI/2,true);
  shutGate(south.x,Y.z1-.17,0,south.open);
  shutGate(north.x,Y.z0-.16,Math.PI,north.open);
+ // Warm local light and a phoenix panel borrowed from the cabinet's palette;
+ // the rest of the palace retains its current lighting.
+ const pondGate=[Y.x1+.26,east.z,Math.PI/2];
+ const pondBronze=surface('#a78350',null,.61,.29),darkLacquer=surface('#4e382c',wood,.69);
+ local(pondGate,0,3.98,-.53,2.038,.78,.145,darkLacquer);
+ local(pondGate,0,3.982,-.61,1.77,.753,.032,pondGateArt);
+ for(const y of [3.59,4.37])local(pondGate,0,y,-.608,2.11,.039,.096,pondBronze);
+ for(const side of [-1,1]){
+  const i=side*1.196;
+  local(pondGate,i,3.945,-.57,.246,.63,.089,red);
+  local(pondGate,i,4.31,-.567,.332,.07,.155,pondBronze);
+  local(pondGate,side*1.56,4.22,-.427,.294,.13,.28,teal);
+  local(pondGate,side*1.56,4.13,-.431,.225,.06,.237,pondBronze);
+  local(pondGate,side*1.57,3.65,-.396,.401,.12,.27,carved);
+ }
+ for(let j=0;j<12;j++){
+  const u=(j-5.5)*.291;
+  local(pondGate,u,4.315,-.654,.093,.083,.05,[teal,pondBronze,timber][j%3]);
+ }
+ const pools=[
+  [16.29,-14.70,13.2],[16.29,-11.25,10.6],
+  [25.39,-14.51,10.1],[25.39,-11.27,12.8]
+ ];
+ for(const [x,z,intensity] of (litDesktop?pools:[pools[0],pools[3]])){
+  const light=new PointLight('#ffbb78',intensity,5.6,2);
+  light.position.set(x,1.71,z);scene.add(light);
+  overlay(x+.38,.012,z,1.24,shadow,false,.73,.11);
+ }
+ const pondRock=new IcosahedronGeometry(1,1),courtyardMoss=surface('#4e5441',stone,.99),blackRock=surface('#5c584c',stone,.96);
+ for(const tree of innerYard.trees){
+  for(let j=0;j<7;j++){
+   const a=j*2.399+tree.variant*.58,r=.14+seed(j+tree.variant*27)*.11;
+   const x=tree.x+Math.cos(a)*r,z=tree.z+Math.sin(a)*r;
+   block(x,.038,z,.093+seed(j+19)*.043,.071+seed(j+10)*.055,.084,j%3?blackRock:courtyardMoss,a,pondRock,.16,.22);
+  }
+  overlay(tree.x,.019,tree.z,2.14,shadow,false,.67,.34);
+ }
+
  function lanternStand(x,z){
    box(x,.076,z,.39,.14,.38,plinth);box(x,.19,z,.36,.15,.35,borderStone);
    box(x,.29,z,.28,.10,.27,plinth);
