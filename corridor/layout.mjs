@@ -1,4 +1,5 @@
-import {yardAt,courtyardElevation} from './courtyard-v1.mjs';
+import {yardAt,courtyardElevation,innerYard} from './courtyard-v1.mjs';
+import {residenceAt,residencePlan} from './residence-v1.mjs';
 // Fixed palace coordinates in metres (Y up). The yard and its lawn meet the gallery without a scene change.
 export const palace={
   rooms:{
@@ -8,19 +9,23 @@ export const palace={
       {id:'eastTurn',x0:-1.85,x1:10.1,z0:-14.8,z1:-11.1},
     ]},
     courtyard:{id:'courtyard',label:'Внутренний двор',anchor:[10.3,0,-12.95]},
+    eastPassage:{id:'eastPassage',label:'Восточный проход',entry:residencePlan.entries.fromYard},
+    residence:{id:'residence',label:'Первый жилой двор',entry:residencePlan.entries.toCourt},
     garden:{id:'garden',label:'Сад',planned:true,accessFrom:'courtyard'},
   },
   portals:{
     cabinetDoor:{id:'cabinetDoor',between:['cabinet','gallery'],at:[0,0,9.32],landing:[0,7.65],facing:[0,1],href:'../?cabinet=1&from=corridor'},
-    courtyardGate:{id:'courtyardGate',between:['gallery','courtyard'],at:[10.15,0,-12.95],landing:[10.65,-12.95],facing:[1,0]}
+    courtyardGate:{id:'courtyardGate',between:['gallery','courtyard'],at:[10.15,0,-12.95],landing:[10.65,-12.95],facing:[1,0]},
+    eastGate:{id:'eastGate',between:['courtyard','eastPassage'],at:[innerYard.exits.east.x,0,innerYard.exits.east.z],facing:[1,0]},
+    residenceGate:{id:'residenceGate',between:['eastPassage','residence'],at:[residencePlan.entries.toCourt.x,0,residencePlan.entries.toCourt.z],facing:[1,0]}
   },
   route:{spawn:{x:0,z:7.64,yaw:0},turnAt:-12.95,thresholdX:10.15}
 };
 const contains=({x0,x1,z0,z1},x,z)=>x>=x0&&x<=x1&&z>=z0&&z<=z1;
 export const courtyardAt=yardAt;
-export {courtyardElevation};
+export {courtyardElevation,residenceAt};
 export function walkable(x,z){
- return !!courtyardAt(x,z)||palace.rooms.gallery.walkable.some(a=>contains(a,x,z));
+ return !!residenceAt(x,z)||!!courtyardAt(x,z)||palace.rooms.gallery.walkable.some(a=>contains(a,x,z));
 }
 export function step(x,z,dx,dz){
  // Separate axes let a walker slide along a wall instead of getting stuck.

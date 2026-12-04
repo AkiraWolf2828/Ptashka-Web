@@ -46,7 +46,8 @@
     const p=(document.getElementById('walk')?.dataset.position||'0,7.64,0').split(',').map(Number);
     const x=Number.isFinite(p[0])?p[0]:0,z=Number.isFinite(p[1])?p[1]:7.64;
     const surface=document.getElementById('walk')?.dataset.surface;
-    const label=x>10.23?(surface==='bridge'?'Мост над водоёмом':surface==='grass'?'Газон внутреннего двора':'Внутренний двор'):x>8.04?'Порог внутреннего двора':x>1.92||z<-10.9?'Поворот галереи':z>6.1?'У двери кабинета':'Крытая галерея';
+    const district=document.getElementById('walk')?.dataset.district;
+    const label=district==='residence'?'Первый жилой двор':district==='eastPassage'?'Восточный проход':x>10.23?(surface==='bridge'?'Мост над водоёмом':surface==='grass'?'Газон внутреннего двора':'Внутренний двор'):x>8.04?'Порог внутреннего двора':x>1.92||z<-10.9?'Поворот галереи':z>6.1?'У двери кабинета':'Крытая галерея';
     return {x,z,label,zone:'emperor',wing:'Дворцовая галерея'};
   }
   return null;
@@ -140,7 +141,7 @@
  }
  function near(){
   map.setAttribute('viewBox',plan.playable.localView.join(' '));map.setAttribute('class','ptmap-svg ptmap-near');
-  map.append(sv('rect',{x:-15,y:-28,width:57,height:54,fill:'#211a18'}));
+  map.append(sv('rect',{x:-15,y:-30,width:83,height:56,fill:'#211a18'}));
   const rect=(x,y,w,h,cls)=>sv('rect',{x,y,width:w,height:h,rx:.24,class:cls});
   const rectArea=(a,cls)=>rect(a.x0,a.z0,a.x1-a.x0,a.z1-a.z0,cls);
   map.append(rect(-5.3,9.3,10.6,13.2,'ptmap-live'),rect(-2.2,-15.0,4.4,24.3,'ptmap-live'),rect(-2.2,-15.0,12.35,4.1,'ptmap-live'));
@@ -151,9 +152,15 @@
   const pool=rectArea(yard.pool,'ptmap-live');pool.setAttribute('style','fill:#456875;stroke:#93aeb0;stroke-width:.18');map.append(pool);
   for(const a of yard.bridges){const bridge=rectArea(a,'ptmap-live');bridge.setAttribute('style','fill:#ae8961;stroke:#f2d394;stroke-width:.18');map.append(bridge);}
   for(const a of yard.trees)map.append(sv('circle',{cx:a.x,cy:a.z,r:.55,fill:'#223529',stroke:'#aec798','stroke-width':'.13'}));
-  map.append(sv('path',{d:'M0 17 V-12.95 H10.15',fill:'none',stroke:'#e9be78','stroke-width':'.25','stroke-dasharray':'.5 .55'}));
+  const r=plan.playable.residence;
+  for(const a of r.approach){const view=rectArea(a,'ptmap-live');view.setAttribute('style','fill:#735b3d;stroke:#bf9d6f;stroke-width:.10');map.append(view);}
+  const court=rectArea(r.bounds,'ptmap-live');court.setAttribute('style','fill:#574736;stroke:#b79d76');map.append(court);
+  for(const a of r.lawns){const lawn=rectArea(a,'ptmap-live');lawn.setAttribute('style','fill:#536c47;stroke:#9bb581');map.append(lawn);}
+  for(const a of r.paths){const path=rectArea(a,'ptmap-live');path.setAttribute('style','fill:#927b57;stroke:#a18a69;stroke-width:.10');map.append(path);}
+  for(const a of r.trees)map.append(sv('circle',{cx:a.x,cy:a.z,r:.55,fill:'#223529',stroke:'#aec798','stroke-width':'.13'}));
+  map.append(sv('path',{d:'M0 17 V-12.95 H10.15 M34.78 -12.95 H40.75 V-17.44 H45.1',fill:'none',stroke:'#e9be78','stroke-width':'.25','stroke-dasharray':'.5 .55'}));
   const text=(x,y,s)=>sv('text',{x,y,'text-anchor':'middle',class:'ptmap-localtext'},s);
-  map.append(text(0,21.04,'Кабинет'),text(-8.1,-3,'Крытая галерея'),text(14.55,-22.3,'Газоны'),text(21.5,-17.2,'Водоём'),text(21.5,-14.85,'Главный мост'),text(21.5,-7.51,'Боковой мост'),text(28.0,-22.3,'Внутренний двор'),text(37.1,-13.75,'Ворота'),text(37.1,-12.1,'закрыты'));
+  map.append(text(0,21.04,'Кабинет'),text(-8.1,-3,'Крытая галерея'),text(14.55,-22.3,'Газоны'),text(21.5,-17.2,'Водоём'),text(21.5,-14.85,'Главный мост'),text(21.5,-7.51,'Боковой мост'),text(28.0,-22.3,'Внутренний двор'),text(35.9,-9.6,'Восточный проход'),text(53.8,-26.0,'Первый жилой двор'),text(63.9,-17.1,'Закрытые'),text(63.9,-15.65,'ворота'));
   map.append(sv('path',{d:'M-12 -20 V-24 M-12.9 -23 L-12 -24.1 L-11.1 -23',fill:'none',stroke:'#ebc489','stroke-width':'.24'}),text(-12,-24.4,'С'));
   map.append(sv('path',{d:'M-12 20v.55h5v-.55',fill:'none',stroke:'#eac07f','stroke-width':'.19'}),text(-9.5,22,'5 м'));
   mapPos=mapMarker(.52);map.append(mapPos);

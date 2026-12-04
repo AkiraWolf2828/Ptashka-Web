@@ -30,7 +30,7 @@ export const innerYard=Object.freeze({
  ],
  posts:[[11.2,-14.64],[12.15,-11.19],[16.29,-14.70],[16.29,-11.25],[25.39,-14.51],[25.39,-11.27],[32.76,-14.69],[32.76,-11.11],[27.87,-6.27],[17.14,-20.3]],
  exits:{
-  east:{x:34.74,z:-12.95,label:'Ворота к жилому крылу',next:'inner-gate',open:false},
+  east:{x:34.74,z:-12.95,label:'Ворота к жилому крылу',next:'eastPassage',open:true},
   south:{x:26.92,z:-4.96,label:'Южный проход',next:'southern-passage',open:false},
   north:{x:18.25,z:-21.14,label:'Северная галерея двора',next:'west-palaces',open:false}
  }

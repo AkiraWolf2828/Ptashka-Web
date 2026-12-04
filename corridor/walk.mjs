@@ -4,7 +4,8 @@ import {
  SRGBColorSpace,ACESFilmicToneMapping,MeshStandardMaterial,MeshBasicMaterial,AmbientLight,HemisphereLight,
  DirectionalLight,AdditiveBlending,DoubleSide,PCFSoftShadowMap
 } from 'three';
-import {palace,step,courtyardAt,courtyardElevation} from './layout.mjs';
+import {palace,step,courtyardAt,courtyardElevation,residenceAt} from './layout.mjs';
+import {residencePlan} from './residence-v1.mjs';
 import {innerYard,inRect} from './courtyard-v1.mjs';
 
 const $=id=>document.getElementById(id);
@@ -383,8 +384,8 @@ function start(){
  wallZ(Y.z1-.24,Y.x0,south.x-1.42);wallZ(Y.z1-.24,south.x+1.42,Y.x1+.34);
  wallZ(Y.z0-.23,Y.x0,north.x-1.42);wallZ(Y.z0-.23,north.x+1.42,Y.x1+.34);
  wallX(Y.x0+.225,Y.z0,-14.91);wallX(Y.x0+.225,-10.97,Y.z1);
- function shutGate(x,z,angle){
-   const anchor=[x,z,angle];door(anchor,{outer:true});
+ function shutGate(x,z,angle,open=false){
+   const anchor=[x,z,angle];door(anchor,{outer:true,open});
    const rotX=Math.cos(angle),rotZ=-Math.sin(angle);
    for(const side of [-1,1])column(x+side*1.76*rotX,z+side*1.76*rotZ,4.03);
    for(let j=-2;j<=2;j++){
@@ -394,7 +395,7 @@ function start(){
    local(anchor,0,4.67,0,4.48,.082,.15,edgeRoof);
    local(anchor,0,4.09,0,4.10,.15,.916,teal);
  }
- shutGate(Y.x1+.26,east.z,Math.PI/2);
+ shutGate(Y.x1+.26,east.z,Math.PI/2,true);
  shutGate(south.x,Y.z1-.17,0);
  shutGate(north.x,Y.z0-.16,Math.PI);
  function lanternStand(x,z){
@@ -403,6 +404,71 @@ function start(){
    box(x,1.79,z,.34,.11,.34,mahogany);overlay(x,.026,z,3.8,glow,true,.77);
  }
  for(const [x,z] of innerYard.posts)lanternStand(x,z);
+ const R=residencePlan.bounds,rx=R.x1+.19,rn=R.z0-.18,rs=R.z1+.18;
+ // Covered connection deliberately turns away from the public axis.
+ // Wall openings and floors use the same metre grid as the movement bounds.
+ function passageWall(x0,z0,x1,z1){
+  const alongX=z0===z1,w=alongX?x1-x0:z1-z0;
+  const x=(x0+x1)*.5,z=(z0+z1)*.5;
+  box(x,1.9,z,alongX?w:.185,3.8,alongX?.185:w,plaster);
+  box(x,.49,z,alongX?w:.214,.78,alongX?.214:w,mahogany);
+  box(x,.91,z,alongX?w:.227,.084,alongX?.227:w,carved);
+  for(const yy of [3.51,3.65,3.87]){
+   box(x,yy,z,alongX?w:.22,.075,alongX?.22:w,yy===3.65?ornament:carved);
+  }
+  for(const [q,axis] of [[.23,1],[.77,-1]]){
+   const f=alongX?x0+w*q:x0,g=alongX?z0:z0+w*q,L=Math.min(1.05,w*.36);
+   box(f,2.035,g,alongX?L:.226,1.35,alongX?.226:L,mahogany);
+   const a=alongX?[f,g+.127,Math.PI]:[f+.12,g,-Math.PI/2];
+   const b=alongX?[f,g-.127,0]:[f-.12,g,Math.PI/2];
+   lattice(a,L-.11,1.29,1.39,true);lattice(b,L-.11,1.29,1.39,true);
+  }
+ }
+ for(const v of [
+  [34.76,-14.76,38.94,-14.76],[34.76,-11.22,42.55,-11.22],
+  [38.94,-19.14,38.94,-14.76],[42.56,-15.73,42.56,-11.22],
+  [38.94,-19.16,44.58,-19.16],[42.55,-15.74,44.58,-15.74]
+ ])passageWall(...v);
+ // Draw the union once at each height, so adjoining legs of the passage do
+ // not put coplanar floors or ceiling panels over each other at the turn.
+ function layerUnion(areas,y,depth,mat){
+  const cuts=axis=>Array.from(new Set(areas.flatMap(a=>[a[axis+'0'],a[axis+'1']]))).sort((a,b)=>a-b);
+  const xs=cuts('x'),zs=cuts('z');
+  for(let i=1;i<xs.length;i++)for(let j=1;j<zs.length;j++){
+    const [x0,x1,z0,z1]=[xs[i-1],xs[i],zs[j-1],zs[j]],x=(x0+x1)*.5,z=(z0+z1)*.5;
+    if(areas.some(a=>inRect(a,x,z)))boxArea({x0,x1,z0,z1},y,depth,mat);
+  }
+ }
+ const covered=residencePlan.approach.slice(0,4);
+ layerUnion(residencePlan.approach,-.061,.12,yardSurface);
+ layerUnion(covered,4.14,.28,mahogany);
+ for(let j=0;j<10;j++)for(let k=0;k<8;k++){
+  const x=34.55+(j+.50)*1.01,z=-19.12+(k+.5)*1.00;
+  if(!covered.some(a=>inRect(a,x,z)))continue;
+  const y=4.0;
+  tile(x,z,1.01,1.00,(j*3+k*5)%7);
+  box(x,y,z,1.02,.105,.17,(k+j)%4===0?red:timber);
+ }
+ for(const [x,z,i] of [[36.77,-12.95,12],[40.72,-13.21,13],[40.72,-17.29,14],[43.9,-17.44,15]])lantern(x,z,i);
+ const courtPath=residencePlan.paths;
+ boxArea(R,-.059,.118,yardSurface);
+ for(const a of residencePlan.lawns)boxArea(a,-.045,.106,lawnMaterial);
+ for(let i=0;i<15;i++)for(let j=0;j<13;j++){
+  const x=44.71+(i+.50)*1.12,z=-24.62+(j+.5)*1.125;
+  if(x>R.x1||z>R.z1||!courtPath.some(a=>inRect(a,x,z)))continue;
+  tile(x,z,1.12,1.125,(i+j*3+2)%7);
+ }
+ wallX(R.x0-.16,R.z0,-18.80);wallX(R.x0-.16,-16.08,R.z1);
+ shutGate(R.x0-.13,residencePlan.entries.toCourt.z,Math.PI/2,true);
+ const re=residencePlan.exits.east,rnorth=residencePlan.exits.north,rsouth=residencePlan.exits.south;
+ wallX(rx,R.z0,re.z-1.42);wallX(rx,re.z+1.42,R.z1);
+ wallZ(rn,R.x0,rnorth.x-1.42);wallZ(rn,rnorth.x+1.42,R.x1+.19);
+ wallZ(rs,R.x0,rsouth.x-1.42);wallZ(rs,rsouth.x+1.42,R.x1+.19);
+ shutGate(rx,re.z,Math.PI/2);
+ shutGate(rnorth.x,rn,Math.PI);shutGate(rsouth.x,rs,0);
+ distantHall(51,-28.05,9.3,4.16);distantHall(57.9,-6.79,7.2,3.66);
+ for(const [x,z] of residencePlan.posts)lanternStand(x,z);
+
  const leaf=['#2e3b2b','#3e543c','#4d6448','#344e46','#67714e','#263d36'].map(c=>surface(c,null,1));const twig=new IcosahedronGeometry(1,1),treeBark=beam.clone();
  function tree(x,z,i){
   treeParts.push([x,z,i]);cyl(x,1.20,z,.115,2.64,treeBark);
@@ -417,7 +483,7 @@ function start(){
    }
   }
  }
- tree(5.54,4.9,0);tree(5.67,-3.0,1);for(const t of innerYard.trees)tree(t.x,t.z,t.variant);
+ tree(5.54,4.9,0);tree(5.67,-3.0,1);for(const t of [...innerYard.trees,...residencePlan.trees])tree(t.x,t.z,t.variant);
  for(const [x,z] of [[5.49,-3],[5.54,4.9]]){
   box(x,-.11,z,1.88,.18,1.63,plinth);box(x,-.016,z,1.60,.07,1.35,verdigris);
  }
@@ -506,12 +572,13 @@ function start(){
   const q=palace.portals.cabinetDoor;
   const d=Math.hypot(x-q.at[0],z-q.at[2]);
   near=d<2.10 && (Math.cos(yaw)<-.22||z>8.38);
-  const patch=x>10.23?courtyardAt(x,z):null;
-  const n=patch?.surface==='bridge'?'bridge':patch?.surface==='grass'?'lawn':patch?'courtyard':x>8.04?'gate':x>1.92||z<-10.9?'turn':z>6.1?'cabinet':'gallery';
-  if(zone!==n){zone=n;$('place').textContent={bridge:'Мост над водоёмом',lawn:'Газон внутреннего двора',courtyard:'Внутренний двор',gate:'Порог внутреннего двора',turn:'Поворот галереи',cabinet:'Дверь кабинета',gallery:'Дворцовая галерея'}[zone];}
+  const extension=x>34.54?residenceAt(x,z):null;
+  const patch=extension||(x>10.23?courtyardAt(x,z):null);
+  const n=extension?.id==='eastPassage'?'eastPassage':extension?.id==='residence'?'residence':patch?.surface==='bridge'?'bridge':patch?.surface==='grass'?'lawn':patch?'courtyard':x>8.04?'gate':x>1.92||z<-10.9?'turn':z>6.1?'cabinet':'gallery';
+  if(zone!==n){zone=n;$('place').textContent={eastPassage:'Восточный проход',residence:'Первый жилой двор',bridge:'Мост над водоёмом',lawn:'Газон внутреннего двора',courtyard:'Внутренний двор',gate:'Порог внутреннего двора',turn:'Поворот галереи',cabinet:'Дверь кабинета',gallery:'Дворцовая галерея'}[zone];}
   enter.hidden=!near;
-  const message=n==='gate'?'Во дворе можно идти по камню, по траве и через мосты.':x>33.42&&Math.abs(z-east.z)<2.06?'За воротами жилое крыло. Оно пока закрыто.':z>-5.68&&Math.abs(x-south.x)<1.9?'Южный проход пока закрыт.':'';
-  main.dataset.surface=patch?.surface||'stone';
+  const message=n==='gate'?'Во дворе можно идти по камню, по траве и через мосты.':n==='courtyard'&&x>33.37&&Math.abs(z-east.z)<1.9?'Восточные ворота ведут к жилому двору.':n==='residence'&&x>60.10&&Math.abs(z-re.z)<1.7?'Дальше жилое крыло пока закрыто.':n==='courtyard'&&z>-5.68&&Math.abs(x-south.x)<1.9?'Южный проход пока закрыт.':'';
+  main.dataset.surface=patch?.surface||'stone';main.dataset.district=extension?.id||'';
   if(message!==label.textContent){label.textContent=message;label.hidden=!message;}
  }
  // Stable coordinates are available for continuation and automated traversal tests.
