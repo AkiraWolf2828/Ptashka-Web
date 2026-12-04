@@ -1,4 +1,4 @@
-import {SRGBColorSpace,CanvasTexture,LinearMipmapLinearFilter,MeshBasicMaterial,BufferGeometry,Float32BufferAttribute,Group,Mesh,MeshStandardMaterial,PlaneGeometry,SphereGeometry,Color,DoubleSide} from 'three';
+import {SRGBColorSpace,CanvasTexture,LinearMipmapLinearFilter,MeshBasicMaterial,BufferGeometry,Float32BufferAttribute,Group,Mesh,MeshStandardMaterial,PlaneGeometry,CircleGeometry,RingGeometry,SphereGeometry,Color,DoubleSide} from 'three';
 export const retiredBridge={x0:18.46,x1:24.54,z0:-9.91,z1:-8.05};
 export function pondSaveFallback(x,z,pool){
  if(x<=pool.x0-.021||x>=pool.x1+.021||z<retiredBridge.z0||z>retiredBridge.z1)return null;
@@ -15,9 +15,9 @@ function mesh(v,indices,material,colors){
  if(colors)g.setAttribute('color',new Float32BufferAttribute(colors,3));
  g.computeVertexNormals();return new Mesh(g,material);
 }
-function koi(){
+function koi(palette={}){
  const fish=new Group(),profile=[[-.39,.025,.028],[-.32,.035,.038],[-.25,.063,.071],[-.13,.098,.108],[.025,.105,.122],[.17,.094,.104],[.27,.064,.071],[.326,.025,.027],[.345,.007,.008]];
- const v=[],idx=[],col=[],N=36,white=new Color('#f4dec2'),orange=new Color('#e57432'),dark=new Color('#7f301d');
+ const v=[],idx=[],col=[],N=36,white=new Color(palette.base??'#f4dec2'),orange=new Color(palette.spots??'#e57432'),dark=new Color('#7f301d');
  const spots=[[-.25,.25,.072,.77],[-.095,-.51,.115,.96],[.137,.32,.073,.95],[.278,-.32,.049,.65]];
  for(let i=0;i<profile.length;i++)for(let j=0;j<N;j++){
   const [x,h,w]=profile[i],a=j/N*Math.PI*2;
@@ -66,7 +66,7 @@ function leaf(radius,angle,i){
  group.add(mesh(v,idx,mat('#fff',{vertexColors:true,side:DoubleSide,roughness:.69,emissive:'#182a20',emissiveIntensity:.14}),c));
  return group;
 }
-function waterLily(){
+function waterLily(tint='#d68698'){
  const group=new Group(),flower=new Group();
  const petals=mat('#fff',{vertexColors:true,side:DoubleSide,roughness:.65,emissive:'#624144',emissiveIntensity:.18});
  const seedMat=mat('#c5a75f',{emissive:'#775026',emissiveIntensity:.13});
@@ -75,7 +75,7 @@ function waterLily(){
   const a=i*2.39996,r=.018+.009*(i%3),node=new Mesh(new SphereGeometry(.0037,7,5),seedMat);
   node.scale.y=1.38;node.position.set(Math.sin(a)*r,.067+.004*(i%3),Math.cos(a)*r);flower.add(node);
  }
- const pale=new Color('#f6e5cb'),rose=new Color('#d68698'),inner=new Color('#e9b69f');
+ const pale=new Color('#f6e5cb'),rose=new Color(tint),inner=new Color('#e9b69f');
  for(const [count,length,width,rise,angle] of [[11,.200,.049,.061,0],[10,.149,.046,.078,.23],[8,.103,.029,.108,.41]]){
   const v=[],idx=[],c=[],ROWS=12,ACROSS=6;
   for(let k=0;k<count;k++){
@@ -116,9 +116,8 @@ function pondGlints(scene,b,y){
  });
  return (time,reduced)=>{for(let i=0;i<lit.length;i++)lit[i].material.opacity=.26+(reduced?0:Math.sin(time*.00115+i*.79)*.022);};
 }
-export function addFirstPondLife(scene,b,waterMap,{lit=false}={}){
- const x=(b.x0+b.x1)*.5,z=(b.z0+b.z1)*.5,y=-.095;
- const skin=new Mesh(new PlaneGeometry(b.x1-b.x0,b.z1-b.z0),mat('#83aab2',{map:waterMap,transparent:true,opacity:.55,depthWrite:false,roughness:.45,metalness:.04,emissive:'#224148',emissiveIntensity:.34}));
+function pondSurface(scene,shape,x,z,y,waterMap,lit){
+ const skin=new Mesh(shape(),mat('#83aab2',{map:waterMap,transparent:true,opacity:.55,depthWrite:false,roughness:.45,metalness:.04,emissive:'#224148',emissiveIntensity:.34}));
  // Fresnel-tinted water: clear looking down, more reflective at a grazing angle.
  skin.material.onBeforeCompile=shader=>{
   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
@@ -129,8 +128,12 @@ export function addFirstPondLife(scene,b,waterMap,{lit=false}={}){
   `);
  };
  skin.position.set(x,y,z);skin.rotation.x=-Math.PI*.5;skin.renderOrder=1;scene.add(skin);
- const bed=new Mesh(new PlaneGeometry(b.x1-b.x0,b.z1-b.z0),mat('#263b3b',{emissive:'#142c2c',emissiveIntensity:.26}));
- bed.position.set(x,-.57,z);bed.rotation.x=-Math.PI*.5;bed.receiveShadow=lit;scene.add(bed);
+ const bed=new Mesh(shape(),mat('#263b3b',{emissive:'#142c2c',emissiveIntensity:.26}));
+ bed.position.set(x,y-.475,z);bed.rotation.x=-Math.PI*.5;bed.receiveShadow=lit;scene.add(bed);
+}
+export function addFirstPondLife(scene,b,waterMap,{lit=false}={}){
+ const x=(b.x0+b.x1)*.5,z=(b.z0+b.z1)*.5,y=-.095;
+ pondSurface(scene,()=>new PlaneGeometry(b.x1-b.x0,b.z1-b.z0),x,z,y,waterMap,lit);
  const glints=pondGlints(scene,b,y);
  const offsets=[[20.1,-10.51,.246,.30],[20.47,-10.21,.294,2.1],[20.11,-9.82,.226,-1.7],[22.75,-17.23,.261,1.9],[22.43,-17.05,.212,3.8]];
  const plants=offsets.map(([x,z,r,a],i)=>{
@@ -145,5 +148,64 @@ export function addFirstPondLife(scene,b,waterMap,{lit=false}={}){
   glints(t0,reduced);
   for(let i=0;i<plants.length;i++)plants[i].position.y=y+.013+(reduced?0:Math.sin(t0*.0012+i)*.005);
   flower.position.y=y+.026+(reduced?0:Math.sin(t0*.00135+.7)*.006);
+ };
+}
+
+// Shared botanical and fish models, composed differently for each basin.
+// Distances use world metres. Flowers stay off bridge decks and their approaches.
+export function addGardenPondLife(scene,b,waterMap,{lit=false}={}){
+ const {x,z,rx,rz,y,oval=false,clusters,lanes}=b;
+ const shape=()=>{
+  const geometry=oval?new CircleGeometry(1,72):new PlaneGeometry(2,2);
+  geometry.scale(rx,rz,1);return geometry;
+ };
+ pondSurface(scene,shape,x,z,y,waterMap,lit);
+ // Submerged walls seal the bowl at oblique viewing angles so the
+ // translucent surface cannot pick up a bright strip of sky at the edge.
+ const perimeter=oval?Array.from({length:72},(_,i)=>[rx*Math.cos(i*Math.PI/36),rz*Math.sin(i*Math.PI/36)])
+                     :[[-rx,-rz],[rx,-rz],[rx,rz],[-rx,rz]];
+ const bankV=[],bankI=[];
+ for(const [u,v] of perimeter)bankV.push(x+u,y+.012,z+v,x+u,y-.477,z+v);
+ for(let i=0;i<perimeter.length;i++){
+  const a=2*i,k=2*((i+1)%perimeter.length);bankI.push(a,a+1,k,k,a+1,k+1);
+ }
+ const wetBank=mesh(bankV,bankI,mat('#3c4642',{side:DoubleSide,emissive:'#122326',emissiveIntensity:.31}));
+ scene.add(wetBank);
+
+ const plants=[],flowers=[],fish=[];
+ for(const [index,c] of clusters.entries()){
+  const [dx,dz,size,tint]=c;
+  for(const [j,l] of [[0,[-.28,-.05,.27]],[1,[.19,-.19,.224]],[2,[.24,.23,.263]],[3,[-.16,.33,.198]]]){
+   const [u,v,r]=l,p=leaf(r*size,1.3*(index+j),index+j);
+   p.position.set(x+dx+u*size,y+.012,z+dz+v*size);scene.add(p);plants.push(p);
+  }
+  const blossom=waterLily(tint);blossom.scale.setScalar(size);
+  blossom.position.set(x+dx,y+.035,z+dz);scene.add(blossom);flowers.push(blossom);
+ }
+ const ringGeo=new RingGeometry(.91,1,44);
+ for(const [i,lane] of lanes.entries()){
+  const detail=koi(i%2?{base:'#e4b466',spots:'#c75d38'}:{});
+  detail.fish.scale.setScalar(lane[4]);scene.add(detail.fish);
+  const wake=new Mesh(ringGeo,new MeshBasicMaterial({color:'#b8d1c5',transparent:true,opacity:.13,depthWrite:false,side:DoubleSide}));
+  wake.rotation.x=-Math.PI*.5;wake.position.y=y+.005;wake.renderOrder=2;scene.add(wake);
+  fish.push({...detail,lane,wake});
+ }
+ let initialized=false;
+ return (t,cx=x,cz=z)=>{
+  if(initialized&&Math.hypot(cx-x,cz-z)>34)return;
+  initialized=true;
+  const reduced=t===null,t0=t??0;
+  for(const [i,{fish:model,tail,wake,lane}] of fish.entries()){
+   const [dx,dz,ax,az,size,phase,speed]=lane,theta=phase+t0*speed,C=Math.cos(theta),S=Math.sin(theta);
+   model.position.set(x+dx+ax*C,y-.133+Math.sin(theta*2)*.012,z+dz+az*S);
+   model.rotation.y=Math.atan2(-az*C,-ax*S);
+   tail.rotation.y=reduced?.08:Math.sin(t0*.0069+i*1.1)*.29;
+   const wave=(t0*.0007+i*.37)%1;
+   wake.position.x=model.position.x;wake.position.z=model.position.z;
+   wake.scale.setScalar((.12+.22*wave)*size);
+   wake.material.opacity=(1-wave)*.19;
+  }
+  for(const [i,v] of plants.entries())v.position.y=y+.013+(reduced?0:Math.sin(t0*.0012+i)*.005);
+  for(const [i,v] of flowers.entries())v.position.y=y+.035+(reduced?0:Math.sin(t0*.00135+i*.7)*.006);
  };
 }

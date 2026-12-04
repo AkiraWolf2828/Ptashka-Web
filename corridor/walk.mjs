@@ -7,6 +7,7 @@ import {
 import {palace,walkable,step,courtyardAt,courtyardElevation,residenceAt,northResidenceAt,gardenAt,eastGardenAt,sideGalleryAt,imperialAt,shinWingAt,terrainElevation} from './layout.mjs';
 import {imperialWing,imperialLabels} from './imperial-wing-v1.mjs';
 import {shinWing,approachGate,gateMotion} from './shin-wing-v1.mjs';
+import {doorSpec,doorAccess} from './door-access-v1.mjs';
 import {sideGalleryPlan} from './side-gallery-v1.mjs';
 import {eastGardenPlan,eastGardenElevation} from './east-garden-v1.mjs';
 import {gardenPlan} from './garden-v1.mjs';
@@ -14,7 +15,7 @@ import {northResidence} from './north-residence-v1.mjs';
 import {residencePlan} from './residence-v1.mjs';
 import {innerYard,inRect} from './courtyard-v1.mjs';
 import {pavingRuns} from './paving-v1.mjs';
-import {addFirstPondLife,pondSaveFallback} from './pond-v1.mjs';
+import {addFirstPondLife,addGardenPondLife,pondSaveFallback} from './pond-v1.mjs';
 
 const $=id=>document.getElementById(id);
 const view=$('view'), main=$('walk'), guide=$('guide'), stick=$('stick'), label=$('portal'), enter=$('enter');
@@ -253,32 +254,16 @@ function start(){
    box(x+(east?0:v*1.12),4.225,z+(east?v*1.12:0),east?length-.16:.022,.048,east?.022:length-.16,beamTrim);
   }
  }
- function door(anchor,{open=false,outer=false}={}){
-  const auto=gateAtAnchor(anchor[0],anchor[1]);
+ function door(anchor,options={}){
+  const {outer=false}=options;
+  const gate=doorSpec(anchor,options,gateAtAnchor(anchor[0],anchor[1]));
   const m=outer?red:carved;
   for(const s of [-1,1]){local(anchor,s*1.41,1.77,0,.20,3.54,.34,m);local(anchor,s*1.41,.2,0,.37,.31,.39,plinth);}
   local(anchor,0,3.38,0,3.03,.22,.41,m);
   local(anchor,0,3.54,0,3.26,.145,.49,gold);
   local(anchor,0,3.71,0,3.30,.155,.48,teal);
   local(anchor,0,.065,0,2.64,.12,.43,timber);
-  if(auto){installDoor(anchor,auto);return;}
-  if(open){
-   for(const s of [-1,1]){
-    local(anchor,s*1.31,1.54,.56,.11,3.05,.96,red);
-    for(const dy of [.4,1.08,2.28,2.9])local(anchor,s*1.31,dy,.56,.14,.045,1.01,carved);
-   }
-   return;
-  }
-  for(const s of [-1,1]){
-   local(anchor,s*.67,.988,0,1.28,1.77,.16,red);
-   local(anchor,s*.67,1.06,-.10,.96,.96,.09,mahogany);
-   local(anchor,s*.67,1.06,-.164,.83,.80,.045,ornament);
-   for(const k of [-1,1])local(anchor,s*.67,1.06+k*.407,-.196,.86,.021,.022,gold);
-   const p=rotateLocal(anchor,s*.67,0);lattice([...p,anchor[2]],1.18,1.25,1.89,true);
-   const [rx,rz]=rotateLocal(anchor,s*.205,-.13);
-   local(anchor,s*.205,1.32,-.098,.18,.19,.04,gold);
-   torus(rx,1.28,rz,.07,.014,iron,anchor[2]);
-  }
+  installDoor(anchor,gate);
  }
  // Main galley, then a literal right turn. The same coordinates also
  // define collision, threshold triggers and the next stage's entrance.
@@ -341,12 +326,12 @@ function start(){
  box(0,1.64,10.94,2.89,3.31,.16,mahogany);
  lattice([0,10.79,0],2.42,1.78,1.03,true);
  // Lightweight, animated wooden leaves. The guards are ordinary scene props, not actors.
- const routeDoors=[];
+ const routeDoors=[],doorBatches=new Map();
  const guardCloth=surface('#474954',wood,.88),guardLeather=surface('#4b2824',wood,.79);
  const guardPlate=surface('#534a41',null,.59,.16),guardSkin=surface('#a7836f',null,.91);
  const guardSkinShade=surface('#846650',null,.91),guardHair=surface('#261d1e',null,.93);
  const guardArmorGeo=new CylinderGeometry(.91,.70,1,7),guardCapGeo=new CylinderGeometry(.79,1,1,9);
- const guardChoices=new Set();
+ const installedDoors=new Set();
  function guardModel(anchor,side){
   const [x,z]=rotateLocal(anchor,side*1.93,anchor[3]*.71);
   const a=[x,z,anchor[2]+(anchor[3]<0?Math.PI:0)];
@@ -388,13 +373,16 @@ function start(){
   b(0,1.65,.145,.041,.046,.017,agedBrass);
   return [x,z];
  }
- function installDoor(anchor,config){
-  if(guardChoices.has(config.id))return;
-  guardChoices.add(config.id);
-  const gate={...config,x:anchor[0],z:anchor[1]},group=new Group(),hinges=[],guards=[];
-  group.position.set(gate.x,0,gate.z);group.rotation.y=anchor[2];scene.add(group);
-  const leaf=(parent,x,y,z,w,h,d,m)=>{
-   const o=new Mesh(boxG,m);o.position.set(x,y,z);o.scale.set(w,h,d);o.castShadow=false;o.receiveShadow=litDesktop;parent.add(o);
+ function installDoor(anchor,gate){
+  if(installedDoors.has(gate.id))return;
+  installedDoors.add(gate.id);
+  const group=new Group(),hinges=[],guards=[],parts=[];
+  group.position.set(gate.x,0,gate.z);group.rotation.y=anchor[2];
+  const leaf=(parent,x,y,z,w,h,d,mat)=>{
+   const node=new Object3D();node.position.set(x,y,z);node.scale.set(w,h,d);parent.add(node);
+   let batch=doorBatches.get(mat);
+   if(!batch){batch={mat,parts:[],mesh:null};doorBatches.set(mat,batch);}
+   const part={node,batch,i:batch.parts.length};batch.parts.push(part);parts.push(part);
   };
   for(const side of [-1,1]){
    const pivot=new Group();pivot.position.x=side*1.28;group.add(pivot);hinges.push({pivot,side});
@@ -415,8 +403,24 @@ function start(){
     leaf(pivot,-side*1.036,1.347,face*.107,.059,.071,.047,iron);
    }
   }
-  for(const s of config.pair?[-1,1]:[1])guards.push(guardModel([...anchor,config.guardSide],s));
-  routeDoors.push({gate,angle:anchor[2],hinges,guards,open:0,waiting:false,swing:1});
+  if(gate.guardSide)for(const side of gate.pair?[-1,1]:[1])guards.push(guardModel([...anchor,gate.guardSide],side));
+  group.updateMatrixWorld(true);
+  routeDoors.push({gate,group,parts,angle:anchor[2],hinges,guards,open:0,waiting:false,swing:1,access:'unbuilt'});
+ }
+ function mountDoorBatches(){
+  // All palace door parts share a handful of draw calls.
+  for(const batch of doorBatches.values()){
+   const mesh=new InstancedMesh(boxG,batch.mat,batch.parts.length);
+   for(const p of batch.parts)mesh.setMatrixAt(p.i,p.node.matrixWorld);
+   mesh.receiveShadow=litDesktop;mesh.instanceMatrix.needsUpdate=true;
+   mesh.computeBoundingSphere();mesh.boundingSphere.radius+=1.55;
+   batch.mesh=mesh;scene.add(mesh);
+  }
+ }
+ function paintDoor(d){
+  for(const {pivot,side} of d.hinges)pivot.rotation.y=side*d.swing*d.open*Math.PI*.5;
+  d.group.updateMatrixWorld(true);
+  for(const {node,batch,i} of d.parts){batch.mesh.setMatrixAt(i,node.matrixWorld);batch.mesh.instanceMatrix.needsUpdate=true;}
  }
  function gateAtAnchor(x,z){
   return shinWing.gates.find(g=>Math.hypot(x-g.x,z-g.z)<.15);
@@ -424,7 +428,7 @@ function start(){
  function tickRouteDoors(x,z,dt,initial=false){
   for(const d of routeDoors){
    const q=approachGate(x,z,d.gate,d.waiting);
-   const target=q.near||(!q.clear&&d.open>.55);
+   const target=d.access==='open'&&(q.near||(!q.clear&&d.open>.55));
    if(target&&!d.waiting&&d.open<.02){
     // Use the leaf group's real local orientation. Latch it until fully
     // shut, otherwise the two leaves would flip when crossing the threshold.
@@ -432,15 +436,15 @@ function start(){
     d.swing=d.gate.id==='cabinet'||facing<=0?1:-1;
    }
    d.waiting=target;
-   d.open=gateMotion(d.open,target,dt,reduced||initial);
-   for(const {pivot,side} of d.hinges)pivot.rotation.y=side*d.swing*d.open*Math.PI*.5;
+   const value=gateMotion(d.open,target,dt,reduced||initial);
+   if(d.open!==value){d.open=value;paintDoor(d);}
   }
  }
  function travelClear(x,z){
   return routeDoors.every(d=>{
    const g=d.gate,q=approachGate(x,z,g),inner=g.id==='cross'||g.id==='screen';
    if(inner&&Math.abs(q.along)<.19&&Math.abs(q.cross)>1.23&&Math.abs(q.cross)<shinWing.w+.06)return false;
-   return (d.open>=.78||q.clear)&&d.guards.every(([a,b])=>Math.hypot(x-a,z-b)>.27);
+   return ((d.access==='open'&&d.open>=.78)||q.clear)&&d.guards.every(([a,b])=>Math.hypot(x-a,z-b)>.27);
   });
  }
  door([0,9.30,0]);
@@ -491,7 +495,6 @@ function start(){
  }
  const waterMap=new CanvasTexture(waterCanvas);waterMap.colorSpace=SRGBColorSpace;waterMap.wrapS=waterMap.wrapT=RepeatWrapping;
  waterMap.repeat.set(2.2,1.8);
- const water=surface('#92acb2',waterMap,.34,.11,{emissive:'#233538',emissiveIntensity:.28});
  const boxArea=(r,y,h,m)=>box((r.x0+r.x1)*.5,y,(r.z0+r.z1)*.5,r.x1-r.x0,h,r.z1-r.z0,m);
  const Y=innerYard.bounds,W=innerYard.pool;
  // The nearest pond is a single, shallow basin. The saved world grid and main crossing stay fixed.
@@ -666,8 +669,8 @@ function start(){
  wallZ(Y.z1-.24,Y.x0,south.x-1.42);wallZ(Y.z1-.24,south.x+1.42,Y.x1+.34);
  wallZ(Y.z0-.23,Y.x0,north.x-1.42);wallZ(Y.z0-.23,north.x+1.42,Y.x1+.34);
  wallX(Y.x0+.225,Y.z0,-14.91);wallX(Y.x0+.225,-10.97,Y.z1);
- function shutGate(x,z,angle,open=false){
-   const anchor=[x,z,angle];door(anchor,{outer:true,open});
+ function shutGate(x,z,angle,open=false,details={}){
+   const anchor=[x,z,angle];door(anchor,{outer:true,open,...details});
    const rotX=Math.cos(angle),rotZ=-Math.sin(angle);
    for(const side of [-1,1])column(x+side*1.76*rotX,z+side*1.76*rotZ,4.03);
    for(let j=-2;j<=2;j++){
@@ -678,8 +681,8 @@ function start(){
    local(anchor,0,4.09,0,4.10,.15,.916,teal);
  }
  shutGate(Y.x1+.26,east.z,Math.PI/2,true);
- shutGate(south.x,Y.z1-.17,0,south.open);
- shutGate(north.x,Y.z0-.16,Math.PI,north.open);
+ shutGate(south.x,Y.z1-.17,0,south.open,{id:"yardSouth",label:south.label});
+ shutGate(north.x,Y.z0-.16,Math.PI,north.open,{id:"yardNorth",label:north.label});
  // Warm local light and a phoenix panel borrowed from the cabinet's palette;
  // the rest of the palace retains its current lighting.
  const pondGate=[Y.x1+.26,east.z,Math.PI/2];
@@ -797,7 +800,7 @@ function start(){
  wallZ(rn,R.x0,rnorth.x-1.42);wallZ(rn,rnorth.x+1.42,R.x1+.19);
  wallZ(rs,R.x0,rsouth.x-1.42);wallZ(rs,rsouth.x+1.42,R.x1+.19);
  shutGate(rx,re.z,Math.PI/2,re.open);
- shutGate(rnorth.x,rn,Math.PI,true);shutGate(rsouth.x,rs,0,rsouth.open);
+ shutGate(rnorth.x,rn,Math.PI,rnorth.open,{id:"residenceNorth",label:rnorth.label});shutGate(rsouth.x,rs,0,rsouth.open,{id:"residenceSouth",label:rsouth.label});
  distantHall(47.22,-28.54,8.63,3.71);distantHall(60.35,-4.75,6.65,3.66);
  for(const [x,z] of residencePlan.posts)lanternStand(x,z);
  const N=northResidence.bounds, NG=northResidence.northGate, EG=northResidence.eastGate;
@@ -816,11 +819,11 @@ function start(){
  groundPaving.push(N);pavingHoles.push(...northResidence.lawns);
  for(const a of northResidence.lawns)boxArea(a,-.045,.106,lawnMaterial);
  wallZ(sz,N.x0,doorLeft);wallZ(sz,doorRight,N.x1);
- shutGate(narrowX,sz,Math.PI,true);
+ shutGate(narrowX,sz,Math.PI,true,{id:"northCourtSouth",label:"Южные ворота северного двора"});
  wallZ(nz,N.x0,NG.x-1.42);wallZ(nz,NG.x+1.42,N.x1);
  wallX(ex,N.z0,EG.z-1.42);wallX(ex,EG.z+1.42,N.z1);
- shutGate(NG.x,nz,Math.PI,true);shutGate(ex,EG.z,Math.PI/2,EG.open);
- const nw=northResidence.westGate;wallX(wx,N.z0,nw.z-1.42);wallX(wx,nw.z+1.42,N.z1);shutGate(wx,nw.z,-Math.PI/2,true);
+ shutGate(NG.x,nz,Math.PI,NG.open,{id:"northCourtNorth",label:NG.label});shutGate(ex,EG.z,Math.PI/2,EG.open,{id:"northCourtEast",label:EG.label});
+ const nw=northResidence.westGate;wallX(wx,N.z0,nw.z-1.42);wallX(wx,nw.z+1.42,N.z1);shutGate(wx,nw.z,-Math.PI/2,nw.open,{id:"northCourtWest",label:nw.label});
  // Simple walkable west arcade; no furniture interactions in this pass.
  for(let i=0;i<northResidence.arcade.length;i++){
   const z=northResidence.arcade[i];
@@ -847,11 +850,11 @@ function start(){
  }
  lantern(gardenCenter,-48.23,21);
  wallZ(G.z1+.15,G.x0,leftMouth);wallZ(G.z1+.15,rightMouth,G.x1);
- shutGate(gardenCenter,G.z1+.114,Math.PI,true);
+ shutGate(gardenCenter,G.z1+.114,Math.PI,true,{id:"gardenSouth",label:"Ворота сада"});
  wallZ(G.z0-.18,G.x0,gn.x-1.42);wallZ(G.z0-.18,gn.x+1.42,G.x1+.19);
  wallX(G.x1+.18,G.z0,ge.z-1.42);wallX(G.x1+.18,ge.z+1.42,G.z1);
  wallX(G.x0-.16,G.z0,G.z1);
- shutGate(gn.x,G.z0-.18,Math.PI,gn.open);shutGate(G.x1+.18,ge.z,Math.PI/2,ge.open);
+ shutGate(gn.x,G.z0-.18,Math.PI,gn.open,{id:"gardenNorth",label:gn.label});shutGate(G.x1+.18,ge.z,Math.PI/2,ge.open,{id:"gardenEast",label:ge.label});
  // Cut an actual basin from the lawn plane. The edge follows gardenAt's ellipse.
  const turf=new Shape();
  turf.moveTo(G.x0,-G.z0);turf.lineTo(G.x1,-G.z0);turf.lineTo(G.x1,-G.z1);turf.lineTo(G.x0,-G.z1);turf.closePath();
@@ -861,15 +864,25 @@ function start(){
  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*.12,uv.getY(i)*.12);
  const turfMesh=new Mesh(g,lawnMaterial);turfMesh.rotation.x=-Math.PI*.5;turfMesh.position.y=.008;
  turfMesh.receiveShadow=litDesktop;scene.add(turfMesh);
- const quietWater=new Mesh(new CircleGeometry(1,72),water);
- quietWater.rotation.x=-Math.PI*.5;quietWater.position.set(pond.x,-.093,pond.z);quietWater.scale.set(pond.rx+.034,pond.rz+.034,1);
- scene.add(quietWater);
+ const gardenPondLife=addGardenPondLife(scene,{
+  x:pond.x,z:pond.z,rx:pond.rx+.045,rz:pond.rz+.045,y:-.093,oval:true,
+  clusters:[[-1.28,-.88,1.04,'#d58f96'],[.93,2.13,.91,'#eadac0'],[.63,-2.36,.74,'#c67580']],
+  lanes:[[0,0,1.30,2.20,.95,.28,.00024],[.12,.03,.77,1.64,.81,2.41,.00030]]
+ },waterMap,{lit:litDesktop});
+ const bankOutcrop=new IcosahedronGeometry(1,1);
+ for(const [a,r,h] of [[.72,.27,.25],[.96,.21,.24],[2.67,.43,.42],[2.93,.32,.34],[3.22,.21,.20],[4.51,.34,.36],[4.75,.28,.31]]){
+  const px=pond.x+Math.cos(a)*(pond.rx-.22),pz=pond.z+Math.sin(a)*(pond.rz-.27);
+  block(px,h*.27-.077,pz,r,h*.68,r*.81,a>2&&a<3?plinth:borderStone,a,bankOutcrop,.12,.34);
+ }
  for(let i=0;i<56;i++){
   const a=i/56*Math.PI*2,b=(i+1)/56*Math.PI*2;
   const x1=pond.x+Math.cos(a)*(pond.rx+.105),x2=pond.x+Math.cos(b)*(pond.rx+.105);
   const z1=pond.z+Math.sin(a)*(pond.rz+.105),z2=pond.z+Math.sin(b)*(pond.rz+.105);
   const w=Math.hypot(x2-x1,z2-z1);
-  box((x1+x2)*.5,-.049,(z1+z2)*.5,w+.019,.175,.165,i%5===0?plinth:borderStone,-Math.atan2(z2-z1,x2-x1));
+  const angle=-Math.atan2(z2-z1,x2-x1),x=(x1+x2)*.5,z=(z1+z2)*.5;
+  box(x,-.163,z,w+.02,.25,.174,plinth,angle);
+  box(x,-.029,z,w+.009,.132,.197,i%5===0?plinth:borderStone,angle);
+  box(x,.043,z,w+.004,.031,.150,paleStone,angle);
  }
  // Continuous paved ribbons share the exact centre lines of the walking terrain.
  const gardenStone=surface('#c0bcab',pavingMap,.94,0,{side:DoubleSide});
@@ -919,7 +932,7 @@ function start(){
  groundPaving.push(ep);
  for(const z of [midZ-1.41,midZ+1.41])wallZ(z,ge.x,westWall);
  wallX(westWall,E.z0,midZ-1.42);wallX(westWall,midZ+1.42,E.z1);
- shutGate(westWall,midZ,Math.PI/2,true);
+ shutGate(westWall,midZ,Math.PI/2,true,{id:"eastGardenWest",label:"Ворота Восточного сада"});
  wallZ(E.z0-.16,westWall,eastWall);wallZ(E.z1+.16,westWall,eastWall);
  const ee=eastGardenPlan.eastGate;
  wallX(eastWall,E.z0,ee.z-1.42);wallX(eastWall,ee.z+1.42,E.z1);
@@ -927,13 +940,31 @@ function start(){
  const grassRect=(x0,x1,z0,z1)=>box((x0+x1)/2,-.019,(z0+z1)/2,x1-x0,.052,z1-z0,lawnMaterial);
  grassRect(E.x0,ew.x0,E.z0,E.z1);grassRect(ew.x1,E.x1,E.z0,E.z1);
  grassRect(ew.x0,ew.x1,E.z0,ew.z0);grassRect(ew.x0,ew.x1,ew.z1,E.z1);
- const stream=new Mesh(new PlaneGeometry(ew.x1-ew.x0,ew.z1-ew.z0),water);
- stream.rotation.x=-Math.PI*.5;stream.position.set((ew.x0+ew.x1)/2,-.115,(ew.z0+ew.z1)/2);scene.add(stream);
+ const eastPondLife=addGardenPondLife(scene,{
+  x:(ew.x0+ew.x1)*.5,z:(ew.z0+ew.z1)*.5,rx:(ew.x1-ew.x0)*.5,rz:(ew.z1-ew.z0)*.5,y:-.115,
+  clusters:[[-.54,-4.75,.9,'#e1a1aa'],[.54,-2.9,.88,'#f1e2c6'],[-.48,2.61,.92,'#c97e92'],[.50,4.59,.78,'#e6b3ab']],
+  lanes:[[0,-3.42,.78,1.93,.90,1.32,.00025],[0,3.54,.72,1.87,.85,3.14,.00029]]
+ },waterMap,{lit:litDesktop});
  for(const x of [ew.x0,ew.x1])for(const [a,b] of [[ew.z0,eb.z0],[eb.z1,ew.z1]]){
   const n=Math.ceil((b-a)/.76),sz=(b-a)/n;
-  for(let i=0;i<n;i++)box(x,-.045,a+(i+.5)*sz,.20,.18,sz-.013,i%4?borderStone:plinth);
+  const edge=x===ew.x0?1:-1;
+  for(let i=0;i<n;i++){
+   const z=a+(i+.5)*sz;
+   box(x,-.137,z,.22,.21,sz+.005,plinth);
+   box(x+edge*.025,-.030,z,.215,.164,sz-.013,i%4?borderStone:plinth);
+   box(x+edge*.025,.060,z,.235,.034,sz-.006,paleStone);
+  }
+  // Inset the carved apron over the water, out of the walking lane.
+  const railX=x+edge*.09;
+  fenceRail(railX,a+.23,railX,a+Math.min(1.63,(b-a)*.41),{height:.38});
+  fenceRail(railX,b-Math.min(1.74,(b-a)*.42),railX,b-.24,{height:.38});
  }
- for(const z of [ew.z0,ew.z1])box((ew.x0+ew.x1)/2,-.045,z,ew.x1-ew.x0,.18,.20,borderStone);
+ for(const z of [ew.z0,ew.z1]){
+  const mid=(ew.x0+ew.x1)*.5;
+  box(mid,-.048,z,ew.x1-ew.x0,.22,.22,borderStone);
+  box(mid,.064,z,ew.x1-ew.x0+.10,.035,.23,paleStone);
+  fenceRail(ew.x0+.13,z,ew.x1-.13,z,{height:.38});
+ }
  gardenRibbons(eastGardenPlan);
  bridgePaving(eb,eastGardenElevation);
  const bm=(eb.z0+eb.z1)/2,bs=eb.z1-eb.z0,bi=18,bw=(eb.x1-eb.x0)/bi;
@@ -952,7 +983,7 @@ function start(){
  }
  // A covered L-shaped passage: the west balustrade overlooks a narrow planted strip.
  const S=sideGalleryPlan,F=S.frame;
- shutGate(eastWall,ee.z,Math.PI/2,ee.open);
+ shutGate(eastWall,ee.z,Math.PI/2,ee.open,{id:"eastGardenEast",label:ee.label});
  groundPaving.push(...S.arms);
  const roofs=[
    {x0:ee.x-.14,x1:F.west+.02,z0:F.neckNorth-.18,z1:F.neckSouth+.20},
@@ -1002,15 +1033,14 @@ function start(){
  box(F.center,5.25,cz,.198,.16,rz+.20,edgeRoof);
  ceilingTrim(F.center,cz,4.343,F.south-F.north-.49,F.east-F.west-.19);
  wallZ(F.north,F.west-.05,S.end.x-1.42);wallZ(F.north,S.end.x+1.42,F.east+.05);
- shutGate(S.end.x,S.end.z,Math.PI,S.end.open);
+ shutGate(S.end.x,S.end.z,Math.PI,S.end.open,{id:"sideGalleryNorth",label:S.end.label});
  // The foliage outside the railing is deliberately separate from the walking floor.
  box(92.1,-.07,-74.7,5.32,.14,14.95,lawnMaterial);
  wallX(eastWall,F.north,E.z0-.16);
  wallZ(F.north,eastWall,F.west-.04);
  distantHall(106.6,-86.86,7.4,4.1);
  // Complete the private enclosure using the same materials, metre grid and matte paving.
- const exteriorGateHints=[];
- function outlineRoom(b,gates,{room=false}={}){
+ function outlineRoom(b,gates,{room=false,id,label}={}){
   for(const [side,fixed,lo,hi,axis] of [
    ['n',b.z0,b.x0,b.x1,'z'],['s',b.z1,b.x0,b.x1,'z'],['w',b.x0,b.z0,b.z1,'x'],['e',b.x1,b.z0,b.z1,'x']
   ]){
@@ -1031,8 +1061,7 @@ function start(){
     wall(edge,Math.max(lo,g.axis-1.42));edge=g.axis+1.42;
     const px=axis==='z'?g.axis:fixed,pz=axis==='z'?fixed:g.axis;
     const angle=side==='n'?Math.PI:side==='s'?0:side==='e'?Math.PI/2:-Math.PI/2;
-    if(!g.skip)shutGate(px,pz,angle,g.open);
-    if(!g.open)exteriorGateHints.push({x:px,z:pz,text:g.label});
+    if(!g.skip)shutGate(px,pz,angle,g.open,{id:room?id:id&&`${id}:${side}:${g.axis}`,label:g.label||label,requires:g.requires});
    }
    wall(edge,hi);
   }
@@ -1122,7 +1151,7 @@ function start(){
  }
  function paintSalon(r){
   const b=r.bounds,x=(b.x0+b.x1)/2,z=(b.z0+b.z1)/2,w=b.x1-b.x0,d=b.z1-b.z0;
-  outlineRoom(b,[r.door],{room:true});
+  outlineRoom(b,[r.door],{room:true,id:r.id,label:r.label});
   box(x,4.28,z,w+.66,.28,d+.51,mahogany);
   box(x,4.41,z,w+.98,.16,d+.83,teal);
   for(const side of [-1,1]){
@@ -1146,7 +1175,7 @@ function start(){
   const b=c.bounds;
   groundPaving.push(b);pavingHoles.push(...c.lawns);
   for(const a of c.lawns)boxArea(a,-.045,.106,lawnMaterial);
-  outlineRoom(b,c.gates);
+  outlineRoom(b,c.gates,{id:c.id});
   for(const [x,z] of c.lamps)lanternStand(x,z);
   for(const r of c.rooms)paintSalon(r);
  }
@@ -1336,6 +1365,7 @@ function start(){
    for(const m of [...treeInstances,...treeBranches])m.visible=false;
    finishTex();
  },undefined,()=>{});
+ mountDoorBatches();
  scene.updateMatrixWorld(true);
  let {x,z,yaw}=palace.route.spawn,pitch=-.037,joyX=0,joyY=0,last=0,look=null,stickId=null,near=false,hintTime=0;
  const progress=window.PTASHKA_PROGRESS,query=new URLSearchParams(location.search),saved=progress?.read();
@@ -1351,7 +1381,15 @@ function start(){
   if(!claim&&(!walkClaimed||snapshot===json))return;
   if(progress?.save('walk',spot,{claim})){snapshot=json;walkClaimed=true;}
  }
+ function refreshDoorAccess(state){
+  for(const d of routeDoors)d.access=doorAccess(d.gate,state);
+ }
+ refreshDoorAccess(saved);
+ addEventListener('storage',e=>{if(e.key===progress?.key||e.key===null)refreshDoorAccess(progress?.read());});
+ addEventListener('pageshow',()=>refreshDoorAccess(progress?.read()));
  tickRouteDoors(x,z,0,true);
+ main.dataset.doorLayout=JSON.stringify(routeDoors.map(({gate:g})=>[g.id,g.x,g.z,g.axis,g.connected]));
+
  const EYE_HEIGHT=1.67;
  const keys=new Set(), fwdV=new Vector2(), desired=new Vector2(), velocity=new Vector2(), target=new Vector2();
  const hint=()=>$('controls').classList.add('faded');
@@ -1404,12 +1442,11 @@ function start(){
   const n=(shinWing.labels[extension?.id]||imperialLabels[extension?.id])?extension.id:extension?.id==='sideGallery'?'sideGallery':extension?.id==='eastGardenPassage'?'eastGardenPassage':extension?.id==='eastGarden'?(extension.surface==='bridge'?'eastGardenBridge':'eastGarden'):extension?.id==='gardenPassage'?'gardenPassage':extension?.id==='gardenPavilion'?'gardenPavilion':extension?.id==='garden'?'garden':extension?.id==='northPassage'?'northPassage':extension?.id==='privateCourt'?'privateCourt':extension?.id==='eastPassage'?'eastPassage':extension?.id==='residence'?'residence':patch?.surface==='bridge'?'bridge':patch?.surface==='grass'?'lawn':patch?'courtyard':x>8.04?'gate':x>1.92||z<-10.9?'turn':z>6.1?'cabinet':'gallery';
   if(zone!==n){zone=n;$('place').textContent={...shinWing.labels,...imperialLabels,sideGallery:'Боковая галерея',eastGardenPassage:'Переход между садами',eastGarden:'Восточный сад',eastGardenBridge:'Мост в Восточном саду',gardenPassage:'Садовый проход',gardenPavilion:'Садовый павильон',garden:'Сад при покоях',northPassage:'Северный проход',privateCourt:'Северный двор при покоях',eastPassage:'Восточный проход',residence:'Первый жилой двор',bridge:'Мост над водоёмом',lawn:'Газон внутреннего двора',courtyard:'Внутренний двор',gate:'Порог внутреннего двора',turn:'Поворот галереи',cabinet:'Дверь кабинета',gallery:'Дворцовая галерея'}[zone];}
   enter.hidden=!near;
-  const exterior=exteriorGateHints.find(g=>Math.hypot(g.x-x,g.z-z)<2.1);
-  const routeMarker=routeDoors.filter(g=>approachGate(x,z,g.gate,g.waiting).near)
+  const routeMarker=routeDoors.filter(d=>d.access==='open'?approachGate(x,z,d.gate,d.waiting).near:Math.hypot(x-d.gate.x,z-d.gate.z)<2.1)
    .sort((a,b)=>Math.hypot(x-a.gate.x,z-a.gate.z)-Math.hypot(x-b.gate.x,z-b.gate.z))[0];
-  const message=routeMarker?routeMarker.gate.label+(routeMarker.open<.96?' · открывается':''):exterior?exterior.text+' · пока закрыто':n==='gate'?'Пруд можно обойти по берегу или перейти по каменному мосту.':n==='courtyard'&&x>33.37&&Math.abs(z-east.z)<1.9?'Восточные ворота ведут к жилому двору.':n==='privateCourt'&&z<-43.0&&Math.abs(x-NG.x)<1.9?'Ворота в сад открыты.':n==='garden'&&z<-70.3&&Math.abs(x-gn.x)<1.9?'Ворота ведут в дальнюю садовую галерею.':n==='eastGarden'&&x>88.1&&Math.abs(z-ee.z)<1.9?'Боковая галерея открыта.':n==='sideGallery'&&z<S.end.z+1.5?'Дальше открывается садовый двор.':n==='residence'&&z<-23.45&&Math.abs(x-narrowX)<1.9?'Северные ворота открыты.':n==='residence'&&x>60.10&&Math.abs(z-re.z)<1.7?'Проход к личным покоям открыт.':n==='courtyard'&&z>-5.68&&Math.abs(x-south.x)<1.9?'Южный проход ведёт к приёмной и стражам.':'';
+  const message=routeMarker?routeMarker.gate.label+(routeMarker.access==='story'?' · пока нет доступа':routeMarker.access==='unbuilt'?' · пока закрыто':routeMarker.open<.96?' · открывается':''):n==='gate'?'Пруд можно обойти по берегу или перейти по каменному мосту.':n==='courtyard'&&x>33.37&&Math.abs(z-east.z)<1.9?'Восточные ворота ведут к жилому двору.':n==='privateCourt'&&z<-43.0&&Math.abs(x-NG.x)<1.9?'Ворота в сад открыты.':n==='garden'&&z<-70.3&&Math.abs(x-gn.x)<1.9?'Ворота ведут в дальнюю садовую галерею.':n==='eastGarden'&&x>88.1&&Math.abs(z-ee.z)<1.9?'Боковая галерея открыта.':n==='sideGallery'&&z<S.end.z+1.5?'Дальше открывается садовый двор.':n==='residence'&&z<-23.45&&Math.abs(x-narrowX)<1.9?'Северные ворота открыты.':n==='residence'&&x>60.10&&Math.abs(z-re.z)<1.7?'Проход к личным покоям открыт.':n==='courtyard'&&z>-5.68&&Math.abs(x-south.x)<1.9?'Южный проход ведёт к приёмной и стражам.':'';
   main.dataset.surface=patch?.surface||'stone';main.dataset.district=n==='eastGardenBridge'?n:extension?.id||'';
-  main.dataset.routeDoors=JSON.stringify(routeDoors.map(d=>[d.gate.id,+d.open.toFixed(3),d.guards.length]));
+  main.dataset.routeDoors=JSON.stringify(routeDoors.map(d=>[d.gate.id,+d.open.toFixed(3),d.guards.length,d.access]));
   if(message!==label.textContent){label.textContent=message;label.hidden=!message;}
  }
  // Stable coordinates are available for continuation and automated traversal tests.
@@ -1450,7 +1487,8 @@ function start(){
    if(halo){mesh.quaternion.copy(camera.quaternion);mesh.material.opacity=.24+f;}
    else mesh.material.emissiveIntensity=1.75+f;
   }
-  runPondLife(reduced?null:t);
+  const pondTime=reduced?null:t;
+  runPondLife(pondTime);gardenPondLife(pondTime,x,z);eastPondLife(pondTime,x,z);
   if(!reduced){waterMap.offset.x=(t*.000007)%1;waterMap.offset.y=(t*.000011)%1;}
   renderer.render(scene,camera);
  }
