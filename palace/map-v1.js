@@ -53,7 +53,7 @@
     const addition=[...wing.courts,...wing.links,...wing.courts.flatMap(c=>c.rooms)].find(a=>a.id===district);
     const shin=plan.playable.shinWing?.labels?.[district];
     const label=shin|| (addition?addition.label:district==='sideGallery'?'Боковая галерея':district==='eastGarden'?'Восточный сад':district==='eastGardenBridge'?'Мост в Восточном саду':district==='eastGardenPassage'?'Переход между садами':district==='gardenPavilion'?'Садовый павильон':district==='garden'?'Сад при покоях':district==='gardenPassage'?'Садовый проход':district==='privateCourt'?'Северный двор при покоях':district==='northPassage'?'Северный проход':district==='residence'?'Первый жилой двор':district==='eastPassage'?'Восточный проход':x>10.23?(surface==='bridge'?'Мост над водоёмом':surface==='grass'?'Газон внутреннего двора':'Внутренний двор'):x>8.04?'Порог внутреннего двора':x>1.92||z<-10.9?'Поворот галереи':z>6.1?'У двери кабинета':'Крытая галерея');
-    return {x,z,label,zone:shin?(['shinCourt','shinRoom','shinSideWalk','shinWaiting'].includes(district)?'east-palaces':'approach-shin'):'emperor',wing:shin?'Восточное крыло':'Крыло императора'};
+    return {x,z,label,zone:shin?(['shinCourt','shinJunior','shinRoom','shinSideWalk','shinWaiting'].includes(district)?'east-palaces':'approach-shin'):'emperor',wing:shin?'Восточное крыло':'Крыло императора'};
   }
   return null;
  }
@@ -254,7 +254,7 @@
   atRect(map,[237,-143,371,-89],{fill:'#6a393d','fill-opacity':'.48',stroke:'#c3848a','stroke-dasharray':'2 2','stroke-width':'.55'});
   textAt(map,318,-126,['Женские резиденции','восточного крыла'],6,'#e2a8ad');
   for(const a of p.arms)liveArea(map,a);
-  liveArea(map,p.court,'#566647');liveArea(map,p.room,'#8e5d43');
+  liveArea(map,p.court,'#566647');liveArea(map,p.gallery);liveArea(map,p.room,'#8e5d43');
   flooredRoute(p.mapTrace,.83);
   routeMarks(map,()=>true);
   textAt(map,4,26,'Кабинет',5.3);textAt(map,57,-56,'Крыло императора',5.5);textAt(map,170,-9,'Поперечная галерея',5.5);
@@ -300,14 +300,16 @@
    if(green)for(const [a,c] of [[4,7],[12,16],[5,30],[12,49]])map.append(sv('circle',{cx:u+a,cy:v+c,r:2.1,fill:'#7a9268',opacity:'.57'}));
    textAt(map,(u+U)/2,(v+V)/2-2,r.name,green?3.7:3.85);
   }
-  const routeTail=p.mapTrace.slice(-5).filter(([,z])=>z<-56);
+  const routeTail=p.mapTrace.filter(([x,z])=>x>230&&z<-56);
   for(const a of p.arms.filter(a=>a.x0>235))liveArea(map,a);
   liveArea(map,p.court,'#657550');
   for(const a of p.lawns)atRect(map,rectFrom(a),{fill:'#405640'});
+  liveArea(map,p.gallery);
+  for(const a of p.adjacentRooms)atRect(map,rectFrom(a.bounds),{fill:'#725153',stroke:'#c3848a','stroke-width':'.39','stroke-dasharray':'.85 .63'});
   liveArea(map,p.room,'#a26e50');
   // Route begins at the crop boundary, not a fictional second entrance.
   flooredRoute([[p.line.at(-1)[0],y+b],...routeTail],.82);
-  routeMarks(map,g=>g.id==='shinCourt'||g.id==='shinRoom');
+  routeMarks(map,g=>['shinCourt','shinShared','shinRoom'].includes(g.id));
   const [gx,gz]=q.reservedGate;
   map.append(sv('path',{d:`M${gx} ${gz-2} v4`,stroke:'#ec9a91','stroke-width':'1.24','stroke-dasharray':'1 .55'}));
   textAt(map,262,-265,'К Императорскому саду',4.4,'#aaa98a');
@@ -326,7 +328,7 @@
    textAt(map,271,-96,'Боковой проход',3.75);
   }
   textAt(map,297,-119,'Заперто',3.55,'#efaaa2');
-  map.append(sv('path',{d:'M237 -109 L242 -109 M237 -109 L217 -123',fill:'none',stroke:'#f1ca8c','stroke-width':'.6'}));
+  map.append(sv('path',{d:'M255 -112 L251 -117 L233 -117 L217 -124',fill:'none',stroke:'#f1ca8c','stroke-width':'.6'}));
   textAt(map,221,-130,['Покои','Шин Хе'],4.8,'#ffdea4');
   textAt(map,278,-87,['Служебная галерея','из крыла императора'],4.55);
   textAt(map,330,-71,['Храм предков','за пределами крыла'],4.85,'#aa8c75');
@@ -375,7 +377,7 @@
   if(selected==='east-palaces'&&plan.eastQuarter&&mode!=='east'){
    const go=h('button',{type:'button'},'Открыть план женского крыла');go.onclick=()=>setMode('east');detail.append(go);
   }
-  if(mode==='east')detail.append(h('p',{class:'ptmap-about'},'Шесть именных дворцов расположены по обеим сторонам Длинной восточной улицы. Южные дворы, комната Шин Хе и боковой проход придуманы для игры. Ворота из двора сопровождения на саму улицу пока закрыты.'));
+  if(mode==='east')detail.append(h('p',{class:'ptmap-about'},'Шесть именных дворцов расположены по обеим сторонам Длинной восточной улицы. В игре выделен общий корпус младших наложниц: комната Шин Хе крайняя справа по общей галерее. Две соседние двери закрыты. Ворота из двора сопровождения на саму улицу пока закрыты.'));
   detail.append(h('h4',{},z.pattern==='six'?'Отдельные дворцы':'Помещения и участки'));
   const list=h('ul',{class:'ptmap-rooms'});
   for(const room of z.rooms){const li=h('li');li.append(h('span',{},room.name),h('small',{class:room.state},room.state==='walkable'?'Открыто':'На плане'));list.append(li);}

@@ -6,7 +6,7 @@ import {
 } from 'three';
 import {palace,walkable,step,courtyardAt,courtyardElevation,residenceAt,northResidenceAt,gardenAt,eastGardenAt,sideGalleryAt,imperialAt,shinWingAt,terrainElevation} from './layout.mjs';
 import {imperialWing,imperialLabels} from './imperial-wing-v1.mjs';
-import {shinWing,waitingCourt,approachGate,gateMotion} from './shin-wing-v1.mjs';
+import {shinWing,waitingCourt,juniorSaveFallback,approachGate,gateMotion} from './shin-wing-v1.mjs';
 import {doorSpec,doorAccess} from './door-access-v1.mjs';
 import {sideGalleryPlan} from './side-gallery-v1.mjs';
 import {eastGardenPlan,eastGardenElevation} from './east-garden-v1.mjs';
@@ -1241,38 +1241,43 @@ function start(){
   }
  }
  function makeShinYard(){
-  const B=route.court,O=route.room,opening=route.threshold;
-  groundPaving.push(B,O);pavingHoles.push(...route.lawns);
+  const B=route.court,O=route.room,G=route.gallery,opening=route.threshold;
+  groundPaving.push(B,G,O);pavingHoles.push(...route.lawns);
   for(const a of route.lawns)boxArea(a,-.045,.106,lawnMaterial);
-  outlineRoom(B,[{side:'s',axis:244.7,open:true},{side:'n',axis:opening,open:true,skip:true},{side:'e',axis:waitingCourt.line[0][1],open:true}]);
+  outlineRoom(B,[{side:'s',axis:244.7,open:true},{side:'n',axis:route.courtyardEntry,open:true},{side:'e',axis:waitingCourt.line[0][1],open:true}]);
   for(const [x,z] of route.posts)lanternStand(x,z);
-  const zRoof=(O.z0+O.z1)/2,xRoof=(O.x0+O.x1)/2,wRoof=O.x1-O.x0,dRoof=O.z1-O.z0;
-  // The only window to the outside is on the east wall.
+  for(const x of [G.x0,G.x1])passageWall(x,G.z0,x,B.z0,true);
+  // One continuous range and one roof, not a row of freestanding suites.
+  const rangeX=(G.x0+G.x1)*.5,rangeW=G.x1-G.x0;
+  const sharedZ=(O.z0+B.z0)*.5,sharedD=B.z0-O.z0;
+  passageWall(G.x0,O.z0,G.x1,O.z0,true);
+  passageWall(G.x0,O.z0,G.x0,G.z0,true);
   const windowZ=-110.57;
-  passageWall(O.x0,O.z0,O.x1,O.z0,true);
-  passageWall(O.x0,O.z0,O.x0,O.z1,true);
-  passageWall(O.x0,O.z1,opening-1.42,O.z1,true);
-  passageWall(opening+1.42,O.z1,O.x1,O.z1,true);
-  for(const [a,b] of [[O.z0,windowZ-.58],[windowZ+.58,O.z1]])passageWall(O.x1,a,O.x1,b,true);
-  box(O.x1,.63,windowZ,.229,1.26,1.16,plaster);
-  box(O.x1,3.266,windowZ,.214,1.068,1.16,plaster);
-  box(O.x1-.12,1.26,windowZ,.33,.13,1.29,borderStone);
-  lattice([O.x1-.118,windowZ,Math.PI/2],1.13,1.44,1.32,true);
-  // A low dark roof and painted timber; unlike Ka Min's cabinet these are plain guest quarters.
-  for(const zWall of [O.z0,O.z1]){
-   box(xRoof,3.994,zWall,wRoof,.426,.203,mahogany);
-   box(xRoof,4.11,zWall,wRoof,.044,.247,timber);
+  for(const [a,b] of [[O.z0,windowZ-.57],[windowZ+.57,G.z0]])passageWall(G.x1,a,G.x1,b,true);
+  box(G.x1,.62,windowZ,.229,1.24,1.14,plaster);
+  box(G.x1,3.266,windowZ,.214,1.068,1.14,plaster);
+  box(G.x1-.12,1.26,windowZ,.33,.13,1.25,borderStone);
+  lattice([G.x1-.118,windowZ,Math.PI/2],1.11,1.44,1.32,true);
+  for(const r of route.adjacentRooms)passageWall(r.bounds.x1,O.z0,r.bounds.x1,G.z0,true);
+  const facades=[...route.adjacentRooms,{id:'shinRoom',x:opening,bounds:O}];
+  let edge=G.x0;
+  for(const r of facades){
+   passageWall(edge,G.z0,r.x-1.42,G.z0,true);
+   const herRoom=r.id==='shinRoom';
+   shutGate(r.x,G.z0,0,herRoom,{id:r.id,label:herRoom?'Дверь в покои Шин Хе':'Соседняя комната'});
+   edge=r.x+1.42;
   }
-  for(const xWall of [O.x0,O.x1]){
-   box(xWall,3.994,zRoof,.204,.426,dRoof,mahogany);
-   box(xWall,4.11,zRoof,.243,.044,dRoof,timber);
+  passageWall(edge,G.z0,G.x1,G.z0,true);
+  for(const at of [O.z0,G.z0,B.z0]){
+   box(rangeX,3.97,at,rangeW+.075,.43,.186,mahogany);
+   box(rangeX,4.105,at,rangeW+.11,.051,.23,timber);
   }
-  box(xRoof,4.29,zRoof,wRoof+.52,.30,dRoof+.51,mahogany);
-  ceilingTrim(xRoof,zRoof,4.12,wRoof-.66,dRoof-.39,true);
-  for(const sign of [-1,1])block(xRoof,4.88,zRoof+sign*dRoof*.26,wRoof+.98,.20,dRoof*.54+.5,darkRoof,0,boxG,sign*.27,0);
-  box(xRoof,5.25,zRoof,wRoof+1.04,.16,.17,edgeRoof);
-  shutGate(opening,route.gates.find(g=>g.id==='shinRoom').z,0,true);
-  lantern(opening,-108.22,53);
+  box(rangeX,4.28,sharedZ,rangeW+.45,.251,sharedD+.43,mahogany);
+  for(const sign of [-1,1])block(rangeX,4.86,sharedZ+sign*sharedD*.26,rangeW+.8,.154,sharedD*.547+.33,darkRoof,0,boxG,sign*.275,0);
+  box(rangeX,5.25,sharedZ,rangeW+.90,.138,.146,edgeRoof);
+  ceilingTrim(rangeX,-105.60,4.11,rangeW-.35,2.54,true);
+  for(const x of [243.68,249.40,254.48])lantern(x,-105.67,Math.round(x));
+  lantern(255.54,-109.23,53);
   const cloth=surface('#8f7a68',wood,.88),paperVeil=surface('#bcb0a0',null,.92,0,{transparent:true,opacity:.32,depthWrite:false,side:DoubleSide});
   const ceramic=surface('#d6d3bc',null,.53,.03),rice=surface('#ebe1c5',null,.85),pork=surface('#825742',null,.91),tea=surface('#705b46',null,.60);
   const mirror=surface('#9da497',null,.61,.27);
@@ -1406,8 +1411,8 @@ function start(){
  const progress=window.PTASHKA_PROGRESS,query=new URLSearchParams(location.search),saved=progress?.read();
  if(query.get('from')!=='cabinet'&&(query.get('resume')==='1'||saved?.active==='walk')){
   const w=saved?.walk;
-  const point=w&&(walkable(w.x,w.z)?w:pondSaveFallback(w.x,w.z,W));
-  if(point&&walkable(point.x,point.z)){x=point.x;z=point.z;yaw=w.yaw;pitch=Math.max(-.62,Math.min(.59,w.pitch));}
+  const point=w&&(juniorSaveFallback(w)||(walkable(w.x,w.z)?w:pondSaveFallback(w.x,w.z,W)));
+  if(point&&walkable(point.x,point.z)){x=point.x;z=point.z;yaw=point.yaw??w.yaw;pitch=Math.max(-.62,Math.min(.59,point.pitch??w.pitch));}
  }
  let walkClaimed=false,nextSave=0,snapshot='';
  function storeWalk(claim=false){
