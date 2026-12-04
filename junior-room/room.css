@@ -70,13 +70,61 @@ button:hover,.mast a:hover,button:focus-visible,.mast a:focus-visible{outline:2p
 /* Both outfits are part of the same room image, not a second panel. */
 .fitting{position:absolute;inset:0;pointer-events:none;margin:0}
 .fitting::before{content:'';position:absolute;left:62%;top:85%;height:4%;width:21%;border-radius:50%;background:#160e0975;filter:blur(.55vw)}
-.fitting-portrait{position:absolute;left:56.2%;top:13%;height:77%;width:38.5%;overflow:hidden;filter:sepia(.13) brightness(.89) saturate(.86) drop-shadow(4px 5px 5px #1c120d68)}
+.fitting-portrait{position:absolute;left:58.75%;top:22%;height:68%;width:34%;overflow:hidden;isolation:isolate;filter:drop-shadow(3px 4px 4px #1c120d65)}
 .fitting-portrait img{position:absolute;top:0;left:0;width:200%;max-width:none;height:100%;object-fit:fill;user-select:none;pointer-events:none}
 .fitting[data-dress=night] img{left:-100%}
+.fitting-portrait img{filter:brightness(.76) contrast(.95) saturate(.88)}
+/* Two separately positioned sources from the room: paper lantern to the
+   left and the cooler lattice window on the right, clipped to cloth/skin. */
+.fitting-portrait::after{
+ content:'';position:absolute;inset:0;pointer-events:none;
+ mask:url(fitting-shin.webp) left center/200% 100% no-repeat;
+ -webkit-mask:url(fitting-shin.webp) left center/200% 100% no-repeat;
+ background:radial-gradient(ellipse at 20% 27%,#ffb166bd 1%,#dc89514b 43%,transparent 68%),
+ linear-gradient(110deg,transparent 35%,#28314235 53%,#8cafd0a1 83%,#b3d2ee9c 100%);
+ mix-blend-mode:soft-light;animation:lamp-breath 6.7s ease-in-out infinite;
+}
+.fitting[data-dress=night] .fitting-portrait::after{mask-position:right center;-webkit-mask-position:right center}
+@keyframes lamp-breath{0%,100%{opacity:.89}45%{opacity:1}72%{opacity:.93}}
+
 #fitting-caption{color:#f1d7ae;margin-top:3px}
-.mirror-portrait{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;filter:sepia(.21) saturate(.74) brightness(.78);transition:opacity .22s}
+.mirror-portrait{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;filter:sepia(.24) saturate(.80) brightness(.76) contrast(.96);transition:opacity .22s}
 .frame[data-camera=vanity] .mirror-portrait{opacity:.91}
 @media(prefers-reduced-motion:reduce){.tea-cover{animation:none!important}.mirror-portrait{transition:none}}
 
 /* On touch, use the authored contour instead of a browser highlight rectangle. */
 #objects,.object,.actions button,.move-actions button{-webkit-tap-highlight-color:transparent}
+
+/* A seated reflection uses authored successive poses. */
+.mirror-frame{opacity:0;transition:opacity 95ms linear}
+.mirror-portrait[data-motion="0"] [data-hair-frame="0"],
+.mirror-portrait[data-motion="1"] [data-hair-frame="1"],
+.mirror-portrait[data-motion="2"] [data-hair-frame="2"],
+.mirror-portrait[data-motion="3"] [data-hair-frame="3"]{opacity:1}
+@media(prefers-reduced-motion:reduce){.mirror-frame{transition:none}.fitting-portrait::after{animation:none}}
+/* Same stage/overlay hierarchy as the cabinet, with no boxed picture. */
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:#100b09}
+#junior-scene{position:relative;display:block;margin:0;padding:0;width:100%;max-width:none;height:100dvh;overflow:hidden;background:#100b09}
+.mast{position:absolute;z-index:4;top:max(10px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));pointer-events:none;align-items:flex-start}
+.mast h1{font-size:clamp(1rem,2.1vw,1.52rem);text-shadow:0 2px 6px #130a03}
+.mast p{text-shadow:0 2px 6px #130a03;margin-bottom:3px}
+.mast a{pointer-events:auto;background:#211812df}
+#junior-scene .frame,#junior-scene:has(.panel:not([hidden])) .frame{position:absolute;inset:0;margin:0;border:0;border-radius:0;width:100%;height:100%;aspect-ratio:auto;box-shadow:none;background:#221611}
+.frame::before{content:'';position:absolute;inset:-15px;background-image:var(--room-backdrop,url(chamber.webp));background-size:cover;background-position:center;filter:blur(19px) brightness(.33)}
+.shot{inset:auto;left:50%;top:var(--room-y,55%);width:max(100vw,150dvh);height:auto;aspect-ratio:3/2;transform:translate(-50%,calc(0% - var(--room-y,55%)));transition:none}
+.object-name{bottom:auto;top:max(61px,calc(env(safe-area-inset-top) + 52px));width:max-content}
+.panel{position:absolute;z-index:5;left:50%;bottom:max(7px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(620px,calc(100vw - 20px));max-height:49dvh;overflow:auto;overscroll-behavior:contain;border:1px solid #9a754c;border-radius:2px;padding:12px 15px 11px;background:#231a14ef;box-shadow:0 6px 26px #0e080693;font-family:Georgia,serif}
+.panel h2{color:#e2b681;font-size:1.26rem;margin-right:37px}.panel p:not(.kicker){font-size:.98rem;line-height:1.38;color:#ead8ba;margin:.42em 0 .58em}
+.panel .kicker{display:none}.panel #close-action{position:absolute;top:8px;right:9px;padding:0;min-width:34px;min-height:32px}
+.panel button:not(#close-action){font-family:Georgia,serif;min-height:37px}
+.hint,.status{position:absolute;z-index:4;bottom:max(10px,env(safe-area-inset-bottom));color:#ecd7b7;text-shadow:0 1px 5px #000;background:#18100ebd;border-radius:5px;padding:4px 7px;pointer-events:none}
+.hint{left:10px}.status{right:10px}
+#junior-scene:has(.panel:not([hidden])) .status{display:none}
+@media(max-aspect-ratio:1/1){
+ .shot{width:100vw;top:46%;transform:translate(-50%,-46%)}
+ #junior-scene:has(.panel:not([hidden])) .shot{top:max(60px,calc((100dvh - min(45dvh,302px) - 66.667vw)*.62));transform:translateX(-50%)}
+ .panel{font-size:.88rem;max-height:45dvh}.actions,.move-actions{gap:5px}
+ .panel button:not(#close-action){min-height:40px;padding:5px 8px}
+ .hint{max-width:57vw}.status{font-size:.72rem}
+}

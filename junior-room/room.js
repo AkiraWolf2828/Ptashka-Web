@@ -26,6 +26,7 @@
  let busy=false,notice='',leaving=false,previewOutfit=state.outfit;
  const names={bed:'Кровать',table:'Стол',vanity:'Туалетный столик',wardrobe:'Сундук с одеждой',tea:'Чашка чая',door:'К двери'};
  const items=[...document.querySelectorAll('.object')];
+ const mirror=$('mirror-portrait'),mirrorFrames=[...mirror.querySelectorAll('.mirror-frame')];
  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
  const cameraFor={entry:'entry',table:'table',vanity:'vanity',bedside:'bed',bed:'bed',wardrobe:'entry'};
  const original=Object.fromEntries(items.map(el=>[el.dataset.item,el.getAttribute('d')]));
@@ -78,6 +79,15 @@
    delete scene.dataset.animation;busy=false;done();save();render(true);
   },reduce.matches?0:length);
  }
+ function groomHair(){
+  if(busy||state.pose!=='vanity')return;
+  const set=n=>{mirror.dataset.motion=String(n);};
+  if(!reduce.matches){
+   const timings=[[160,1],[440,2],[1030,3],[1410,0]];
+   for(const [ms,n] of timings)setTimeout(()=>{if(scene.dataset.animation==='hair')set(n);},ms);
+  }else set(2);
+  playAnimation('hair',1670,()=>{if(!reduce.matches)set(0);state.groomed=true;notice='Шин Хе убирает прядь за ухо и опускает руку.';});
+ }
  function sip(){
   if(state.tea!=='full'||busy)return;
   playAnimation('sip',1770,()=>{state.tea='empty';state.servings=Math.min(9999,state.servings+1);notice='Шин Хе отпивает чай. Чашка пуста.';});
@@ -89,6 +99,9 @@
  function render(focus=false){
   const pose=state.pose,camera=cameraFor[pose],inside=pose!=='entry';
   scene.dataset.pose=pose;scene.dataset.outfit=state.outfit;scene.dataset.tea=state.tea;frame.dataset.camera=camera;
+  const y={entry:'60%',table:'98%',vanity:'32%',bed:'64%'}[camera];
+  frame.style.setProperty('--room-y',y);
+  frame.style.setProperty('--room-backdrop',camera==='entry'?'url(chamber.webp)':'url(view-'+camera+'.webp?v=seated)');
   const [steamX,steamY]=steamOffset[camera];$('steam-origin').setAttribute('transform',`translate(${steamX} ${steamY})`);
   $('outfit-label').textContent=outfits[state.outfit];
   for(const el of items){
@@ -97,7 +110,7 @@
   }
   panel.hidden=!inside;$('hint').hidden=inside;
   const fitting=$('fitting');fitting.hidden=pose!=='wardrobe';$('fitting-caption').hidden=fitting.hidden;
-  $('mirrored-outfit').setAttribute('x',state.outfit==='night'?'-768':'0');
+  for(const image of mirrorFrames){const art='mirror-'+state.outfit+'.webp';if(image.getAttribute('href')!==art)image.setAttribute('href',art);}
   if(pose==='wardrobe'){
    fitting.dataset.dress=previewOutfit;
    const look=outfits[previewOutfit];
@@ -120,7 +133,7 @@
    else button('Налить ещё чая',()=>{state.tea='full';notice='Шин Хе снова наполняет чашку.';save();render(true);},{primary:true,disabled:busy});
    button('Встать',reset,{disabled:busy});
   }else if(pose==='vanity'){
-   button('Поправить волосы',()=>{state.groomed=true;notice='Шин Хе поправляет выбившуюся прядь и проверяет заколку.';save();render(true);},{primary:true,disabled:busy});
+   button(busy?'Шин Хе поправляет волосы…':'Поправить волосы',groomHair,{primary:true,disabled:busy});
    button('Встать',reset,{disabled:busy});
   }else if(pose==='bedside'){
    button('Лечь отдыхать',()=>{state.rests=Math.min(9999,state.rests+1);position('bed');},{primary:true});
@@ -142,10 +155,7 @@
    n.onclick=()=>position(target);$('move-actions').append(n);
   }
   if(focus)$('action-title').focus({preventScroll:true});
-  if(inside&&innerWidth<=680){
-   const below=panel.getBoundingClientRect().bottom+12>innerHeight;
-   if(below)panel.scrollIntoView({block:'end',behavior:reduce.matches?'instant':'smooth'});
-  }
+
  }
  function choose(id){
   if(busy)return;
@@ -160,6 +170,7 @@
   item.addEventListener('click',()=>choose(id));
   item.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(id);}});
  }
+ $('close-action').onclick=()=>{if(!busy)reset();};
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.pose!=='entry'&&!busy){e.preventDefault();reset();}});
  $('exit-room').onclick=e=>{
   if(!playing)return;

@@ -2,8 +2,8 @@
 <html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#201611"><title>Пташка · Покои Шин Хе</title>
-<link rel="preload" href="chamber.webp" as="image"><link rel="stylesheet" href="room.css?v=4">
-<script defer src="../progress-v1.js?v=room-scene"></script><script defer src="room.js?v=4"></script>
+<link rel="preload" href="chamber.webp" as="image"><link rel="stylesheet" href="room.css?v=5">
+<script defer src="../progress-v1.js?v=room-scene"></script><script defer src="room.js?v=5"></script>
 </head><body>
 <main id="junior-scene" data-pose="entry" data-outfit="black">
   <header class="mast"><div><p>ПТАШКА · ЖЕНСКОЕ КРЫЛО</p><h1>Покои Шин Хе</h1></div><a id="exit-room" href="../corridor/?resume=1">В галерею</a></header>
@@ -13,11 +13,16 @@
       <img class="chamber angle" data-camera="table" src="view-table.webp?v=seated" width="1536" height="1024" alt="" draggable="false">
       <img class="chamber angle" data-camera="vanity" src="view-vanity.webp?v=seated" width="1536" height="1024" alt="" draggable="false">
       <img class="chamber angle" data-camera="bed" src="view-bed.webp?v=seated" width="1536" height="1024" alt="" draggable="false">
-      <svg class="mirror-portrait" viewBox="0 0 1536 1024" aria-hidden="true">
+      <svg class="mirror-portrait" id="mirror-portrait" data-motion="0" viewBox="0 0 1536 1024" aria-hidden="true">
         <defs><clipPath id="bronze-mirror"><ellipse cx="760" cy="413" rx="384" ry="387"/></clipPath></defs>
         <g clip-path="url(#bronze-mirror)">
-          <svg x="384" y="214" width="424" height="605" viewBox="193 0 414 592" overflow="hidden">
-            <g transform="translate(800 0) scale(-1 1)"><image id="mirrored-outfit" href="fitting-shin.webp" x="0" y="0" width="1536" height="1024"/></g>
+          <svg x="385" y="226" width="429" height="561" viewBox="95 0 380 497" overflow="hidden">
+            <g transform="translate(570 0) scale(-1 1)">
+              <image class="mirror-frame" data-hair-frame="0" href="mirror-black.webp" x="0" y="0" width="1000" height="1000"/>
+              <image class="mirror-frame" data-hair-frame="1" href="mirror-black.webp" x="-500" y="0" width="1000" height="1000"/>
+              <image class="mirror-frame" data-hair-frame="2" href="mirror-black.webp" x="0" y="-500" width="1000" height="1000"/>
+              <image class="mirror-frame" data-hair-frame="3" href="mirror-black.webp" x="-500" y="-500" width="1000" height="1000"/>
+            </g>
           </svg>
         </g>
       </svg>
@@ -34,18 +39,19 @@
       </svg>
       <svg class="steam" viewBox="0 0 1536 1024" aria-hidden="true"><g id="steam-origin"><path d="M880 583 C870 562 902 558 886 542 S895 521 900 512"/><path d="M896 584 C904 563 885 560 902 545 S915 526 911 520"/></g></svg>
 
-    </div>
-    <div class="veil" aria-hidden="true"></div>
     <svg class="tea-cover" viewBox="0 0 1536 1024" aria-hidden="true">
       <defs><filter id="soft-cup-edge"><feGaussianBlur stdDeviation="3.5"/></filter><mask id="cup-footprint" maskUnits="userSpaceOnUse" x="530" y="861" width="193" height="163"><path filter="url(#soft-cup-edge)" fill="white" d="M549 888 Q618 850 692 879 Q717 898 702 929 L687 974 Q665 1008 609 1006 L568 989 Q552 956 547 916Z"/></mask></defs>
       <image href="view-table.webp?v=seated" x="-185" y="0" width="1536" height="1024" mask="url(#cup-footprint)"/>
     </svg>
     <img class="sip" src="sip-hand.webp" width="840" height="560" alt="" aria-hidden="true" draggable="false">
+    </div>
+    <div class="veil" aria-hidden="true"></div>
     <output id="object-name" class="object-name" hidden></output>
   </div>
   <section class="panel" id="panel" aria-labelledby="action-title" hidden>
     <p class="kicker" id="action-kicker">ПОКОИ</p>
     <h2 tabindex="-1" id="action-title"></h2>
+    <button id="close-action" type="button" aria-label="Закрыть диалог">×</button>
     <p id="action-copy" aria-live="polite"></p>
     <p id="fitting-caption" aria-live="polite" hidden></p>
     <div id="actions" class="actions"></div>
