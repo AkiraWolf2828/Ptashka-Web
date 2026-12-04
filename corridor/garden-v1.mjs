@@ -20,7 +20,7 @@ export const gardenPlan=Object.freeze({
  lamps:[[55.96,-53.55],[51.54,-55.89],[53.94,-58.6],[56.42,-64.35],[53.15,-69.15],[61.25,-65.32]],
  pavilion:{...hub,columns:Array.from({length:6},(_,i)=>[hub.x+Math.cos(i*Math.PI/3+Math.PI/6)*hub.r,hub.z+Math.sin(i*Math.PI/3+Math.PI/6)*hub.r])},
  entry:{x:54.34,z:-44.46},
- northGate:{x:54.34,z:-71.65,label:'Дальние садовые ворота',open:false,next:'imperial-garden-route'},
+ northGate:{x:54.34,z:-71.65,label:'Дальние садовые ворота',open:true,next:'upperWest'},
  eastGate:{x:64.64,z:-66.52,label:'Ворота в соседний сад',open:true,next:'eastGarden'}
 });
 export function distanceToRun(x,z,run){

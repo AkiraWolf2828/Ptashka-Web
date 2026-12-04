@@ -4,7 +4,8 @@ import {
  SRGBColorSpace,ACESFilmicToneMapping,MeshStandardMaterial,MeshBasicMaterial,AmbientLight,HemisphereLight,
  DirectionalLight,AdditiveBlending,DoubleSide,PCFSoftShadowMap
 } from 'three';
-import {palace,walkable,step,courtyardAt,courtyardElevation,residenceAt,northResidenceAt,gardenAt,eastGardenAt,sideGalleryAt,terrainElevation} from './layout.mjs';
+import {palace,walkable,step,courtyardAt,courtyardElevation,residenceAt,northResidenceAt,gardenAt,eastGardenAt,sideGalleryAt,imperialAt,terrainElevation} from './layout.mjs';
+import {imperialWing,imperialLabels} from './imperial-wing-v1.mjs';
 import {sideGalleryPlan} from './side-gallery-v1.mjs';
 import {eastGardenPlan,eastGardenElevation} from './east-garden-v1.mjs';
 import {gardenPlan} from './garden-v1.mjs';
@@ -397,8 +398,7 @@ function start(){
   }
   box(x,3.91,z,w+.46,.17,.15,edgeRoof);
  }
- distantHall(16.55,-24.12,9.3,4.7);distantHall(28.55,-24.48,10.6,4.6);
- distantHall(17.5,2.50,10,5.1);distantHall(30.2,.23,8.52,4.65);
+
  // The court's edges are finished exterior facades and three clearly shut gates.
  function wallX(x,z0,z1){
    const mid=(z0+z1)/2,len=z1-z0;
@@ -430,8 +430,8 @@ function start(){
    local(anchor,0,4.09,0,4.10,.15,.916,teal);
  }
  shutGate(Y.x1+.26,east.z,Math.PI/2,true);
- shutGate(south.x,Y.z1-.17,0);
- shutGate(north.x,Y.z0-.16,Math.PI);
+ shutGate(south.x,Y.z1-.17,0,south.open);
+ shutGate(north.x,Y.z0-.16,Math.PI,north.open);
  function lanternStand(x,z){
    box(x,.12,z,.40,.27,.39,borderStone);cyl(x,.76,z,.095,1.12,mahogany);
    box(x,1.37,z,.26,.09,.26,carved);box(x,1.58,z,.22,.33,.23,lanternPaper);
@@ -491,9 +491,9 @@ function start(){
  wallX(rx,R.z0,re.z-1.42);wallX(rx,re.z+1.42,R.z1);
  wallZ(rn,R.x0,rnorth.x-1.42);wallZ(rn,rnorth.x+1.42,R.x1+.19);
  wallZ(rs,R.x0,rsouth.x-1.42);wallZ(rs,rsouth.x+1.42,R.x1+.19);
- shutGate(rx,re.z,Math.PI/2);
- shutGate(rnorth.x,rn,Math.PI,true);shutGate(rsouth.x,rs,0);
- distantHall(47.22,-28.54,8.63,3.71);distantHall(57.9,-6.79,7.2,3.66);
+ shutGate(rx,re.z,Math.PI/2,re.open);
+ shutGate(rnorth.x,rn,Math.PI,true);shutGate(rsouth.x,rs,0,rsouth.open);
+ distantHall(47.22,-28.54,8.63,3.71);distantHall(60.35,-4.75,6.65,3.66);
  for(const [x,z] of residencePlan.posts)lanternStand(x,z);
  const N=northResidence.bounds, NG=northResidence.northGate, EG=northResidence.eastGate;
  const nz=N.z0-.18,sz=N.z1+.18,ex=N.x1+.18,wx=N.x0-.15;
@@ -513,13 +513,13 @@ function start(){
  shutGate(narrowX,sz,Math.PI,true);
  wallZ(nz,N.x0,NG.x-1.42);wallZ(nz,NG.x+1.42,N.x1);
  wallX(ex,N.z0,EG.z-1.42);wallX(ex,EG.z+1.42,N.z1);
- shutGate(NG.x,nz,Math.PI,true);shutGate(ex,EG.z,Math.PI/2);
- wallX(wx,N.z0,N.z1);
+ shutGate(NG.x,nz,Math.PI,true);shutGate(ex,EG.z,Math.PI/2,EG.open);
+ const nw=northResidence.westGate;wallX(wx,N.z0,nw.z-1.42);wallX(wx,nw.z+1.42,N.z1);shutGate(wx,nw.z,-Math.PI/2,true);
  // Simple walkable west arcade; no furniture interactions in this pass.
- for(let i=0;i<6;i++){
+ for(let i=0;i<northResidence.arcade.length;i++){
   const z=northResidence.arcade[i];
   column(46.10,z,3.81);column(47.24,z,3.81);
-  if(i<5){
+  if(northResidence.arcade[i+1]-z<2.1){
    const mid=z+.98;
    carvedBeam(46.14,mid,1.96);
    box(46.64,4.35,mid,1.73,.27,2.00,mahogany);
@@ -544,7 +544,7 @@ function start(){
  wallZ(G.z0-.18,G.x0,gn.x-1.42);wallZ(G.z0-.18,gn.x+1.42,G.x1+.19);
  wallX(G.x1+.18,G.z0,ge.z-1.42);wallX(G.x1+.18,ge.z+1.42,G.z1);
  wallX(G.x0-.16,G.z0,G.z1);
- shutGate(gn.x,G.z0-.18,Math.PI);shutGate(G.x1+.18,ge.z,Math.PI/2,ge.open);
+ shutGate(gn.x,G.z0-.18,Math.PI,gn.open);shutGate(G.x1+.18,ge.z,Math.PI/2,ge.open);
  // Cut an actual basin from the lawn plane. The edge follows gardenAt's ellipse.
  const turf=new Shape();
  turf.moveTo(G.x0,-G.z0);turf.lineTo(G.x1,-G.z0);turf.lineTo(G.x1,-G.z1);turf.lineTo(G.x0,-G.z1);turf.closePath();
@@ -694,12 +694,152 @@ function start(){
  }
  box(F.center,5.25,cz,.198,.16,rz+.20,edgeRoof);
  wallZ(F.north,F.west-.05,S.end.x-1.42);wallZ(F.north,S.end.x+1.42,F.east+.05);
- shutGate(S.end.x,S.end.z,Math.PI);
+ shutGate(S.end.x,S.end.z,Math.PI,S.end.open);
  // The foliage outside the railing is deliberately separate from the walking floor.
  box(92.1,-.07,-74.7,5.32,.14,14.95,lawnMaterial);
  wallX(eastWall,F.north,E.z0-.16);
  wallZ(F.north,eastWall,F.west-.04);
- distantHall(101.65,-85.7,7.6,4.1);
+ distantHall(106.6,-86.86,7.4,4.1);
+ // Complete the private enclosure using the same materials, metre grid and matte paving.
+ const exteriorGateHints=[];
+ function outlineRoom(b,gates,{room=false}={}){
+  for(const [side,fixed,lo,hi,axis] of [
+   ['n',b.z0,b.x0,b.x1,'z'],['s',b.z1,b.x0,b.x1,'z'],['w',b.x0,b.z0,b.z1,'x'],['e',b.x1,b.z0,b.z1,'x']
+  ]){
+   const doors=gates.filter(g=>g.side===side).sort((a,b)=>a.axis-b.axis);
+   const wall=(a,c)=>{
+    if(c-a<.025)return;
+    if(room){
+     axis==='z'?passageWall(a,fixed,c,fixed):passageWall(fixed,a,fixed,c);
+     const horizontal=axis==='z',mid=(a+c)*.5;
+     box(horizontal?mid:fixed,3.98,horizontal?fixed:mid,horizontal?c-a:.204,.40,horizontal?.204:c-a,mahogany);
+     box(horizontal?mid:fixed,4.11,horizontal?fixed:mid,horizontal?c-a:.234,.046,horizontal?.234:c-a,beamTrim);
+    }else{
+     axis==='z'?wallZ(fixed,a,c):wallX(fixed,a,c);
+    }
+   };
+   let edge=lo;
+   for(const g of doors){
+    wall(edge,Math.max(lo,g.axis-1.42));edge=g.axis+1.42;
+    const px=axis==='z'?g.axis:fixed,pz=axis==='z'?fixed:g.axis;
+    const angle=side==='n'?Math.PI:side==='s'?0:side==='e'?Math.PI/2:-Math.PI/2;
+    shutGate(px,pz,angle,g.open);
+    if(!g.open)exteriorGateHints.push({x:px,z:pz,text:g.label});
+   }
+   wall(edge,hi);
+  }
+ }
+ function paintLink(l){
+  groundPaving.push(...l.arms);
+  layerUnion(l.arms,4.32,.22,mahogany);
+  const xs=[...new Set(l.arms.flatMap(a=>[a.x0,a.x1]))].sort((a,b)=>a-b),zs=[...new Set(l.arms.flatMap(a=>[a.z0,a.z1]))].sort((a,b)=>a-b);
+  const occupied=(x,z)=>l.arms.some(a=>x>a.x0&&x<a.x1&&z>a.z0&&z<a.z1);
+  const isMouth=(x,z,axis)=>[0,l.line.length-1].some(i=>{
+   const [a,b]=l.line[i],[u,v]=l.line[i?i-1:1];
+   return axis==='z'?u===a&&Math.abs(z-b)<.6&&Math.abs(x-a)<=l.w: v===b&&Math.abs(x-a)<.6&&Math.abs(z-b)<=l.w;
+  });
+  const zz=(z,a,b)=>{
+   if(isMouth((a+b)/2,z,'z'))return;
+   const n=Math.ceil((b-a)/4.3);
+   for(let i=0;i<n;i++)passageWall(a+(b-a)*i/n,z,a+(b-a)*(i+1)/n,z);
+  };
+  const xx=(x,a,b)=>{
+   if(isMouth(x,(a+b)/2,'x'))return;
+   const n=Math.ceil((b-a)/4.3);
+   for(let i=0;i<n;i++)passageWall(x,a+(b-a)*i/n,x,a+(b-a)*(i+1)/n);
+  };
+  for(const x of xs)for(let j=1;j<zs.length;j++){
+   const a=zs[j-1],b=zs[j],mid=(a+b)/2;
+   if(occupied(x-.008,mid)!==occupied(x+.008,mid))xx(x,a,b);
+  }
+  for(const z of zs)for(let j=1;j<xs.length;j++){
+   const a=xs[j-1],b=xs[j],mid=(a+b)/2;
+   if(occupied(mid,z-.008)!==occupied(mid,z+.008))zz(z,a,b);
+  }
+  for(let i=1;i<l.line.length;i++){
+   const [x,z]=l.line[i-1],[a,b]=l.line[i],d=Math.hypot(x-a,z-b),n=Math.max(1,Math.floor(d/1.30));
+   for(let j=0;j<n;j++){
+    const t=(j+.5)/n,u=x+(a-x)*t,v=z+(b-z)*t;
+    box(u,4.14,v,x===a?l.w*2+.12:.17,.14,x===a?.17:l.w*2+.12,j%3===0?teal:timber);
+   }
+   const k=Math.max(1,Math.floor(d/5.6));
+   for(let j=0;j<k;j++){
+    const t=(j+.5)/k;
+    lantern(x+(a-x)*t,z+(b-z)*t,40+i+j);
+   }
+  }
+ }
+ const cushion=surface('#53624f',wood,.83),cover=surface('#765354',wood,.87),matEdge=surface('#aa865f',wood,.91);
+ function salonFurniture(f){
+  const {x,z,w,d,kind}=f;
+  if(kind==='bookWall'){
+   box(x,1.05,z,w,1.98,.081,mahogany);
+   for(const a of [-1,0,1])box(x+a*(w*.5-.056),1.01,z,.114,2.0,d+.06,carved);
+   for(const y of [.21,.59,1.00,1.43,1.89]){
+    box(x,y,z,w,.071,d+.16,carved);
+    if(y<1.6)for(let k=0;k<11;k++){
+     const u=x-w*.435+k*w*.086,h=.165+(k*7%5)*.021;
+     box(u,y+.04+h*.5,z+d*.13,.16+(k%4)*.025,h,d*.70,[paper,verdigris,carved,teal][(k+Math.round(y*8))%4]);
+    }
+   }
+  }else if(kind==='rack'){
+   box(x,1.08,z,w,.16,d,mahogany);box(x,2.01,z,w+.12,.14,d+.1,carved);
+   for(const j of [-1,1])box(x,1.02,z+j*(d-.11)*.5,w,2.03,.12,mahogany);
+   for(const y of [.23,.61,1.05,1.51])box(x,y,z,w,.072,d,carved);
+   for(let k=0;k<8;k++){
+    const zz=z-d*.36+k*d*.103;box(x,.84+(k%2)*.025,zz,w*.68,.32,.115,[paper,teal,carved][k%3]);
+    box(x,1.27+(k%3)*.035,zz,w*.60,.29,.135,[paper,verdigris,carved][k%3]);
+   }
+  }else if(kind==='chest'){
+   box(x,.33,z,w,.64,d,mahogany);box(x,.68,z,w+.07,.11,d+.07,carved);
+   box(x,.41,z+d*.52,w*.16,.12,.038,gold);
+  }else if(kind==='bed'){
+   box(x,.23,z,w,.39,d,mahogany);box(x,.46,z,w-.19,.20,d-.17,cushion);
+   box(x-.55,.60,z+.03,w*.64,.12,d*.83,cover);
+   for(const a of [-1,1])for(const b of [-1,1])box(x+a*(w*.5-.07),1.25,z+b*(d*.5-.07),.13,2.5,.13,carved);
+   box(x,2.49,z,w+.13,.14,d+.13,carved);box(x-w*.46,1.49,z,.08,1.81,d-.02,silk);
+  }else if(kind==='screen'){
+   box(x,.12,z,w+.2,.19,d+.23,mahogany);box(x,1.06,z,w,1.65,d,carved);
+   for(let i=-1;i<=1;i++)lattice([x+i*w/3,z+d*.55,Math.PI],w/3-.17,1.25,.44,true);
+  }else{
+   const h=kind==='bench'?.46:.76;
+   box(x,h,z,w+.065,.12,d+.065,carved);
+   for(const a of [-1,1])for(const b of [-1,1])box(x+a*w*.37,h*.48,z+b*d*.34,.13,h*.98,.13,mahogany);
+   if(kind==='table'){
+    box(x+.37,h+.086,z+.04,.73,.041,.33,paper);
+    box(x-.67,h+.095,z-.053,.26,.115,.23,iron);
+   }
+  }
+ }
+ function paintSalon(r){
+  const b=r.bounds,x=(b.x0+b.x1)/2,z=(b.z0+b.z1)/2,w=b.x1-b.x0,d=b.z1-b.z0;
+  outlineRoom(b,[r.door],{room:true});
+  box(x,4.28,z,w+.66,.28,d+.51,mahogany);
+  box(x,4.41,z,w+.98,.16,d+.83,teal);
+  for(const side of [-1,1]){
+   const half=(d+1.16)*.5;
+   block(x,4.93,z+side*half*.48,w+1.36,.19,half+.24,darkRoof,0,boxG,side*.26,0);
+   box(x,4.56,z+side*(half+.08),w+1.44,.14,.12,edgeRoof);
+  }
+  box(x,5.29,z,w+1.53,.145,.16,edgeRoof);
+  for(let a=b.x0+.95;a<b.x1-.4;a+=1.36)box(a,4.03,z,.145,.15,d+.30,timber);
+  for(const u of [x-w*.23,x+w*.23])lantern(u,z,Math.round(u)%31);
+  if(r.style!=='guard'){
+   const rug= r.style==='private'||r.style==='reading'?cushion:cover;
+   box(x,.004,z,w*.53,.032,d*.54,matEdge);
+   box(x,.018,z,w*.53-.20,.022,d*.54-.20,rug);
+  }
+  for(const f of r.furniture)salonFurniture(f);
+ }
+ for(const l of imperialWing.links)paintLink(l);
+ for(const c of imperialWing.courts){
+  const b=c.bounds;
+  groundPaving.push(b);pavingHoles.push(...c.lawns);
+  for(const a of c.lawns)boxArea(a,-.045,.106,lawnMaterial);
+  outlineRoom(b,c.gates);
+  for(const [x,z] of c.lamps)lanternStand(x,z);
+  for(const r of c.rooms)paintSalon(r);
+ }
  flushPaving();
 
 
@@ -717,7 +857,7 @@ function start(){
    }
   }
  }
- tree(92.11,-73.72,1);tree(92.04,-79.24,2);tree(5.54,4.9,0);tree(5.67,-3.0,1);for(const t of [...innerYard.trees,...residencePlan.trees,...northResidence.trees,...gardenPlan.trees,...eastGardenPlan.trees])tree(t.x,t.z,t.variant);
+ tree(92.11,-73.72,1);tree(92.04,-79.24,2);tree(5.54,4.9,0);tree(5.67,-3.0,1);for(const t of [...innerYard.trees,...residencePlan.trees,...northResidence.trees,...gardenPlan.trees,...eastGardenPlan.trees,...imperialWing.courts.flatMap(c=>c.trees)])tree(t.x,t.z,t.variant);
  for(const [x,z] of [[5.49,-3],[5.54,4.9]]){
   box(x,-.11,z,1.88,.18,1.63,plinth);box(x,-.016,z,1.60,.07,1.35,verdigris);
  }
@@ -819,12 +959,13 @@ function start(){
   const q=palace.portals.cabinetDoor;
   const d=Math.hypot(x-q.at[0],z-q.at[2]);
   near=d<2.10 && (Math.cos(yaw)<-.22||z>8.38);
-  const extension=(x>89.21?sideGalleryAt(x,z):null)||(x>64.38?eastGardenAt(x,z):null)||(z<-44.28?gardenAt(x,z):null)||(z<-24.62?northResidenceAt(x,z):null)||(x>34.54?residenceAt(x,z):null);
+  const extension=imperialAt(x,z)||(x>89.21?sideGalleryAt(x,z):null)||(x>64.38?eastGardenAt(x,z):null)||(z<-44.28?gardenAt(x,z):null)||(z<-24.62?northResidenceAt(x,z):null)||(x>34.54?residenceAt(x,z):null);
   const patch=extension||(x>10.23?courtyardAt(x,z):null);
-  const n=extension?.id==='sideGallery'?'sideGallery':extension?.id==='eastGardenPassage'?'eastGardenPassage':extension?.id==='eastGarden'?(extension.surface==='bridge'?'eastGardenBridge':'eastGarden'):extension?.id==='gardenPassage'?'gardenPassage':extension?.id==='gardenPavilion'?'gardenPavilion':extension?.id==='garden'?'garden':extension?.id==='northPassage'?'northPassage':extension?.id==='privateCourt'?'privateCourt':extension?.id==='eastPassage'?'eastPassage':extension?.id==='residence'?'residence':patch?.surface==='bridge'?'bridge':patch?.surface==='grass'?'lawn':patch?'courtyard':x>8.04?'gate':x>1.92||z<-10.9?'turn':z>6.1?'cabinet':'gallery';
-  if(zone!==n){zone=n;$('place').textContent={sideGallery:'Боковая галерея',eastGardenPassage:'Переход между садами',eastGarden:'Восточный сад',eastGardenBridge:'Мост в Восточном саду',gardenPassage:'Садовый проход',gardenPavilion:'Садовый павильон',garden:'Сад при покоях',northPassage:'Северный проход',privateCourt:'Северный двор при покоях',eastPassage:'Восточный проход',residence:'Первый жилой двор',bridge:'Мост над водоёмом',lawn:'Газон внутреннего двора',courtyard:'Внутренний двор',gate:'Порог внутреннего двора',turn:'Поворот галереи',cabinet:'Дверь кабинета',gallery:'Дворцовая галерея'}[zone];}
+  const n=imperialLabels[extension?.id]?extension.id:extension?.id==='sideGallery'?'sideGallery':extension?.id==='eastGardenPassage'?'eastGardenPassage':extension?.id==='eastGarden'?(extension.surface==='bridge'?'eastGardenBridge':'eastGarden'):extension?.id==='gardenPassage'?'gardenPassage':extension?.id==='gardenPavilion'?'gardenPavilion':extension?.id==='garden'?'garden':extension?.id==='northPassage'?'northPassage':extension?.id==='privateCourt'?'privateCourt':extension?.id==='eastPassage'?'eastPassage':extension?.id==='residence'?'residence':patch?.surface==='bridge'?'bridge':patch?.surface==='grass'?'lawn':patch?'courtyard':x>8.04?'gate':x>1.92||z<-10.9?'turn':z>6.1?'cabinet':'gallery';
+  if(zone!==n){zone=n;$('place').textContent={...imperialLabels,sideGallery:'Боковая галерея',eastGardenPassage:'Переход между садами',eastGarden:'Восточный сад',eastGardenBridge:'Мост в Восточном саду',gardenPassage:'Садовый проход',gardenPavilion:'Садовый павильон',garden:'Сад при покоях',northPassage:'Северный проход',privateCourt:'Северный двор при покоях',eastPassage:'Восточный проход',residence:'Первый жилой двор',bridge:'Мост над водоёмом',lawn:'Газон внутреннего двора',courtyard:'Внутренний двор',gate:'Порог внутреннего двора',turn:'Поворот галереи',cabinet:'Дверь кабинета',gallery:'Дворцовая галерея'}[zone];}
   enter.hidden=!near;
-  const message=n==='gate'?'Во дворе можно идти по камню, по траве и через мосты.':n==='courtyard'&&x>33.37&&Math.abs(z-east.z)<1.9?'Восточные ворота ведут к жилому двору.':n==='privateCourt'&&z<-43.0&&Math.abs(x-NG.x)<1.9?'Ворота в сад открыты.':n==='garden'&&z<-70.3&&Math.abs(x-gn.x)<1.9?'Дальние садовые ворота пока закрыты.':n==='eastGarden'&&x>88.1&&Math.abs(z-ee.z)<1.9?'Боковая галерея открыта.':n==='sideGallery'&&z<S.end.z+1.5?'Ворота в северный двор пока закрыты.':n==='residence'&&z<-23.45&&Math.abs(x-narrowX)<1.9?'Северные ворота открыты.':n==='residence'&&x>60.10&&Math.abs(z-re.z)<1.7?'Дальше жилое крыло пока закрыто.':n==='courtyard'&&z>-5.68&&Math.abs(x-south.x)<1.9?'Южный проход пока закрыт.':'';
+  const exterior=exteriorGateHints.find(g=>Math.hypot(g.x-x,g.z-z)<2.1);
+  const message=exterior?exterior.text+' · пока закрыто':n==='gate'?'Во дворе можно идти по камню, по траве и через мосты.':n==='courtyard'&&x>33.37&&Math.abs(z-east.z)<1.9?'Восточные ворота ведут к жилому двору.':n==='privateCourt'&&z<-43.0&&Math.abs(x-NG.x)<1.9?'Ворота в сад открыты.':n==='garden'&&z<-70.3&&Math.abs(x-gn.x)<1.9?'Ворота ведут в дальнюю садовую галерею.':n==='eastGarden'&&x>88.1&&Math.abs(z-ee.z)<1.9?'Боковая галерея открыта.':n==='sideGallery'&&z<S.end.z+1.5?'Дальше открывается садовый двор.':n==='residence'&&z<-23.45&&Math.abs(x-narrowX)<1.9?'Северные ворота открыты.':n==='residence'&&x>60.10&&Math.abs(z-re.z)<1.7?'Проход к личным покоям открыт.':n==='courtyard'&&z>-5.68&&Math.abs(x-south.x)<1.9?'Южный проход ведёт к приёмной и стражам.':'';
   main.dataset.surface=patch?.surface||'stone';main.dataset.district=n==='eastGardenBridge'?n:extension?.id||'';
   if(message!==label.textContent){label.textContent=message;label.hidden=!message;}
  }

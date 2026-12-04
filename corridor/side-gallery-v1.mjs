@@ -13,7 +13,7 @@ export const sideGalleryPlan=Object.freeze({
  bays:[-80.83,-78.30,-75.77,-73.24,-70.71,-68.18],
  lanterns:[-80.12,-76.24,-72.38,-68.55],
  path:[[89.22,-65.7],[95.94,-65.7],[95.94,-82.4]],
- end:{x:center,z:north,open:false,label:'Ворота в северный двор'}
+ end:{x:center,z:north,open:true,label:'Ворота в дальний садовый двор'}
 });
 export function sideGalleryAt(x,z){
  const p=sideGalleryPlan;

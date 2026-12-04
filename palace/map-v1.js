@@ -47,8 +47,10 @@
     const x=Number.isFinite(p[0])?p[0]:0,z=Number.isFinite(p[1])?p[1]:7.64;
     const surface=document.getElementById('walk')?.dataset.surface;
     const district=document.getElementById('walk')?.dataset.district;
-    const label=district==='sideGallery'?'Боковая галерея':district==='eastGarden'?'Восточный сад':district==='eastGardenBridge'?'Мост в Восточном саду':district==='eastGardenPassage'?'Переход между садами':district==='gardenPavilion'?'Садовый павильон':district==='garden'?'Сад при покоях':district==='gardenPassage'?'Садовый проход':district==='privateCourt'?'Северный двор при покоях':district==='northPassage'?'Северный проход':district==='residence'?'Первый жилой двор':district==='eastPassage'?'Восточный проход':x>10.23?(surface==='bridge'?'Мост над водоёмом':surface==='grass'?'Газон внутреннего двора':'Внутренний двор'):x>8.04?'Порог внутреннего двора':x>1.92||z<-10.9?'Поворот галереи':z>6.1?'У двери кабинета':'Крытая галерея';
-    return {x,z,label,zone:'emperor',wing:'Дворцовая галерея'};
+    const wing=plan.playable.imperialWing;
+    const addition=[...wing.courts,...wing.links,...wing.courts.flatMap(c=>c.rooms)].find(a=>a.id===district);
+    const label=addition?addition.label:district==='sideGallery'?'Боковая галерея':district==='eastGarden'?'Восточный сад':district==='eastGardenBridge'?'Мост в Восточном саду':district==='eastGardenPassage'?'Переход между садами':district==='gardenPavilion'?'Садовый павильон':district==='garden'?'Сад при покоях':district==='gardenPassage'?'Садовый проход':district==='privateCourt'?'Северный двор при покоях':district==='northPassage'?'Северный проход':district==='residence'?'Первый жилой двор':district==='eastPassage'?'Восточный проход':x>10.23?(surface==='bridge'?'Мост над водоёмом':surface==='grass'?'Газон внутреннего двора':'Внутренний двор'):x>8.04?'Порог внутреннего двора':x>1.92||z<-10.9?'Поворот галереи':z>6.1?'У двери кабинета':'Крытая галерея';
+    return {x,z,label,zone:'emperor',wing:'Крыло императора'};
   }
   return null;
  }
@@ -141,7 +143,7 @@
  }
  function near(){
   map.setAttribute('viewBox',plan.playable.localView.join(' '));map.setAttribute('class','ptmap-svg ptmap-near');
-  map.append(sv('rect',{x:-15,y:-79,width:87,height:105,fill:'#211a18'}));
+  const [vx,vz,vw,vh]=plan.playable.localView;map.append(sv('rect',{x:vx,y:vz,width:vw,height:vh,fill:'#211a18'}));
   const rect=(x,y,w,h,cls)=>sv('rect',{x,y,width:w,height:h,rx:.24,class:cls});
   const rectArea=(a,cls)=>rect(a.x0,a.z0,a.x1-a.x0,a.z1-a.z0,cls);
   map.append(rect(-5.3,9.3,10.6,13.2,'ptmap-live'),rect(-2.2,-15.0,4.4,24.3,'ptmap-live'),rect(-2.2,-15.0,12.35,4.1,'ptmap-live'));
@@ -181,9 +183,30 @@
   const side=plan.playable.sideGallery;
   for(const a of side.arms){const part=rectArea(a,'ptmap-live');part.setAttribute('style','fill:#7f654a;stroke:#bf9d6f;stroke-width:.10');map.append(part);}
   map.append(sv('polyline',{points:side.path.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#e9be78','stroke-width':'.25','stroke-dasharray':'.5 .55'}));
-  map.append(sv('line',{x1:side.end.x-1.28,x2:side.end.x+1.28,y1:side.end.z,y2:side.end.z,stroke:'#d39576','stroke-width':'.46'}));
+  const wing=plan.playable.imperialWing;
+  for(const a of wing.courts){
+   const b=a.bounds,outline=rectArea(b,'ptmap-live');outline.setAttribute('style','fill:#574736;stroke:#bf9d6f;stroke-width:.15');map.append(outline);
+   for(const g of a.lawns){const o=rectArea(g,'ptmap-live');o.setAttribute('style','fill:#536c47;stroke:#9bb581;stroke-width:.12');map.append(o);}
+   for(const t of a.trees)map.append(sv('circle',{cx:t.x,cy:t.z,r:.55,fill:'#223529',stroke:'#aec798','stroke-width':'.13'}));
+   for(const g of a.gates.filter(g=>!g.open)){
+    const horizontal=g.side==='n'||g.side==='s',fixed=({n:b.z0,s:b.z1,w:b.x0,e:b.x1})[g.side];
+    map.append(sv('line',{x1:horizontal?g.axis-1.30:fixed,x2:horizontal?g.axis+1.30:fixed,y1:horizontal?fixed:g.axis-1.30,y2:horizontal?fixed:g.axis+1.30,stroke:'#d39576','stroke-width':'.47'}));
+   }
+   for(const r of a.rooms){const o=rectArea(r.bounds,'ptmap-live');o.setAttribute('style','fill:#875a40;stroke:#e2b47a;stroke-width:.20');map.append(o);}
+  }
+  for(const l of wing.links){
+   for(const a of l.arms){const o=rectArea(a,'ptmap-live');o.setAttribute('style','fill:#7f654a;stroke:#bf9d6f;stroke-width:.10');map.append(o);}
+   map.append(sv('polyline',{points:l.line.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#e9be78','stroke-width':'.25','stroke-dasharray':'.5 .55'}));
+  }
   map.append(sv('path',{d:'M0 17 V-12.95 H10.15 M34.78 -12.95 H40.75 V-17.44 H45.1 M54.34 -24.44 V-31.72 M54.34 -44.28 V-51.54',fill:'none',stroke:'#e9be78','stroke-width':'.25','stroke-dasharray':'.5 .55'}));
   const text=(x,y,s)=>sv('text',{x,y,'text-anchor':'middle',class:'ptmap-localtext'},s);
+  for(const c of wing.courts)for(const r of c.rooms){
+   const b=r.bounds,x=(b.x0+b.x1)*.5,z=(b.z0+b.z1)*.5;
+   const names=r.label==='Комнаты личной стражи'?['Комнаты','стражи']:r.label.split(' ');
+   if(names.length===1)map.append(text(x,z+.20,names[0]));
+   else for(const [i,t] of names.entries())map.append(text(x,z+(i-.40)*1.25,t));
+  }
+  map.append(text(32.4,8.48,'Южный двор'),text(29.3,-34.9,'Двор у читальни'),text(81.05,-39.06,'Двор личных покоев'),text(75.64,-96.21,'Дальний садовый двор'));
   map.append(text(0,21.04,'Кабинет'),text(-8.1,-3,'Крытая галерея'),text(14.55,-22.3,'Газоны'),text(21.5,-17.2,'Водоём'),text(21.5,-14.85,'Главный мост'),text(21.5,-7.51,'Боковой мост'),text(28.0,-22.3,'Внутренний двор'),text(35.9,-9.6,'Восточный проход'),text(48.9,-26.0,'Первый жилой двор'),text(61.0,-29.4,'Северный проход'),text(60.57,-48.3,'Садовый проход'),text(54.65,-73.72,'Сад при покоях'),text(79.4,-77.12,'Восточный сад'),text(95.94,-85.7,'Боковая галерея'),text(77.46,-64.15,'Канал'),text(77.46,-66.3,'Мост'),text(49.75,-61.34,'Пруд'),text(60.4,-61.6,'Павильон'),text(54.45,-36.52,'Северный двор при покоях'),text(63.9,-17.1,'Закрытые'),text(63.9,-15.65,'ворота'));
   map.append(sv('path',{d:'M-12 -20 V-24 M-12.9 -23 L-12 -24.1 L-11.1 -23',fill:'none',stroke:'#ebc489','stroke-width':'.24'}),text(-12,-24.4,'С'));
   map.append(sv('path',{d:'M-12 20v.55h5v-.55',fill:'none',stroke:'#eac07f','stroke-width':'.19'}),text(-9.5,22,'5 м'));
