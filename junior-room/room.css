@@ -81,15 +81,10 @@ button:hover,.mast a:hover,button:focus-visible,.mast a:focus-visible{outline:2p
 /* On touch, use the authored contour instead of a browser highlight rectangle. */
 #objects,.object,.actions button,.move-actions button{-webkit-tap-highlight-color:transparent}
 
-/* Keep the original illustrations untouched. Isolate additive crossfades so
-   the shared silhouette stays opaque instead of flashing the background. */
-.mirror-poses{isolation:isolate}
-.mirror-frame{opacity:0;mix-blend-mode:plus-lighter;transition:opacity var(--pose-fade,320ms) cubic-bezier(.36,0,.64,1)}
-.mirror-portrait[data-motion="0"] [data-hair-frame="0"],
-.mirror-portrait[data-motion="1"] [data-hair-frame="1"],
-.mirror-portrait[data-motion="2"] [data-hair-frame="2"],
-.mirror-portrait[data-motion="3"] [data-hair-frame="3"]{opacity:1}
-@media(prefers-reduced-motion:reduce){.mirror-frame{transition:none}}
+/* Keep the exact original resting frame when no gesture is playing. */
+#mirror-canvas{display:block;width:500px;height:500px;visibility:hidden}
+#mirror-canvas[data-playing="1"]{visibility:visible}
+.mirror-poses:has(#mirror-canvas[data-playing="1"]) #mirror-still{visibility:hidden}
 /* Same stage/overlay hierarchy as the cabinet, with no boxed picture. */
 html,body{height:100%;margin:0;overflow:hidden}
 body{background:#100b09}
