@@ -1,14 +1,16 @@
 import {BufferGeometry,Float32BufferAttribute,Color,Mesh} from 'three';
-import {GARDEN_BOUNDS,PAVING_SPANS,gardenPavingField} from './imperial-garden-plan-v1.mjs';
+import {GARDEN_BOUNDS,PAVING_SPANS,gardenPavingField,gardenTrailStyle} from './imperial-garden-plan-v1.mjs';
+import {attachGardenTrailTextures} from './garden-paving-material-v1.mjs';
 
 const STEP=.37,TILE=48;
 const x0=GARDEN_BOUNDS.x0-.45,z0=GARDEN_BOUNDS.z0-.45;
 const tx=(x)=>x0+x*STEP,tz=(z)=>z0+z*STEP;
 const hash=n=>{const h=Math.sin(n*17.163+.82)*43758.5453;return h-Math.floor(h);};
-const base=new Color('#d1c6a9'),rim=new Color('#a89c83');
+const base=new Color('#e0d9c6'),rim=new Color('#b6ac8b');
 const clamp=(v)=>Math.max(0,Math.min(1,v));
 export function makeGardenPaving(scene,material,lit){
- const grids=new Map();
+ attachGardenTrailTextures(material);
+ const grids=new Map(),styles=new Map();
  for(const a of PAVING_SPANS){
   for(let z=Math.floor((a.z0-z0)/STEP)-2;z<=Math.ceil((a.z1-z0)/STEP)+2;z++){
    const L=Math.floor((a.x0-x0)/STEP)-2,R=Math.ceil((a.x1-x0)/STEP)+2;
@@ -43,6 +45,9 @@ export function makeGardenPaving(scene,material,lit){
     const texture=.98+.026*Math.sin(x*2.35+z*.83)*Math.cos(z*1.67-x*.77)+.013*(hash(Math.round(x*57+z*43))-.5);
     const c=rim.clone().lerp(base,clamp(-d/.46)).multiplyScalar(texture);
     r.v.push(x,.0115,z);r.c.push(c.r,c.g,c.b);
+    const k=x.toFixed(5)+':'+z.toFixed(5);
+    if(!styles.has(k))styles.set(k,gardenTrailStyle(x,z));
+    r.s.push(...styles.get(k));
    }
   }
  }
@@ -52,7 +57,7 @@ export function makeGardenPaving(scene,material,lit){
   const center=[tx(x+.5),tz(z+.5),field(x+.5,z+.5)];
   if(p.every(t=>t[2]>0)&&center[2]>0)continue;
   const k=Math.floor(x/TILE)+':'+Math.floor(z/TILE);
-  if(!buckets.has(k))buckets.set(k,{v:[],c:[]});
+  if(!buckets.has(k))buckets.set(k,{v:[],c:[],s:[]});
   const r=buckets.get(k);
   // A center sample resolves ambiguous cells without a diagonal crack.
   if(center[2]<=0&&p.every(q=>q[2]<=0)){
@@ -60,15 +65,16 @@ export function makeGardenPaving(scene,material,lit){
   }else for(let i=0;i<4;i++)clip([p[i],p[(i+1)%4],center],r);
  }
  let triangles=0;
- for(const {v,c} of buckets.values()){
+ for(const {v,c,s} of buckets.values()){
   if(!v.length)continue;
   const g=new BufferGeometry(),n=new Float32Array(v.length);
   for(let i=1;i<n.length;i+=3)n[i]=1;
   g.setAttribute('position',new Float32BufferAttribute(v,3));
   g.setAttribute('color',new Float32BufferAttribute(c,3));
   g.setAttribute('normal',new Float32BufferAttribute(n,3));
+  g.setAttribute('gardenTrailMix',new Float32BufferAttribute(s,3));
   g.computeBoundingSphere();
   const m=new Mesh(g,material);m.receiveShadow=lit;scene.add(m);triangles+=v.length/9;
  }
- return {tiles:buckets.size,triangles};
+ return {tiles:buckets.size,triangles,surfaces:['slabs','setts','gravel']};
 }

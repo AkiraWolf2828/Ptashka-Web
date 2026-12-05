@@ -2,6 +2,7 @@ import {BufferGeometry,Float32BufferAttribute,Mesh,MeshStandardMaterial,DoubleSi
  IcosahedronGeometry,Vector3,CatmullRomCurve3,InstancedMesh,Object3D,CylinderGeometry,CanvasTexture,SRGBColorSpace,RepeatWrapping} from 'three';
 import {GARDEN_ROUTES,GAZEBO,SUMMER_GAZEBO,PAVILION,MOON,BENCHES,GARDEN_MONOLITHS,pool,groundcoverPlan,inImperialGarden,ROCK_PIECES,rockBlocks} from './imperial-garden-plan-v1.mjs';
 import {makeGardenPaving} from './imperial-garden-paving-v1.mjs';
+import {placeWallLawns} from './garden-wall-lawns-v1.mjs';
 
 const TAU=Math.PI*2;
 const rand=n=>{const h=Math.sin(n*17.163+.82)*43758.5453;return h-Math.floor(h);};
@@ -23,7 +24,7 @@ export function gardenClear(x,z){
  if(Math.abs(v)<.39&&Math.abs(u)>.77&&Math.abs(u)<3.05)return false;
  return true;
 }
-export function composeImperialGarden({scene,block,box,cyl,surface,stone,wood,finish,streetLamp,galleryLamp,litDesktop,stand}){
+export function composeImperialGarden({scene,block,box,cyl,surface,stone,wood,finish,streetLamp,galleryLamp,litDesktop,stand,phase}){
  const mat=(c,extra={})=>new MeshStandardMaterial({color:c,roughness:.89,side:DoubleSide,...extra});
  const chalk=surface('#c4b8a0',stone,.95),sculpt=surface('#959281',stone,.99),sand=surface('#a3967e',stone,.92);
  const copper=surface('#96855f',stone,.76),red=surface('#784044',wood,.87),paint=surface('#345c51',wood,.83);
@@ -42,6 +43,7 @@ export function composeImperialGarden({scene,block,box,cyl,surface,stone,wood,fi
  };
  const spun=(x,z,u,v,a)=>[x+Math.cos(a)*u-Math.sin(a)*v,z+Math.sin(a)*u+Math.cos(a)*v];
  const paving=makeGardenPaving(scene,pebble,litDesktop);
+ const clearings=placeWallLawns(scene,finish,litDesktop,phase);
  // View rails are broken at the existing bridge entrance; no new crossing.
  const {b,span}=pool;
  for(const q of [[b.x0,b.z0,b.x1,b.z0],[b.x0,b.z1,b.x1,b.z1],
@@ -271,5 +273,5 @@ export function composeImperialGarden({scene,block,box,cyl,surface,stone,wood,fi
  for(const rows of [shrub,blossoming,spire]){bucketsFor(rows,hedge,lush);bucketsFor(rows,leavesGeo,low);}
  bucketsFor(fern,geo(fernV,null),low);bucketsFor(grass,geo(blades,null),low);bucketsFor(flower,new IcosahedronGeometry(1,1),flora);
  return {paths:GARDEN_ROUTES.length,shrubs:patches.filter(row=>['shrub','heath','spire'].includes(row[4])).length,
-  grass:grass.length,ferns:fern.length,flowers:flower.length,stones:ROCK_PIECES.length,features:9,paving};
+  grass:grass.length,ferns:fern.length,flowers:flower.length,stones:ROCK_PIECES.length,features:9,paving,clearings};
 }

@@ -1,4 +1,4 @@
-import {GARDEN_ROUTES,groundcoverPlan,STONES,MOON,GAZEBO,PAVILION,nativeGardenTrees,pool,pathClearance,plantEnvelope,ROCK_PIECES,rockBlocks,gardenPavingField,SUMMER_GAZEBO,GARDEN_MONOLITHS} from '../corridor/imperial-garden-plan-v1.mjs';
+import {GARDEN_ROUTES,groundcoverPlan,STONES,MOON,GAZEBO,PAVILION,nativeGardenTrees,pool,pathClearance,plantEnvelope,ROCK_PIECES,rockBlocks,gardenPavingField,SUMMER_GAZEBO,GARDEN_MONOLITHS,WALL_GARDENS,gardenTrailStyle} from '../corridor/imperial-garden-plan-v1.mjs';
 import {gardenClear,gardenCurve} from '../corridor/imperial-garden-finish-v1.mjs';
 import {GARDEN_PLANTS,GARDEN_STATIONS} from '../corridor/garden-variety-v1.mjs';
 import {walkable} from '../corridor/layout-garden-study.mjs';
@@ -60,5 +60,17 @@ for(const m of GARDEN_MONOLITHS){
  }
 }
 console.log('CLOSED GROUNDED BOULDERS',GARDEN_MONOLITHS.length);
+const planted=groundcoverPlan(GARDEN_PLANTS);
+for(const g of WALL_GARDENS){
+ const border=planted.filter(([x,z])=>Math.abs(1-Math.hypot((x-g.x)/g.rx,(z-g.z)/g.rz))<.32);
+ if(border.length<17||gardenPavingField(g.x,g.z)<.60){
+  console.log('CLEARING FAILED',g.id,border.length);bad++;
+ }
+}
+for(const [i,v] of GARDEN_STATIONS.slice(27,30).entries()){
+ const x=v.x-Math.sin(v.yaw)*1.45,z=v.z-Math.cos(v.yaw)*1.45;
+ if(gardenPavingField(x,z)>=0||gardenTrailStyle(x,z)[i]<.82){console.log('PAVING STYLE FAILED',i);bad++;}
+}
+console.log('WALL CLEARINGS',WALL_GARDENS.length,'GROUND STYLES',3);
 console.log('CONNECTED ROUTES',reached.size);
 console.log('ROUTE BAD',bad); if(process.argv.includes('--strict')&&bad)process.exitCode=1;

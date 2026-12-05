@@ -102,6 +102,33 @@ export function pathClearance(x,z){
  return d;
 }
 const awayFromRoute=(x,z,pad)=>pathClearance(x,z)>pad;
+// Slabs mark the formal axes, irregular setts the shore, and gravel
+// the quieter loops. Neighboring bands blend without a join line.
+const byTrail=[0,0,2,1,1,2,0,1,0,1,1,2,0,2,2,2,2,2];
+export function gardenTrailStyle(x,z){
+ const d=[60,60,60];
+ for(const [a,b,w,id] of cells.get(key(x,z))||[]){
+  const k=byTrail[id]??2;
+  d[k]=Math.min(d[k],distanceSegment(x,z,a,b)-w);
+ }
+ for(const b of nativePaths)d[0]=Math.min(d[0],rectField(x,z,b,.23)-.035);
+ const low=Math.min(...d),v=d.map(t=>Math.max(0,1-(t-low)/1.24)**2),sum=v[0]+v[1]+v[2];
+ return v.map(t=>t/sum);
+}
+export const WALL_GARDENS=[
+ {id:'west-rill',x:27.3,z:-342.4,rx:5.4,rz:8.2,theme:0}, // moss, ferns, layered pine
+ {id:'west-gate',x:29.0,z:-311.4,rx:5.7,rz:4.55,theme:1}, // blossoms and lawn
+ {id:'north-moon',x:122.3,z:-382.1,rx:8.3,rz:3.26,theme:0},
+ {id:'north-bamboo',x:200.1,z:-382.45,rx:8.2,rz:2.86,theme:0},
+ {id:'east-maple',x:219.5,z:-358.7,rx:3.99,rz:7.7,theme:2}, // autumn reds
+ {id:'east-pond',x:220.3,z:-325.3,rx:3.23,rz:5.22,theme:0},
+ {id:'south-plum',x:79.4,z:-295.91,rx:10.4,rz:3.33,theme:1},
+ {id:'south-peony',x:124.4,z:-296.1,rx:9.55,rz:3.7,theme:1},
+ {id:'south-east',x:199.5,z:-294.1,rx:7.8,rz:2.77,theme:2}
+];
+const lawnDistance=(g,x,z)=>Math.hypot((x-g.x)/g.rx,(z-g.z)/g.rz);
+export const clearingCore=(x,z)=>WALL_GARDENS.some(g=>lawnDistance(g,x,z)<.69);
+
 // These same dimensions draw the grounded stones and define their footprints.
 const shapePiece=(x,z,a,b,h,yaw,kind)=>({x,z,a,b,h,yaw,kind});
 function rocks(){
@@ -220,6 +247,17 @@ export function imperialPlantPlan(approved){
   if(!canPlace(u,v,.30)||!fits(item,stand,.17))continue;
   stand.push(item);
  }
+ for(const [j,g] of WALL_GARDENS.entries()){
+  const species=g.theme===1?['plum','crabapple','magnolia','pine']:g.theme===2?['maple','maple','cypress','ginkgo']:['pine','cypress','ginkgo','magnolia'];
+  let planted=0;
+  for(let i=0;i<42&&planted<3;i++){
+   const k=8121+j*129+i*5,f=hash(k)*Math.PI*2,r=1.04+.48*hash(k+1);
+   const x=g.x+Math.cos(f)*g.rx*r,z=g.z+Math.sin(f)*g.rz*r,kind=species[planted%species.length];
+   const p=[kind,x,z,(kind==='plum'?3.57:kind==='maple'?3.76:4.46)+.45*hash(k+2),k,1,true];
+   if(!fits(p,stand,.41)||!farFromTrees(x,z,woody,4.35))continue;
+   stand.push(p);woody.push(p);planted++;
+  }
+ }
  return stand;
 }
 export function groundcoverPlan(stand){
@@ -243,10 +281,23 @@ export function groundcoverPlan(stand){
  for(const [k,[x,z,rx,rz,n]] of patches.entries())for(let j=0;j<n*3;j++){
   const h=k*327+j*5+33857,a=hash(h)*Math.PI*2,r=Math.sqrt(hash(h+1)),u=x+rx*r*Math.cos(a),v=z+rz*r*Math.sin(a);
   const shrub=j%3===0||j%8===1,size=shrub?.62+hash(h+2)*.74:.23+hash(h+2)*.40;
-  if(!canPlace(u,v,.33+size*.22)||!awayFromRoute(u,v,size*1.14+.24)||decorations(u,v,size*.40)||
+  if(clearingCore(u,v)||!canPlace(u,v,.33+size*.22)||!awayFromRoute(u,v,size*1.14+.24)||decorations(u,v,size*.40)||
     !farFromTrees(u,v,stand,shrub?.75:.27))continue;
   cover.push([u,v,size,a,shrub?['shrub','heath','spire'][Math.floor(hash(h+4)*3)]:j%6===2?'fern':j%5===3?'flower':'grass',h]);
   if(cover.filter(p=>Math.floor((p[5]-33857)/327)===k).length>=n)break;
+ }
+ for(const [j,g] of WALL_GARDENS.entries()){
+  const pattern=g.theme===0?['shrub','fern','spire','fern','shrub','grass']:
+    g.theme===1?['heath','heath','shrub','fern','flower','heath']:['spire','heath','shrub','fern','heath','shrub'];
+  const skip=hash(j+57)*Math.PI*2;
+  for(let i=0;i<68;i++){
+   const k=j*500+i*5+15101,a=(i/68)*Math.PI*2+skip,stretch=.88+hash(k+2)*.35;
+   const x=g.x+Math.cos(a)*g.rx*stretch,z=g.z+Math.sin(a)*g.rz*stretch;
+   const kind=pattern[i%pattern.length],size=.39+hash(k+1)*(kind==='spire'||kind==='shrub'?1.0:.54);
+   if(!canPlace(x,z,.35+size*.20)||!awayFromRoute(x,z,size*1.14+.24)||decorations(x,z,size*.49)||
+      !farFromTrees(x,z,stand,.66+size*.29)||cover.slice(-225).some(([a,b,r])=>D(x,z,a,b)<.31+(r+size)*.185))continue;
+   cover.push([x,z,size,a,kind,k]);
+  }
  }
  return cover;
 }

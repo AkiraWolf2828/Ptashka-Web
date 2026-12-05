@@ -3,6 +3,11 @@ from pathlib import Path
 from runpy import run_path
 run_path('tools/build-garden-variety.py')
 w=Path('corridor')
+f=(w/'palace-finish-v1.mjs').read_text()
+a="day:{sky:['#8e9db0','#b1b8bd','#d3c5ae','#a19588','#686878'],fog:'#adb0b3'"
+assert a in f
+f=f.replace(a,"day:{sky:['#6b9db6','#94b6c8','#c5d3d5','#acb4a9','#77828a'],fog:'#aab9bd'",1)
+(w/'palace-finish-garden-study.mjs').write_text(f)
 g=(w/'grounds-v1.mjs').read_text()
 a='const closed=collisionWalls'
 assert a in g
@@ -44,15 +49,16 @@ def sub(a,b):
  assert a in s,a[:96]
  s=s.replace(a,b,1)
 sub("from './layout.mjs';","from './layout-garden-study.mjs';")
+sub("from './palace-finish-v1.mjs';","from './palace-finish-garden-study.mjs';")
 sub("import {grounds,groundsAt,sceneBox} from './grounds-v1.mjs';","import {grounds,groundsAt,sceneBox} from './grounds-garden-study.mjs';")
 sub("   planting.record('grass',x,z,.60+.61*seed(h+386),h);","   if(!inImperialGarden(x,z))planting.record('grass',x,z,.60+.61*seed(h+386),h);")
 sub("  if(i%3===0&&w>2.65&&d>3.1)","  if(i%3===0&&w>2.65&&d>3.1&&!inImperialGarden(r.x0+w*.17,r.z0+d*.75))")
 sub("import {makeGardenVariety,GARDEN_STATIONS} from './garden-variety-v1.mjs';","import {makeGardenVariety,GARDEN_STATIONS,GARDEN_PLANTS} from './garden-variety-v1.mjs';")
 sub("import {renderGrounds} from './grounds-render-v1.mjs';", "import {renderGrounds} from './grounds-render-garden-study.mjs';\nimport {composeImperialGarden,gardenClear} from './imperial-garden-finish-v1.mjs';\nimport {inImperialGarden} from './imperial-garden-plan-v1.mjs';")
 sub(" const finishPhase=finishPreview&&['day','dusk','night'].includes(finishQuery.get('light'))?finishQuery.get('light'):'day';"," const finishPhase=['day','dusk','night'].includes(finishQuery.get('light'))?finishQuery.get('light'):'day';")
-sub(" let botanyStation=entryView==='ginkgo'?3:entryView==='grove'?4:0;"," const areaViews={entry:10,flowers:11,bridge:12,gazebo:13,rocks:14,moon:15,pavilion:16,north:17,maple:18,plum:19,summer:20,junction:21,stone:22};\n let botanyStation=entryView==='ginkgo'?3:entryView==='grove'?4:areaViews[entryView]??10;")
+sub(" let botanyStation=entryView==='ginkgo'?3:entryView==='grove'?4:0;"," const areaViews={entry:10,flowers:11,bridge:12,gazebo:13,rocks:14,moon:15,pavilion:16,north:17,maple:18,plum:19,summer:20,junction:21,stone:22,westwall:23,northwall:24,eastwall:25,southwall:26,slabs:27,setts:28,gravel:29};\n let botanyStation=entryView==='ginkgo'?3:entryView==='grove'?4:areaViews[entryView]??10;")
 sub("  if(!botany.clear(x,z))return false;","  if(!botany.clear(x,z)||!gardenClear(x,z))return false;")
 sub("  if(!onWall&&!botany.clear(u,v))return false;","  if(!onWall&&(!botany.clear(u,v)||!gardenClear(u,v)))return false;")
 sub(" function tree(x,z,i,height=null,cypress=false){"," function tree(x,z,i,height=null,cypress=false){\n  if(inImperialGarden(x,z))return;")
-sub(" main.dataset.planting=JSON.stringify(planting.mount());"," const gardenFinish=composeImperialGarden({scene,block,box,cyl,surface,stone,wood,finish,streetLamp,galleryLamp,litDesktop,stand:GARDEN_PLANTS});\n main.dataset.gardenFinish=JSON.stringify(gardenFinish);\n main.dataset.planting=JSON.stringify(planting.mount());")
+sub(" main.dataset.planting=JSON.stringify(planting.mount());"," const gardenFinish=composeImperialGarden({scene,block,box,cyl,surface,stone,wood,finish,streetLamp,galleryLamp,litDesktop,stand:GARDEN_PLANTS,phase:finishPhase});\n main.dataset.gardenFinish=JSON.stringify(gardenFinish);\n main.dataset.planting=JSON.stringify(planting.mount());")
 p.write_text(s)
