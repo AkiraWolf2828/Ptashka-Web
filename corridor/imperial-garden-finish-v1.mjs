@@ -11,18 +11,8 @@ const xyz=(x,z)=>new Vector3(x,0,z);
 export function gardenCurve(points){
  return new CatmullRomCurve3(points.map(([x,z])=>xyz(x,z)),false,'centripetal');
 }
-export function gardenClear(x,z){
- if(!inImperialGarden(x,z))return true;
- if(BENCHES.some(([a,b,r])=>{const c=Math.cos(r),s=Math.sin(r),u=x-a,v=z-b;return Math.abs(u*c-v*s)<1.30&&Math.abs(u*s+v*c)<.43;}))return false;
- if(rockBlocks(x,z))return false;
- for(const {x:a,z:b,n,r,yaw,big} of [PAVILION,GAZEBO,SUMMER_GAZEBO]){
-  if(Math.hypot(x-a,z-b)>r+.35)continue;
-  const rad=r*(big?.73:.76);
-  for(let i=0;i<n;i++){const t=yaw+i*TAU/n;if(Math.hypot(x-a-rad*Math.cos(t),z-b-rad*Math.sin(t))<.31)return false;}
- }
- return true;
-}
-export function composeImperialGarden({scene,block,box,cyl,surface,stone,wood,finish,streetLamp,galleryLamp,litDesktop,stand,phase}){
+export {gardenClear} from './garden-clear-v1.mjs';
+export function composeImperialGarden({scene,block,box,cyl,surface,stone,wood,finish,streetLamp,galleryLamp,litDesktop,stand,phase,stream=null}){
  const mat=(c,extra={})=>new MeshStandardMaterial({color:c,roughness:.89,side:DoubleSide,...extra});
  const chalk=surface('#c4b8a0',stone,.95),sculpt=surface('#959281',stone,.99),sand=surface('#a3967e',stone,.92);
  const copper=surface('#96855f',stone,.76),red=surface('#784044',wood,.87),paint=surface('#345c51',wood,.83);
@@ -40,7 +30,7 @@ export function composeImperialGarden({scene,block,box,cyl,surface,stone,wood,fi
   const d=Math.hypot(a-x,b-z);if(d>.002)box((x+a)/2,y,(z+b)/2,d,h,w,m,Math.atan2(z-b,a-x));
  };
  const spun=(x,z,u,v,a)=>[x+Math.cos(a)*u-Math.sin(a)*v,z+Math.sin(a)*u+Math.cos(a)*v];
- const paving=makeGardenPaving(scene,pebble,litDesktop);
+ const paving=makeGardenPaving(scene,pebble,litDesktop,stream);
  const clearings=placeWallLawns(scene,finish,litDesktop,phase);
  // View rails are broken at the existing bridge entrance; no new crossing.
  const {b,span}=pool;
@@ -209,12 +199,17 @@ export function composeImperialGarden({scene,block,box,cyl,surface,stone,wood,fi
   for(const i of list){const key=Math.floor(i[0]/21)+':'+Math.floor(i[2]/21);if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(i);}
   const o=new Object3D();
   for(const rows of buckets.values()){
+   const [x,,z]=rows[0],x0=Math.floor(x/21)*21,z0=Math.floor(z/21)*21;
+   function addTile(){
    const inst=new InstancedMesh(g,m,rows.length);
    for(let j=0;j<rows.length;j++){
     const [x,y,z,s,t,u,a,c]=rows[j];o.position.set(x,y,z);o.scale.set(s,t,u);o.rotation.y=a;o.updateMatrix();
     inst.setMatrixAt(j,o.matrix);inst.setColorAt(j,c);
    }
    inst.computeBoundingSphere();inst.receiveShadow=litDesktop;scene.add(inst);
+   return ()=>{inst.removeFromParent();inst.dispose();};
+   }
+   if(stream)stream.add({x0:x0-2,x1:x0+23,z0:z0-2,z1:z0+23},addTile,60);else addTile();
   }
  }
  const leaflets=[];

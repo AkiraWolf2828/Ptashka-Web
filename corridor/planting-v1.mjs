@@ -225,7 +225,7 @@ function groundMesh(kind,seed){
  }
  return b.geom();
 }
-export function makePalacePlanting(scene,finish,desktop){
+export function makePalacePlanting(scene,finish,desktop,stream=null){
  const plant=new MeshStandardMaterial({vertexColors:true,side:DoubleSide,roughness:.93});
  const leaves=new MeshStandardMaterial({map:needleTexture(),alphaTest:.27,vertexColors:true,side:DoubleSide,roughness:.96});
  const ready=new TextureLoader().loadAsync('./textures/planting-v1/pine-spray.webp').then(t=>{
@@ -249,6 +249,10 @@ export function makePalacePlanting(scene,finish,desktop){
     const gen=kind==='pine'?pineMesh:cypressMesh;
     assets.set(key,tree?[gen(form*127+13,true),gen(form*127+13,false)]:[[groundMesh(kind,form*127+11)]]);
    }
+   counts[kind]+=spots.length;
+   const x0=Math.min(...spots.map(s=>s.x)),x1=Math.max(...spots.map(s=>s.x));
+   const z0=Math.min(...spots.map(s=>s.z)),z1=Math.max(...spots.map(s=>s.z));
+   function mountCell(){
    const set=assets.get(key),list=[];
    for(const [tier,geoms] of set.entries()){
     const out=[];
@@ -266,10 +270,12 @@ export function makePalacePlanting(scene,finish,desktop){
     }
     list.push(out);
    }
-   counts[kind]+=spots.length;
-   const x0=Math.min(...spots.map(s=>s.x)),x1=Math.max(...spots.map(s=>s.x));
-   const z0=Math.min(...spots.map(s=>s.z)),z1=Math.max(...spots.map(s=>s.z));
-   cells.push({x0,x1,z0,z1,list,tree,near:false});
+   const cell={x0,x1,z0,z1,list,tree,near:false};
+   cells.push(cell);
+   return ()=>{for(const m of list.flat()){m.removeFromParent();m.dispose();}cells.splice(cells.indexOf(cell),1);};
+   }
+   if(stream)stream.add({x0:x0-6,x1:x1+6,z0:z0-6,z1:z1+6},mountCell,tree?Infinity:(desktop?55:39));
+   else mountCell();
   }
   return counts;
  }

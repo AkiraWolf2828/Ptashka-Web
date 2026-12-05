@@ -78,13 +78,16 @@ export function makePalaceFinish(renderer,scene,root,textureLoader,{phase='day',
  const chosen=phases[phase]??phases.day;
  const active={value:0},lampPower={value:chosen.lamp},fieldTex={value:null},fieldBox={value:new Vector4()};
  const definitions=new Map(),fixtureEmit=[],tabs=root.querySelector('#finish-compare');
- let enabledNow=enabled,ready=false,field=null,lights=null,previous=null,daySky=null;
+ let enabledNow=enabled,ready=false,field=null,lights=null,previous=null,daySky=null,images=null,sceneSpec=null;
  const BASE_GUARD=[.84,.81,.82];
  const tints=new Map();
  function register(kind,mats){
-  for(const mat of mats.flat().filter(Boolean))if(!definitions.has(mat))definitions.set(mat,kind);
+  for(const mat of mats.flat().filter(Boolean))if(!definitions.has(mat)){definitions.set(mat,kind);if(images)install(mat,kind,images);}
  }
- function fixture(mat){if(mat&&!fixtureEmit.some(o=>o[0]===mat))fixtureEmit.push([mat,mat.emissiveIntensity]);}
+ function fixture(mat){if(mat&&!fixtureEmit.some(o=>o[0]===mat)){
+  fixtureEmit.push([mat,mat.emissiveIntensity]);
+  if(ready&&enabledNow)mat.emissiveIntensity*=.25+.85*chosen.lamp;
+ }}
  function install(mat,kind,images){
   const standard=pigment[kind],q=standard??['paving','#ffffff','#898478',0,.86,5];
   const old=mat.onBeforeCompile;
@@ -168,13 +171,13 @@ export function makePalaceFinish(renderer,scene,root,textureLoader,{phase='day',
   shadowAnchor=null;
  }
  async function start(spec,allLights){
-  lights=allLights;previous={bg:scene.background,fog:scene.fog.color.clone(),exposure:renderer.toneMappingExposure,
+  sceneSpec=spec;lights=allLights;previous={bg:scene.background,fog:scene.fog.color.clone(),exposure:renderer.toneMappingExposure,
     sunPosition:lights.moon.position.clone(),sunTarget:lights.moon.target.position.clone(),
    shadow:Object.fromEntries(['left','right','bottom','top','near','far'].map(k=>[k,lights.moon.shadow.camera[k]])),
    lights:Object.fromEntries(Object.entries(lights).map(([k,l])=>[k,{color:l.color.clone(),ground:l.groundColor?.clone(),power:l.intensity}]))};
   root.dataset.palaceFinish='loading';
   try{
-   const images=Object.fromEntries(await Promise.all(['paving','stone','limewash','lacquer','ceramic'].map(async name=>{
+   images=Object.fromEntries(await Promise.all(['paving','stone','limewash','lacquer','ceramic'].map(async name=>{
     const t=await textureLoader.loadAsync('./textures/guard-pilot/'+name+'.webp');
     t.colorSpace=SRGBColorSpace;t.wrapS=t.wrapT=RepeatWrapping;t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return [name,t];
    })));
@@ -210,5 +213,10 @@ export function makePalaceFinish(renderer,scene,root,textureLoader,{phase='day',
   tints.set(key,c);return c;
  }
  function plantColor(){return ready&&enabledNow?chosen.plant:'#b7bcc5';}
- return {register,fixture,start,update,tone,plantColor,isActive:()=>ready&&enabledNow};
+ function refresh(){
+  if(!ready||!sceneSpec)return;
+  const old=field;field=buildPalaceLightField(sceneSpec);fieldTex.value=field.texture;
+  tints.clear();old?.texture?.dispose();
+ }
+ return {register,fixture,start,refresh,update,tone,plantColor,isActive:()=>ready&&enabledNow};
 }

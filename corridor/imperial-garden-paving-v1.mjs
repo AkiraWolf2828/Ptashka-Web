@@ -8,9 +8,9 @@ const tx=(x)=>x0+x*STEP,tz=(z)=>z0+z*STEP;
 const hash=n=>{const h=Math.sin(n*17.163+.82)*43758.5453;return h-Math.floor(h);};
 const base=new Color('#e0d9c6'),rim=new Color('#b6ac8b');
 const clamp=(v)=>Math.max(0,Math.min(1,v));
-export function makeGardenPaving(scene,material,lit){
+export function makeGardenPaving(scene,material,lit,stream=null){
  attachGardenTrailTextures(material);
- const grids=new Map(),styles=new Map();
+ const grids=new Map();
  for(const a of PAVING_SPANS){
   for(let z=Math.floor((a.z0-z0)/STEP)-2;z<=Math.ceil((a.z1-z0)/STEP)+2;z++){
    const L=Math.floor((a.x0-x0)/STEP)-2,R=Math.ceil((a.x1-x0)/STEP)+2;
@@ -18,7 +18,17 @@ export function makeGardenPaving(scene,material,lit){
    for(let x=L;x<=R;x++)row.add(x);
   }
  }
- const samples=new Map(),buckets=new Map();
+ const tiles=new Map();
+ for(const [z,row] of grids)for(const x of row){
+  const u=Math.floor(x/TILE),v=Math.floor(z/TILE),key=u+':'+v;
+  if(!tiles.has(key))tiles.set(key,{u,v,cells:[]});
+  tiles.get(key).cells.push([x,z]);
+ }
+ const report={tiles:0,triangles:0,surfaces:['slabs','setts','gravel']};
+ for(const {u,v,cells} of tiles.values()){
+  let compiled=null;
+  function compile(){
+ const samples=new Map(),styles=new Map(),r={v:[],c:[],s:[]};
  function field(x,z){
   const k=x+':'+z;
   if(!samples.has(k))samples.set(k,gardenPavingField(tx(x),tz(z)));
@@ -51,30 +61,35 @@ export function makeGardenPaving(scene,material,lit){
    }
   }
  }
- for(const [z,row] of grids)for(const x of row){
+ for(const [x,z] of cells){
   const p=[[tx(x),tz(z),field(x,z)],[tx(x),tz(z+1),field(x,z+1)],
     [tx(x+1),tz(z+1),field(x+1,z+1)],[tx(x+1),tz(z),field(x+1,z)]];
   const center=[tx(x+.5),tz(z+.5),field(x+.5,z+.5)];
   if(p.every(t=>t[2]>0)&&center[2]>0)continue;
-  const k=Math.floor(x/TILE)+':'+Math.floor(z/TILE);
-  if(!buckets.has(k))buckets.set(k,{v:[],c:[],s:[]});
-  const r=buckets.get(k);
   // A center sample resolves ambiguous cells without a diagonal crack.
   if(center[2]<=0&&p.every(q=>q[2]<=0)){
    clip([p[0],p[1],p[2]],r);clip([p[0],p[2],p[3]],r);
   }else for(let i=0;i<4;i++)clip([p[i],p[(i+1)%4],center],r);
  }
- let triangles=0;
- for(const {v,c,s} of buckets.values()){
-  if(!v.length)continue;
-  const g=new BufferGeometry(),n=new Float32Array(v.length);
-  for(let i=1;i<n.length;i+=3)n[i]=1;
-  g.setAttribute('position',new Float32BufferAttribute(v,3));
-  g.setAttribute('color',new Float32BufferAttribute(c,3));
-  g.setAttribute('normal',new Float32BufferAttribute(n,3));
-  g.setAttribute('gardenTrailMix',new Float32BufferAttribute(s,3));
-  g.computeBoundingSphere();
-  const m=new Mesh(g,material);m.receiveShadow=lit;scene.add(m);triangles+=v.length/9;
+ const {v,c,s}=r;
+ if(!v.length)return false;
+ const g=new BufferGeometry(),n=new Float32Array(v.length);
+ for(let i=1;i<n.length;i+=3)n[i]=1;
+ g.setAttribute('position',new Float32BufferAttribute(v,3));
+ g.setAttribute('color',new Float32BufferAttribute(c,3));
+ g.setAttribute('normal',new Float32BufferAttribute(n,3));
+ g.setAttribute('gardenTrailMix',new Float32BufferAttribute(s,3));
+ g.computeBoundingSphere();
+ const m=new Mesh(g,material);m.receiveShadow=lit;
+ report.tiles++;report.triangles+=v.length/9;
+ return m;
+  }
+  function show(){
+   if(compiled===null)compiled=compile();
+   if(compiled){scene.add(compiled);return ()=>compiled.removeFromParent();}
+  }
+  if(stream)stream.add({x0:tx(u*TILE)-.38,x1:tx((u+1)*TILE)+.38,z0:tz(v*TILE)-.38,z1:tz((v+1)*TILE)+.38},show);
+  else show();
  }
- return {tiles:buckets.size,triangles,surfaces:['slabs','setts','gravel']};
+ return report;
 }
