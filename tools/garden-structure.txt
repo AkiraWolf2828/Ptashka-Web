@@ -1,0 +1,86 @@
+let galleryBark=null,bambooMat=null;
+export function buildVarietyWood(scene,finish,kind,x,z,H,seed){
+ const b=new Build(),leaf=new Build(),nodes=[],R=random(seed*131+31);
+ const lay=(p,rx,h,lower=true)=>{
+  nodes.push({p:p.clone().add(V(x,0,z)),w:rx,h,phase:TAU*R(),lower});
+ };
+ const tubeB=(points,radii,t=0,palette=bark)=>tube(b,points,radii,6,seed+t,palette);
+ const palette=kind==='ginkgo'?[new Color('#7f6d54'),new Color('#78664f'),new Color('#82775d')]:
+   kind==='magnolia'?[new Color('#867d6a'),new Color('#7e725e'),new Color('#8d806b')]:bark;
+ const lerpV=(a,b,t)=>a.clone().lerp(b,t);
+ if(kind==='bamboo'){
+  const stalk=[new Color('#83925d'),new Color('#596d51'),new Color('#9a9d64')];
+  for(let i=0;i<11;i++){
+   const a=i*GOLD+seed*.68,d=.19+.56*R(),v=Math.cos(a)*d,u=Math.sin(a)*d,g=H*(.74+.34*R()),sway=.38+R()*.38;
+   const pts=[V(v,-.01,u),V(v+Math.cos(a)*.045,g*.38,u+Math.sin(a)*.062),
+              V(v+Math.cos(a)*sway*.46,g*.72,u+Math.sin(a)*sway*.46),V(v+Math.cos(a)*sway,g,u+Math.sin(a)*sway)];
+   tubeB(pts,[.046,.043,.039,.013],i,stalk);
+   for(let j=2;j<8;j++){
+    const t=j/8,q=t<.38?lerpV(pts[0],pts[1],t/.38):t<.72?lerpV(pts[1],pts[2],(t-.38)/.34):lerpV(pts[2],pts[3],(t-.72)/.28);
+    tubeB([q.clone().add(V(0,-.021,0)),q.clone().add(V(0,.026,0))],[.050,.042],i+j,stalk);
+    if(j<4)continue;
+    for(let k=0;k<2;k++){
+     const a2=a+k*2.7+j*.87,u0=.23+R()*.40;
+     const end=q.clone().add(V(Math.cos(a2)*u0,.10+R()*.12,Math.sin(a2)*u0));
+     tubeB([q,end],[.010,.002],i+j+k,stalk);
+     for(let q0=0;q0<5;q0++){
+      const anchor=lerpV(q,end,.34+q0*.15),a3=a2+(q0%2?1:-1)*.92,ux=Math.cos(a3),uz=Math.sin(a3),len=.17+.22*R(),w=.021+.012*R();
+      const f=anchor.clone().add(V(ux*len*.42,.056,uz*len*.42)),tip=anchor.clone().add(V(ux*len,-.08*R(),uz*len));
+      leaf.quad(anchor,f.clone().add(V(-uz*w,0,ux*w)),f.clone().add(V(uz*w,0,-ux*w)),tip,shrub[(q0+i)%4],.94+(j%3)*.07);
+     }
+    }
+   }
+  }
+  if(!bambooMat){
+   bambooMat=new MeshStandardMaterial({vertexColors:true,side:DoubleSide,roughness:.89});finish.register('plain',[bambooMat]);
+  }
+  for(const geo of [b.geom(true),leaf.geom()]){
+   const plant=new InstancedMesh(geo,bambooMat,1);const t=new Object3D();t.position.set(x,0,z);t.updateMatrix();plant.setMatrixAt(0,t.matrix);plant.computeBoundingSphere();plant.receiveShadow=true;scene.add(plant);
+  }
+  return nodes;
+ }
+ const lean=(R()-.52)*.85,twist=(R()-.48)*.53;
+ const stem=[V(0,-.046,0),V(.09*lean,H*.22,.08*twist),V(lean*.53,H*.53,-twist*.48),V(lean,H*.79,twist*.77),V(lean*.83,H*.94,twist)];
+ tubeB(stem,[.20,.172,.12,.064,.019],0,palette);
+ for(let i=0;i<5;i++){
+  const a=i*1.26+seed*.42,e=.39+.34*R(),t=V(Math.cos(a)*e,-.026,Math.sin(a)*e);
+  tubeB([V(0,.19,0),lerpV(stem[0],t,.47).add(V(0,.05,0)),t],[.116,.061,.009],i,palette);
+ }
+ if(kind==='cypress'){
+  for(let i=0;i<8;i++){
+   const y=H*(.37+.074*i),w=(1.03-i*.097),n=i>4?2:3;
+   for(let j=0;j<n;j++){
+    const a=seed*.4+i*GOLD+j*TAU/n,d=w*(.56+.25*R());
+    const p=V(lean*i*.13+Math.cos(a)*d,y+R()*.18,Math.sin(a)*d);
+    tubeB([V(lean*i*.13,y-.16,0),lerpV(V(lean*i*.13,y-.16,0),p,.61),p],[.081-i*.005,.035,.006],i+j,palette);
+    lay(p,1.10+w*.70,1.00+w*.35,i<5);
+   }
+  }
+  lay(V(lean,H*.95,.08),1.04,1.27,false);
+ }else{
+  const arch=kind==='sophora',ginkgo=kind==='ginkgo',mag=kind==='magnolia';
+  const n=arch?7:ginkgo?8:7,baseRadius=arch?2.16:ginkgo?1.88:mag?1.76:2.22;
+  for(let j=0;j<n;j++){
+   const a=seed*.58+j*GOLD+(R()-.5)*.51,k=Math.floor(j*.49)%3+1;
+   const o=stem[k],r=baseRadius*(.65+.37*R())*(1-j*.034),dx=Math.cos(a),dz=Math.sin(a);
+   const y=H*(arch?.74+.16*R():.57+.32*(j/n)+.105*R());
+   const mid=V(o.x+dx*r*.58,Math.max(o.y+.15,y-(arch?.08:.29)),o.z+dz*r*.55);
+   const end=V(o.x+dx*r,y,o.z+dz*r);
+   tubeB([o,lerpV(o,mid,.44).add(V(0,.10,0)),mid,end],[.12-j*.007,.071,.040,.008],j,palette);
+   for(let k=0;k<2;k++){
+    const a2=a+(k===0?-.92:.73),b=lerpV(mid,end,.24+k*.33),rr=.29+.42*R();
+    const tip=b.clone().add(V(Math.cos(a2)*rr,.16+.15*R(),Math.sin(a2)*rr));
+    tubeB([b,lerpV(b,tip,.61),tip],[.031,.016,.005],j+k,palette);
+    lay(tip.clone().add(V(0,arch?-.48:.13,0)),(mag?1.27:1.55)+R()*.42,arch?1.71+R()*.44:mag?1.22:1.25,arch===false&&k===1);
+   }
+   lay(end.clone().add(V(0,arch?-.61:.16,0)),1.54+R()*.49,arch?2.27:1.31,!arch);
+  }
+  if(!arch)lay(stem.at(-1),ginkgo?1.91:1.54,1.32,true);
+ }
+ if(!galleryBark){
+  galleryBark=new MeshStandardMaterial({map:barkTexture(),vertexColors:true,roughness:.97});finish.register('plain',[galleryBark]);
+ }
+ const wood=new InstancedMesh(b.geom(true),galleryBark,1),t=new Object3D();t.position.set(x,0,z);t.updateMatrix();wood.setMatrixAt(0,t.matrix);
+ wood.computeBoundingSphere();wood.castShadow=true;wood.receiveShadow=true;scene.add(wood);
+ return nodes;
+}
