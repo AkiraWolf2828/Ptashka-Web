@@ -1,3 +1,4 @@
+import {legacyPatrol,patrolHeight} from './patrol-v1.mjs';
 import {grounds,groundsAt} from './grounds-v1.mjs';
 import {renderGrounds} from './grounds-render-v1.mjs';
 import {
@@ -1392,20 +1393,22 @@ function start(){
  },undefined,()=>{});
  mountDoorBatches();
  scene.updateMatrixWorld(true);
- let {x,z,yaw}=palace.route.spawn,pitch=-.037,joyX=0,joyY=0,last=0,look=null,stickId=null,near=false,hintTime=0;
+ let {x,z,yaw}=palace.route.spawn,pitch=-.037,upper=false,joyX=0,joyY=0,last=0,look=null,stickId=null,near=false,hintTime=0;
  const progress=window.PTASHKA_PROGRESS,query=new URLSearchParams(location.search),saved=progress?.read();
- const patioPreview=query.get('preview')==='patrol';
+ const patioPreview=query.get('preview')==='patrol'||query.get('preview')==='ring';
  if(patioPreview){x=208;z=-394.5;yaw=0;}
+ if(query.get('preview')==='ring'){x=20;z=491;yaw=Math.PI;}
  if(!patioPreview&&query.get('start')==='umen'){x=162;z=514;yaw=0;}
  if(!patioPreview&&query.get('from')!=='cabinet'&&(query.get('resume')==='1'||saved?.active==='walk')){
   const w=saved?.walk;
-  const point=w&&(juniorSaveFallback(w)||(walkable(w.x,w.z)?w:pondSaveFallback(w.x,w.z,W)));
-  if(point&&walkable(point.x,point.z)){x=point.x;z=point.z;yaw=point.yaw??w.yaw;pitch=Math.max(-.62,Math.min(.59,point.pitch??w.pitch));}
+  const savedUpper=!!w&&(w.layer==='wall'||(w.layer==null&&legacyPatrol(w.x,w.z)))&&patrolHeight(w.x,w.z)!==null;
+  const point=w&&(juniorSaveFallback(w)||(walkable(w.x,w.z,savedUpper)?w:pondSaveFallback(w.x,w.z,W)));
+  if(point&&walkable(point.x,point.z,point===w&&savedUpper)){x=point.x;z=point.z;upper=point===w&&savedUpper;yaw=point.yaw??w.yaw;pitch=Math.max(-.62,Math.min(.59,point.pitch??w.pitch));}
  }
  let walkClaimed=false,nextSave=0,snapshot='';
  function storeWalk(claim=false){
   if(patioPreview)return;
-  const spot={x:+x.toFixed(5),z:+z.toFixed(5),yaw:+Math.atan2(Math.sin(yaw),Math.cos(yaw)).toFixed(5),pitch:+pitch.toFixed(5),label:$('place').textContent};
+  const spot={x:+x.toFixed(5),z:+z.toFixed(5),yaw:+Math.atan2(Math.sin(yaw),Math.cos(yaw)).toFixed(5),pitch:+pitch.toFixed(5),layer:upper?'wall':'ground',label:$('place').textContent};
   const json=JSON.stringify(spot);
   if(!claim&&(!walkClaimed||snapshot===json))return;
   if(progress?.save('walk',spot,{claim})){snapshot=json;walkClaimed=true;}
@@ -1469,7 +1472,7 @@ function start(){
   const extension=shinWingAt(x,z)||imperialAt(x,z)||(x>89.21?sideGalleryAt(x,z):null)||(x>64.38?eastGardenAt(x,z):null)||(z<-44.28?gardenAt(x,z):null)||(z<-24.62?northResidenceAt(x,z):null)||(x>34.54?residenceAt(x,z):null);
   const patch=extension||(x>10.23?courtyardAt(x,z):null);
   const closeToOriginal=(Math.abs(x)<2.06&&z>=-15.15&&z<=9.44)||(x>=-2.05&&x<=10.25&&z>=-15.05&&z<=-10.95);
-  fullArea=!patch&&!closeToOriginal?groundsAt(x,z):null;
+  fullArea=!patch&&!closeToOriginal?groundsAt(x,z,false,upper):null;
   if(fullArea&&camera.far!==170){camera.far=170;camera.updateProjectionMatrix();scene.fog.density=.0068;outdoor.intensity=.84;}
   else if(!fullArea&&camera.far!==70){camera.far=70;camera.updateProjectionMatrix();scene.fog.density=.0265;outdoor.intensity=0;}
   const n=fullArea?.id||((shinWing.labels[extension?.id]||imperialLabels[extension?.id])?extension.id:extension?.id==='sideGallery'?'sideGallery':extension?.id==='eastGardenPassage'?'eastGardenPassage':extension?.id==='eastGarden'?(extension.surface==='bridge'?'eastGardenBridge':'eastGarden'):extension?.id==='gardenPassage'?'gardenPassage':extension?.id==='gardenPavilion'?'gardenPavilion':extension?.id==='garden'?'garden':extension?.id==='northPassage'?'northPassage':extension?.id==='privateCourt'?'privateCourt':extension?.id==='eastPassage'?'eastPassage':extension?.id==='residence'?'residence':patch?.surface==='bridge'?'bridge':patch?.surface==='grass'?'lawn':patch?'courtyard':x>8.04?'gate':x>1.92||z<-10.9?'turn':z>6.1?'cabinet':'gallery');
@@ -1477,7 +1480,7 @@ function start(){
   enter.hidden=!near;
   const routeMarker=routeDoors.filter(d=>d.access==='open'?approachGate(x,z,d.gate,d.waiting).near:Math.hypot(x-d.gate.x,z-d.gate.z)<2.1)
    .sort((a,b)=>Math.hypot(x-a.gate.x,z-a.gate.z)-Math.hypot(x-b.gate.x,z-b.gate.z))[0];
-  const message=n==='wall-patrol'?'По дозорному ходу можно пройти до второй лестницы.':routeMarker?routeMarker.gate.label+(routeMarker.access==='story'?' · пока нет доступа':routeMarker.access==='unbuilt'?' · пока закрыто':routeMarker.access==='portal'?'':routeMarker.open<.96?' · открывается':''):n==='gate'?'Пруд можно обойти по берегу или перейти по каменному мосту.':n==='courtyard'&&x>33.37&&Math.abs(z-east.z)<1.9?'Восточные ворота ведут к жилому двору.':n==='privateCourt'&&z<-43.0&&Math.abs(x-NG.x)<1.9?'Ворота в сад открыты.':n==='garden'&&z<-70.3&&Math.abs(x-gn.x)<1.9?'Ворота ведут в дальнюю садовую галерею.':n==='eastGarden'&&x>88.1&&Math.abs(z-ee.z)<1.9?'Боковая галерея открыта.':n==='sideGallery'&&z<S.end.z+1.5?'Дальше открывается садовый двор.':n==='residence'&&z<-23.45&&Math.abs(x-narrowX)<1.9?'Северные ворота открыты.':n==='residence'&&x>60.10&&Math.abs(z-re.z)<1.7?'Проход к личным покоям открыт.':n==='courtyard'&&z>-5.68&&Math.abs(x-south.x)<1.9?'Южный проход ведёт к приёмной и стражам.':'';
+  const message=n==='wall-patrol'?'Дозорный ход соединяет все четыре стороны стены. Лестницы отмечены на карте.':routeMarker?routeMarker.gate.label+(routeMarker.access==='story'?' · пока нет доступа':routeMarker.access==='unbuilt'?' · пока закрыто':routeMarker.access==='portal'?'':routeMarker.open<.96?' · открывается':''):n==='gate'?'Пруд можно обойти по берегу или перейти по каменному мосту.':n==='courtyard'&&x>33.37&&Math.abs(z-east.z)<1.9?'Восточные ворота ведут к жилому двору.':n==='privateCourt'&&z<-43.0&&Math.abs(x-NG.x)<1.9?'Ворота в сад открыты.':n==='garden'&&z<-70.3&&Math.abs(x-gn.x)<1.9?'Ворота ведут в дальнюю садовую галерею.':n==='eastGarden'&&x>88.1&&Math.abs(z-ee.z)<1.9?'Боковая галерея открыта.':n==='sideGallery'&&z<S.end.z+1.5?'Дальше открывается садовый двор.':n==='residence'&&z<-23.45&&Math.abs(x-narrowX)<1.9?'Северные ворота открыты.':n==='residence'&&x>60.10&&Math.abs(z-re.z)<1.7?'Проход к личным покоям открыт.':n==='courtyard'&&z>-5.68&&Math.abs(x-south.x)<1.9?'Южный проход ведёт к приёмной и стражам.':'';
   main.dataset.surface=fullArea?.surface||patch?.surface||'stone';
   main.dataset.district=fullArea?.id||(n==='eastGardenBridge'?n:extension?.id||'');
   main.dataset.groundsZone=fullArea?.zone||'';
@@ -1505,12 +1508,13 @@ function start(){
    for(let j=0;j<count;j++){
     velocity.lerp(target,blend);
     if(velocity.lengthSq()<.00002)velocity.set(0,0);
-    const [nx,nz]=step(x,z,velocity.x*slice,velocity.y*slice,travelClear);x=nx;z=nz;
+    const [nx,nz,up]=step(x,z,velocity.x*slice,velocity.y*slice,travelClear,upper);x=nx;z=nz;upper=up;
    }
-   camera.position.set(x,EYE_HEIGHT+terrainElevation(x,z),z);camera.rotation.set(pitch,yaw,0,'YXZ');
+   camera.position.set(x,EYE_HEIGHT+terrainElevation(x,z,upper),z);camera.rotation.set(pitch,yaw,0,'YXZ');
    if(t>hintTime){hintTime=t+90;ui();
     main.dataset.position=[x,z,yaw].map(v=>v.toFixed(3)).join(',');
     main.dataset.eyeHeight=camera.position.y.toFixed(3);
+    main.dataset.walkLayer=upper?'wall':'ground';
     if(!walkClaimed&&nextSave===0){
      storeWalk(true);nextSave=t+800;
      if(walkClaimed&&query.get('from')==='cabinet'){const url=new URL(location.href);url.searchParams.delete('from');history.replaceState(null,'',url);}

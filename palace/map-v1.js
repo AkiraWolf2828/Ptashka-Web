@@ -88,7 +88,7 @@
    'outer-north':['Сохранение','гармонии'],'outer-middle':['Срединная','гармония'],
    'outer-south':['Высшая гармония'],'grand-plaza':['Парадная площадь'],
    'west-culture':['Уин'],'east-culture':['Вэньхуа'],'east-service':['Лекарь','и склады'],
-   'northwest':['Северо-западные','дворы'],'north-east-princes':['Северные','покои принцев'],'north-wall':['Стена'],
+   'northwest':['Северо-западные','дворы'],'north-east-princes':['Северные','покои принцев'],'north-wall':['Дозорный ход'],
    'ancestral':['Храм','предков'],'qianlong-garden':['Сад','Ниншоу'],'cining-garden':['Сад Цынин'],
    'archives-inner':['Внутренние','службы'],'attendants':['Двор','слуг'],'guards-west':['Стража'],
    'taihe-gate':['Ворота Высшей','гармонии'],'bridges':['Мосты Золотой воды'],
@@ -169,10 +169,11 @@
    if(inside({x0:Math.min(a,c),z0:Math.min(b,e),x1:Math.max(a,c),z1:Math.max(b,e)}))
     ink.append(sv('line',{x1:a+ox,y1:b+oz,x2:c+ox,y2:e+oz,stroke:h>5?'#bc8464':'#a66e55','stroke-width':h>5?(detail?2.3:3):(detail?.61:.62),opacity:detail?.98:.56}));
   if(g.patrol){
-   markWalk(g.patrol.ridge);
-   for(const {run,landing} of g.patrol.stairs){
-    markWalk({...run,z0:landing.z0});
-    if(inside(run))ink.append(sv('circle',{cx:(run.x0+run.x1)/2+ox,cy:run.z1+oz,r:detail?1.58:3.0,fill:'#fff1b2',stroke:'#342511','stroke-width':detail?.37:.89}));
+   for(const s of g.patrol.segments)markWalk(s.b);
+   for(const {run,landing,axis,inward} of g.patrol.stairs){
+    markWalk({x0:Math.min(run.x0,landing.x0),x1:Math.max(run.x1,landing.x1),z0:Math.min(run.z0,landing.z0),z1:Math.max(run.z1,landing.z1)});
+    const x=axis==='x'?(run.x0+run.x1)/2:inward>0?run.x1:run.x0,z=axis==='z'?(run.z0+run.z1)/2:inward>0?run.z1:run.z0;
+    if(inside(run))ink.append(sv('circle',{cx:x+ox,cy:z+oz,r:detail?1.58:3.0,fill:'#fff1b2',stroke:'#342511','stroke-width':detail?.37:.89}));
    }
   }
   if(detail)for(const [a,b,opened] of g.gates)

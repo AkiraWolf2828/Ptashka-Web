@@ -1,4 +1,4 @@
-import {patrolStep} from './patrol-v1.mjs';
+import {patrolHeight,onStairs} from './patrol-v1.mjs';
 import {groundsAt,groundsElevation} from './grounds-v1.mjs';
 import {yardAt,courtyardElevation,innerYard} from './courtyard-v1.mjs';
 import {residenceAt,residencePlan} from './residence-v1.mjs';
@@ -39,13 +39,24 @@ export const palace={
 const contains=({x0,x1,z0,z1},x,z)=>x>=x0&&x<=x1&&z>=z0&&z<=z1;
 export const courtyardAt=yardAt;
 export {courtyardElevation,residenceAt,northResidenceAt,gardenAt,eastGardenAt,sideGalleryAt,imperialAt,shinWingAt};
-export const terrainElevation=(x,z)=>courtyardElevation(x,z)+eastGardenElevation(x,z)+groundsElevation(x,z);
-export function walkable(x,z){
- return !!shinWingAt(x,z)||!!imperialAt(x,z)||!!sideGalleryAt(x,z)||!!eastGardenAt(x,z)||!!gardenAt(x,z)||!!northResidenceAt(x,z)||!!residenceAt(x,z)||!!courtyardAt(x,z)||palace.rooms.gallery.walkable.some(a=>contains(a,x,z))||!!groundsAt(x,z,true);
+export const terrainElevation=(x,z,layer)=>courtyardElevation(x,z)+eastGardenElevation(x,z)+groundsElevation(x,z,layer);
+export function walkable(x,z,layer){
+ if(layer===true)return patrolHeight(x,z)!==null;
+ if(layer===false&&onStairs(x,z)&&(patrolHeight(x,z)??0)>.19)return false;
+ return !!shinWingAt(x,z)||!!imperialAt(x,z)||!!sideGalleryAt(x,z)||!!eastGardenAt(x,z)||!!gardenAt(x,z)||!!northResidenceAt(x,z)||!!residenceAt(x,z)||!!courtyardAt(x,z)||palace.rooms.gallery.walkable.some(a=>contains(a,x,z))||!!groundsAt(x,z,true,layer);
 }
-export function step(x,z,dx,dz,allow=()=>true){
- // Separate axes let a walker slide along a wall instead of getting stuck.
- if(walkable(x+dx,z)&&patrolStep(x,z,x+dx,z)&&allow(x+dx,z))x+=dx;
- if(walkable(x,z+dz)&&patrolStep(x,z,x,z+dz)&&allow(x,z+dz))z+=dz;
- return [x,z];
+// Movement on each axis picks a layer using the staircase entrances, not
+// the position alone. Low gate passages and the raised crest can overlap.
+export function step(x,z,dx,dz,allow=()=>true,upper=false){
+ function move(a,b){
+  const at=patrolHeight(a,b),old=upper?patrolHeight(x,z):null;
+  if(upper){
+   if(at!==null&&Math.abs(at-(old??0))<.21){x=a;z=b;return;}
+   if((old??0)>.19)return;
+  }
+  if(at!==null&&at<.19&&onStairs(a,b)){x=a;z=b;upper=true;return;}
+  if(walkable(a,b,false)&&allow(a,b)){x=a;z=b;upper=false;}
+ }
+ move(x+dx,z);move(x,z+dz);
+ return [x,z,upper];
 }

@@ -281,10 +281,11 @@ for(const g of thresholds)track(g.line,1.34,'original',true);
 // Frontage target includes the actual left/right paths around the grand halls.
 labels.embankment='Набережная дворцового рва';
 labels['north-wall']='Переход вдоль дворцовой стены';
-for(const {x,id} of patrol.stairs){
- keypoints.push({id,x,z:-399.5});
- track([[x,-401.26],[x,-398],[x<300?201:480,-398]],2.2,'patrol');
- lanterns.push([x-3.52,-398.5],[x+3.52,-398.5]);
+for(const {axis,wall,inward,t,id} of patrol.stairs){
+ const point=(cross,d)=>axis==='x'?[t+cross,wall+inward*d]:[wall+inward*d,t+cross];
+ const [x,z]=point(0,25.5);keypoints.push({id,x,z});
+ track([point(0,23.74),point(0,31),point(t<0?6:-6,31)],2.2,'patrol');
+ lanterns.push(point(-3.52,26.5),point(3.52,26.5));
 }
 labels['bridges']='Мосты Золотой воды';
 labels['south-gate']='Площадь у ворот Умэнь';
@@ -305,8 +306,8 @@ function index(boxes,size=30){
 const closedAt=index(closed),pathsAt=index(paths), courtsAt=index(courts.map(a=>({...a.b,zone:a}))),
  treeAt=index(trees.map(t=>({...rect(t.x-.43,t.z-.43,t.x+.43,t.z+.43),t})));
 const playable=exterior;
-export function groundsAt(x,z,brief=false){
- const upper=patrolSite(x,z);if(upper)return brief?true:upper;
+export function groundsAt(x,z,brief=false,layer){
+ const upper=layer!==false&&patrolSite(x,z);if(upper)return brief?true:upper;
  if(!contains(playable,x,z)||closedAt(x,z).some(b=>contains(b,x,z,.14)))return null;
  for(const platform of terraces){
   const p=platform.top;
@@ -329,8 +330,8 @@ export function groundsAt(x,z,brief=false){
  const id=court?.id??(outside?'embankment':nearGate?.id.includes('-gate')?nearGate.id:z>467&&Math.abs(x-162)<58?'south-gate':wall?'north-wall':x>286&&z<-105&&z>-272?'east-avenue':'grounds');
  return {id,zone:zoneFor(id==='east-avenue'?'east-palaces':id),label:labels[id]??nearGate?.label??(id==='east-avenue'?'Длинная восточная улица':connector?'Крытая галерея':'Дворцовый проход'),surface:pathsAt(x,z).some(b=>contains(b,x,z))||court?.style==='plaza'?'stone':'grass'};
 }
-export function groundsElevation(x,z){
- const upper=patrolHeight(x,z);if(upper!==null)return upper;
+export function groundsElevation(x,z,layer){
+ const upper=layer===false?null:patrolHeight(x,z);if(upper!==null)return upper;
  for(const p of terraces){
   if(contains(p.top,x,z))return p.h;
   for(const a of p.ramps)if(contains(a.b,x,z)){
