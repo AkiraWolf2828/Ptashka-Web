@@ -27,8 +27,11 @@ export function renderGrounds(d){
  };
  const inWater=grounds.water.map(w=>w.b);
  const paved=grounds.paths.concat(grounds.courts.filter(c=>c.style!=='garden').map(c=>c.b));
- const sortedPaving=pavingRuns(paved,[...grounds.reserves,...inWater,...grounds.lawns]);
+ const openHoles=[...grounds.reserves,...inWater,...grounds.lawns];
+ const sortedPaving=pavingRuns(paved,[...openHoles,...grounds.formal.paving]);
+ const forecourtStone=surface('#696b6c',paving.map,.98,0,{emissive:'#222524',emissiveIntensity:.23});
  tiles(sortedPaving,[],-.008,paving);
+ tiles(grounds.formal.paving,openHoles,-.009,forecourtStone);
  tiles(grounds.thresholds.flatMap(o=>o.line.slice(1).map(([x,z],i)=>{
   const [a,b]=o.line[i];
   return {x0:Math.min(x,a)-(x===a?1.31:0),x1:Math.max(x,a)+(x===a?1.31:0),z0:Math.min(z,b)-(z===b?1.31:0),z1:Math.max(z,b)+(z===b?1.31:0)};
@@ -119,7 +122,21 @@ export function renderGrounds(d){
  for(const p of grounds.terraces){
   const {top:q,h,ramps}=p,x=(q.x0+q.x1)/2,z=(q.z0+q.z1)/2,w=q.x1-q.x0,d=q.z1-q.z0;
   // Three light stone courses and a guarded, traversable upper terrace.
-  for(let i=0;i<3;i++){const ext=(2-i)*.32;box(x,(i+.5)*h/3,z,w+ext,h/3-.016,d+ext,i===1?limestone:foot);}
+  const outer=p.id.startsWith('outer');
+  for(let i=0;i<3;i++){
+   const ext=(2-i)*(outer?1.18:.32),y=(i+.5)*h/3;
+   box(x,y,z,w+ext,h/3-.016,d+ext,outer?limestone:i===1?limestone:foot);
+   if(outer)for(const d2 of [-1,1]){
+    const f=z+d2*(d+ext)*.5,g=x+d2*(w+ext)*.5;
+    span(x-(w+ext)*.5,f,x+(w+ext)*.5,f,.112,.24,y+h/6-.09,foot);
+    span(g,z-(d+ext)*.5,g,z+(d+ext)*.5,.112,.24,y+h/6-.09,foot);
+    for(let k=0;k<Math.floor(w/4.2);k++){
+     const px=x-w*.47+(k+.5)*4.2;
+     box(px,y-.08,f+d2*.021,3.54,.43,.060,limestone);
+     box(px,y-.30,f+d2*.04,3.68,.041,.086,foot);
+    }
+   }
+  }
   tiles([q],[],h+.012,paving);
   for(const side of [q.x0+.14,q.x1-.14])railEdge(side,q.z0+.12,side,q.z1-.12,h);
   for(const {face,b} of ramps){
@@ -141,6 +158,30 @@ export function renderGrounds(d){
    }
    const at=face==='s'?b.z1+1.5:b.z0-1.5;
    guardModel([x,at,face==='s'?0:Math.PI,1],-1);guardModel([x,at,face==='s'?0:Math.PI,1],1);
+  }
+  for(const {face,b} of p.joins||[]){
+   const z=face==='s'?q.z1-.13:q.z0+.13;
+   railEdge(q.x0+.13,z,b.x0-.15,z,h);railEdge(b.x1+.15,z,q.x1-.13,z,h);
+  }
+ }
+ // A solid stone connection, not a floating carpet: its visible tiers
+ // continue the terraces without taking away the side bypass on the ground.
+ for(const {b,h0,h1} of grounds.formal.links){
+  const w=b.x1-b.x0,x=(b.x0+b.x1)*.5,n=Math.max(1,Math.ceil(Math.abs(h1-h0)/.145));
+  const len=(b.z1-b.z0)/n;
+  for(let i=0;i<n;i++){
+   const h=h0+(h1-h0)*(i+.5)/n,z=b.z0+(i+.5)*len;
+   box(x,h*.5-.028,z,w,h+.008,len-.003,limestone);
+   tiles([{x0:b.x0+.09,x1:b.x1-.09,z0:z-len*.5+.002,z1:z+len*.5-.002}],[],h+.012,paving);
+  }
+  for(const u of [b.x0+.12,b.x1-.12]){
+   const rise=h1-h0,d=b.z1-b.z0,angle=-Math.atan2(rise,d);
+   block(u,(h0+h1)*.5+.81,(b.z0+b.z1)*.5,.24,.135,Math.hypot(d,rise),limestone,0,boxG,angle);
+   const posts=Math.ceil(d/2.5);
+   for(let i=0;i<=posts;i++){
+    const t=i/posts,z=b.z0+t*d,h=h0+t*rise;
+    box(u,h+.412,z,.24,.808,.24,limestone);box(u,h+.90,z,.30,.13,.30,foot);
+   }
   }
  }
  // The watch route runs over the ground-level gates on a stone deck.
@@ -213,7 +254,8 @@ export function renderGrounds(d){
  for(const r of grounds.halls){
   const {x,z,w,d,kind}=r,royal=kind==='royal',tower=kind==='tower',lady=kind==='ladies',base=r.base||0,ys=base+(royal?1.05:tower?3.5:lady?.43:.32);
   if(tower){box(x,3.36,z,w,6.73,d,wallEarth);box(x,.45,z,w+.32,.91,d+.32,foot);continue;}
-  const h=r.monument?9.8:royal?5.1:tower?5:3.34;
+  const central=r.id==='outer-middle',north=r.id==='outer-north',south=r.id==='outer-south';
+  const h=central?5.8:north?7.4:r.monument?9.8:royal?5.1:tower?5:3.34;
   // Closed envelope; repeated bays are façade only.
   box(x,(ys+base)*.5-.04,z,w+1.56,ys-base,d+1.55,foot);
   box(x,ys+h*.5,z,w-.95,h,d-.95,panel);
@@ -243,17 +285,31 @@ export function renderGrounds(d){
      box(px,y-.24,zz,.52,.33,.62,eave);
      for(const j of [-.26,0,.26])box(px+j,y+.03,zz+.31*s,.075,.22,.11,bracket);
      if(i%2===0){
-      cyl(px,y-.87,zz+s*.29,.14,.56,eave);
-      box(px,y-1.11,zz+s*.29,.40,.48,.39,paper);
+      if(south||north||central)galleryLamp(px,zz+s*.38,y-.36);
+      else{cyl(px,y-.87,zz+s*.29,.14,.56,eave);box(px,y-1.11,zz+s*.29,.40,.48,.39,paper);}
      }
     }
    }
   }
-  roof(x,z,w,d,ys+h+.12,(r.monument?4.4:royal?2.45:1.55),royal||tower?roofGold:lady?bracket:tile,0,!!r.monument||lady);
-  if(royal||tower){
-   const level=ys+h+(r.monument?4.78:royal?1.87:1.27);
-   if(r.monument)box(x,level-.92,z,w*.78,1.85,d*.68,panel);
-   roof(x,z,w*.82,d*(r.monument?.72:.62),level,royal?3.25:1.64,roofGold,0,!!r.monument);
+  if(central){
+   // Compact single tent roof, its four sloping sides converge at the finial.
+   const yy=ys+h+.14,v=[],idx=[],UV=[],levels=[[0,1.055],[1.04,.674],[2.64,.311],[4.09,.035]];
+   for(let k=1;k<levels.length;k++)for(const ax of [0,1])for(const s of [-1,1]){
+    const a=levels[k-1],b=levels[k],j=v.length/3,pt=(p,t)=>[x+w*.5*p[1]*(ax?s:t),yy+p[0],z+d*.5*p[1]*(ax?t:s)];
+    for(const l of [pt(a,-1),pt(a,1),pt(b,-1),pt(b,1)]){v.push(...l);UV.push(l[0]*.15,l[2]*.15);}
+    const rev=ax?s===1:s===-1;
+    idx.push(...(rev?[j,j+2,j+1,j+1,j+2,j+3]:[j,j+1,j+2,j+1,j+3,j+2]));
+   }
+   meshPaving(v,idx,roofGold,UV);
+   for(const s of [-1,1]){box(x,yy-.03,z+s*d*.527,w*1.065,.16,.28,eave);box(x+s*w*.527,yy-.03,z,.28,.16,d*1.065,eave);}
+   cyl(x,yy+4.22,z,.27,.39,eave);cyl(x,yy+4.49,z,.13,.20,roofGold);
+  }else{
+   roof(x,z,w,d,ys+h+.12,(north?3.48:r.monument?4.4:royal?2.45:1.55),royal||tower?roofGold:lady?bracket:tile,0,!!r.monument||lady);
+   if(royal||tower){
+    const level=ys+h+(north?3.61:r.monument?4.78:royal?1.87:1.27);
+    if(r.monument)box(x,level-.92,z,w*.78,1.85,d*.68,panel);
+    roof(x,z,w*.82,d*(r.monument?.72:.62),level,north?2.57:royal?3.25:1.64,roofGold,0,!!r.monument);
+   }
   }
   if(royal)for(let j=0;j<4;j++)box(x,base+.105+(j*.198),z+d/2+1.4-j*.26,Math.min(w*.31,23),.24+j*.15,.36,limestone);
  }
@@ -540,6 +596,20 @@ export function renderGrounds(d){
    bench(x-.22,z+.51,4.4,.74);
    crate(x+2.5,z,.0,.68,.58,.40);
   }
+ }
+ // Bronze ceremonial vessels and low pale plinths emphasize the axis
+ // without filling the open square with oversized scenery.
+ const ceremonyBronze=surface('#756345',null,.65,.38);
+ for(const {x,z,r} of grounds.formal.ritualObjects){
+  box(x,.133,z,r*1.72,.24,r*1.71,limestone);
+  for(let k=0;k<3;k++){
+   const a=k*Math.PI*2/3;cyl(x+Math.cos(a)*r*.38,.396,z+Math.sin(a)*r*.38,.087,.52,ceremonyBronze);
+  }
+  for(let j=0;j<7;j++){
+   const h=.55+j*.118,s=r*(.44+.40*Math.sin(j/6*Math.PI*.66));
+   cyl(x,h,z,s,.133,ceremonyBronze);
+  }
+  cyl(x,1.345,z,r*.77,.125,ceremonyBronze);cyl(x,1.426,z,r*.55,.079,screen);
  }
  const pondFx=[];
  for(const a of grounds.water){

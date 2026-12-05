@@ -1,3 +1,4 @@
+import {formalTerraces,bridgeElevation,bridgeAt,ritualExterior,ritualArea} from './formal-v1.mjs';
 import {serviceCourts,fitService,identifyService} from './service-v1.mjs';
 import {ladiesCourt,identifyLadies} from './ladies-v1.mjs';
 import {umen} from './umen-v1.mjs';
@@ -22,7 +23,7 @@ const thresholds=[
  {x:285,z:-131.2,axis:'x',id:'waitingGarden:e:-131.2',name:'Садовый переход женского крыла',line:[[285,-131.2],[289.2,-131.2],[289.2,-140.5],[292,-140.5]]}
 ];
 const walls=[],gates=[],halls=[],doors=[],paths=[],courts=[],lawns=[],water=[],bridges=[],trees=[],lanterns=[],galleries=[],branches=[],terraces=[],rockeries=[];
-const labels={},keypoints=[],ladies=[],ladiesDecor={plots:[],benches:[]},service=[],serviceProps=[];
+const labels={},keypoints=[],ladies=[],ladiesDecor={plots:[],benches:[]},service=[],serviceProps=[],formal={ritual:[],ritualObjects:[],links:[],paving:[]};
 function track(line,width,kind='street',roof=false){
  const pieces=[];
  for(let i=1;i<line.length;i++){
@@ -92,6 +93,7 @@ function district(id,label,r,exits='sn',style='residence'){
   fitService(id,b,{hall,track,galleries,lawn,trees,lanterns,keypoints},service,serviceProps);
   return b;
  }
+ if(ritualExterior(id,b,{track,edge,gate,hall,lawn,trees,rockeries,lanterns,keypoints},formal))return b;
  keypoints.push({id,x,z:b.z1-4});
  if(style==='garden')return b;
  if(style==='plaza')return b;
@@ -160,6 +162,14 @@ for(const [id,name,y,w,d] of [
  labels[family?'imperial-family':id]=family?'Внутренние три дворца':name;
  keypoints.push({id,x:ax-229,z:y+d/2+4-432});
 }
+formal.links=formalTerraces(terraces,162);
+formal.paving.push(box(265,478,517,819));
+for(const [x,z,id] of [[107,298,'west-promenade'],[216,298,'east-promenade']]){
+ track([[x,295],[x,124]],2.15,'ceremony',true);
+ keypoints.push({id,x,z});
+}
+for(const [x,z] of [[121.5,285],[202.5,285],[121.5,280],[202.5,280]])
+ formal.ritualObjects.push({x,z,r:.78,kind:'bronze'});
 district('grand-plaza','Парадная площадь',[270,720,512,803],'','plaza');
 // Open court, not a closed rectangle. The margins are public walkable ways.
 for(let i=walls.length-4;i<walls.length;i++) if(i>=0)walls[i].remove=true;
@@ -195,16 +205,26 @@ const yardList=[
  ['workshops','Мастерские и службы',[61,685,170,764],'snw','service'],
  ['guards-west','Западные караульные дворы',[58,809,172,869],'senw','service'],
  ['west-culture','Палаты Уин',[200,571,275,715],'se','royal'],
- ['east-culture','Палаты Вэньхуа',[515,581,588,713],'sw','royal'],
+ ['east-culture','Палаты Вэньхуа',[515,581,588,713],'swn','royal'],
  ['east-service','Хранилища и лечебные комнаты',[615,670,700,745],'nwes','service'],
  ['attendants','Двор курьеров и прислуги',[567,797,706,869],'swne','service'],
  ['princes','Южные дворы принцев',[600,482,706,565],'sn','residence'],
  ['north-east-princes','Северо-восточные дворы принцев',[480,48,600,135],'sw','residence'],
- ['ancestral','Храм предков',[481,373,581,433],'sw','royal'],
+ ['ancestral','Храм предков',[481,373,581,433],'swe','royal'],
  ['retirement','Комплекс Ниншоу',[624,278,705,429],'sn','royal'],
  ['east-service-small','Двор прислуги и кладовые',[531,298,573,323],'w','service']
 ];
 for(const v of yardList)district(...v);
+const formalWalks=[
+ [[46,272],[46,309],[162,309],[286,309],[286,270]],
+ [[322.5,149],[322.5,111],[318,111],[318,10],[352,10],[352,-4]],
+ [[252,-4],[226,-4],[226,25],[169,25]],
+ [[216,124],[252,124],[252,112],[286,112]]
+];
+for(const line of formalWalks)track(line,1.81,'ceremony');
+formal.walks=formalWalks;
+for(const q of formal.ritual)formal.paving.push(q.b);
+
 // The service lanes stay on the margins of the ceremonial courts.
 const serviceLanes=[
  [[-188,-389],[-188,428],[-177,433]],
@@ -360,7 +380,7 @@ const transition=thresholds.flatMap(o=>o.line.slice(1).map(([x,z],i)=>{
  const [a,b]=o.line[i];
  return Math.abs(x-a)<.001?rect(x-1.19,Math.min(b,z)-.48,x+1.19,Math.max(b,z)+.48):rect(Math.min(a,x)-.48,z-1.19,Math.max(a,x)+.48,z+1.19);
 }));
-const closed=collisionWalls.map(w=>w.area).concat(halls.map(h=>h.b),serviceProps.map(p=>p.b),ladiesDecor.benches.map(({x,z,w,d})=>rect(x-w/2,z-d/2,x+w/2,z+d/2)),rockeries.map(({x,z,r})=>rect(x-r*.65,z-r*.57,x+r*.65,z+r*.57)));
+const closed=collisionWalls.map(w=>w.area).concat(halls.map(h=>h.b),formal.ritualObjects.map(({x,z,r})=>rect(x-r,z-r,x+r,z+r)),serviceProps.map(p=>p.b),ladiesDecor.benches.map(({x,z,w,d})=>rect(x-w/2,z-d/2,x+w/2,z+d/2)),rockeries.map(({x,z,r})=>rect(x-r*.65,z-r*.57,x+r*.65,z+r*.57)));
 function index(boxes,size=30){
  const cells=new Map();
  for(const a of boxes)for(let x=Math.floor((a.x0-.22)/size);x<=Math.floor((a.x1+.22)/size);x++)for(let z=Math.floor((a.z0-.22)/size);z<=Math.floor((a.z1+.22)/size);z++){
@@ -378,8 +398,11 @@ export function groundsAt(x,z,brief=false,layer){
   const p=platform.top;
   if(!contains(p,x,z,.23))continue;
   const edge=x<p.x0+.37||x>p.x1-.37||z<p.z0+.37||z>p.z1-.37;
-  if(edge&&!platform.ramps.some(a=>contains(a.b,x,z,.51)))return null;
+  if(edge&&![...platform.ramps,...(platform.joins||[])].some(a=>contains(a.b,x,z,.51)))return null;
  }
+ const elevated=bridgeAt(formal.links,x,z);
+ if(elevated===false)return null;
+ if(elevated)return brief?true:elevated;
  const connector=transition.some(b=>contains(b,x,z));
  if(!connector&&reserves.some(b=>contains(b,x,z)))return null;
  if(treeAt(x,z).some(({t})=>Math.hypot(t.x-x,t.z-z)<.38))return null;
@@ -389,7 +412,7 @@ export function groundsAt(x,z,brief=false,layer){
  const court=courtsAt(x,z).find(a=>contains(a,x,z))?.zone;
  if(over?.overMoat)return {id:'embankment',zone:'embankment',label:'Каменный мост через дворцовый ров',surface:'bridge'};
  if(over)return {id:over.id.startsWith('golden-')?'bridges':court?.id??'grounds',zone:over.id.startsWith('golden-')?'bridges':zoneFor(court?.id??'grounds'),label:over.id.startsWith('golden-')?'Мосты Золотой воды':'Каменный мост в саду',surface:'bridge'};
- const area=identifyLadies(ladies,x,z)||identifyService(service,x,z);
+ const area=identifyLadies(ladies,x,z)||identifyService(service,x,z)||ritualArea(formal.ritual,x,z);
  if(area)return {...area,surface:lawns.some(b=>contains(b,x,z))?'grass':'stone'};
  const nearGate=gates.find(g=>Math.hypot(g.x-x,g.z-z)<8);
  const wall=Math.min(x+222,517-x,z+425,521-z)<16;
@@ -399,6 +422,7 @@ export function groundsAt(x,z,brief=false,layer){
 }
 export function groundsElevation(x,z,layer){
  const upper=layer===false?null:patrolHeight(x,z);if(upper!==null)return upper;
+ const link=bridgeElevation(formal.links,x,z);if(link!==null)return link;
  for(const p of terraces){
   if(contains(p.top,x,z))return p.h;
   for(const a of p.ramps)if(contains(a.b,x,z)){
@@ -408,4 +432,4 @@ export function groundsElevation(x,z,layer){
  }
  return 0;
 }
-export const grounds={umen,patrol,ladies,ladiesDecor,service,serviceProps,serviceLanes,terraces,rockeries,reserves,thresholds,playable,borderWater,outerWalk,paths,courts,lawns,water,bridges,walls:collisionWalls,gates,halls,doors,trees,lanterns,galleries,branches,keypoints,labels};
+export const grounds={umen,patrol,formal,ladies,ladiesDecor,service,serviceProps,serviceLanes,terraces,rockeries,reserves,thresholds,playable,borderWater,outerWalk,paths,courts,lawns,water,bridges,walls:collisionWalls,gates,halls,doors,trees,lanterns,galleries,branches,keypoints,labels};

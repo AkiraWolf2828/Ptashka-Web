@@ -1,3 +1,4 @@
+import {safeRitualPoint} from './formal-v1.mjs';
 import {makeLadiesGalleryStyle} from './ladies-gallery-v1.mjs';
 import {makeStreetLantern,makeGalleryLantern} from './street-lantern-v1.mjs';
 import {legacyPatrol,patrolHeight} from './patrol-v1.mjs';
@@ -1397,18 +1398,19 @@ function start(){
  scene.updateMatrixWorld(true);
  let {x,z,yaw}=palace.route.spawn,pitch=-.037,upper=false,joyX=0,joyY=0,last=0,look=null,stickId=null,near=false,hintTime=0;
  const progress=window.PTASHKA_PROGRESS,query=new URLSearchParams(location.search),saved=progress?.read();
- const patioPreview=query.get('preview')==='patrol'||query.get('preview')==='ring'||query.get('preview')==='umen'||query.get('preview')==='ladies'||query.get('preview')==='service'||query.get('preview')==='carving';
+ const patioPreview=query.get('preview')==='patrol'||query.get('preview')==='ring'||query.get('preview')==='umen'||query.get('preview')==='ladies'||query.get('preview')==='service'||query.get('preview')==='carving'||query.get('preview')==='formal';
  if(patioPreview){x=208;z=-394.5;yaw=0;}
  if(query.get('preview')==='ring'){x=20;z=491;yaw=Math.PI;}
  if(query.get('preview')==='umen'){x=162;z=567;yaw=0;}
  if(query.get('preview')==='ladies'){x=292;z=-138;yaw=0;}
  if(query.get('preview')==='service'){yaw=Math.PI;x=-111.5;z=121;}
  if(query.get('preview')==='carving'){x=297;z=-128;yaw=0;pitch=.12;}
+ if(query.get('preview')==='formal'){x=162;z=311;yaw=0;pitch=.035;}
  if(!patioPreview&&query.get('start')==='umen'){x=162;z=514;yaw=0;}
  if(!patioPreview&&query.get('from')!=='cabinet'&&(query.get('resume')==='1'||saved?.active==='walk')){
   const w=saved?.walk;
   const savedUpper=!!w&&(w.layer==='wall'||(w.layer==null&&legacyPatrol(w.x,w.z)))&&patrolHeight(w.x,w.z)!==null;
-  const point=w&&(juniorSaveFallback(w)||(walkable(w.x,w.z,savedUpper)?w:(recoverLadiesPoint(grounds.ladies,w,(x,z)=>walkable(x,z,false))??recoverServicePoint(grounds.service,w,(x,z)=>walkable(x,z,false))??pondSaveFallback(w.x,w.z,W))));
+  const point=w&&(juniorSaveFallback(w)||(walkable(w.x,w.z,savedUpper)?w:(recoverLadiesPoint(grounds.ladies,w,(x,z)=>walkable(x,z,false))??recoverServicePoint(grounds.service,w,(x,z)=>walkable(x,z,false))??safeRitualPoint(grounds.formal.ritual,w,(x,z)=>walkable(x,z,false))??pondSaveFallback(w.x,w.z,W))));
   if(point&&walkable(point.x,point.z,point===w&&savedUpper)){x=point.x;z=point.z;upper=point===w&&savedUpper;yaw=point.yaw??w.yaw;pitch=Math.max(-.62,Math.min(.59,point.pitch??w.pitch));}
  }
  let walkClaimed=false,nextSave=0,snapshot='';

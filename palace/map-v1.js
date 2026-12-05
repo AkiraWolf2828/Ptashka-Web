@@ -163,6 +163,14 @@
   r(g.lawns,'#7b925f',detail?.54:.31);
   r(g.water,'#527f85','.95');r(g.bridges,'#ddc592','.90');
   r(g.halls,'#613a35',detail?.91:.54);
+  if(g.formal){
+   for(const a of g.formal.links)r([a.b],'#efdcaf',detail?.84:.62);
+   if(detail)for(const o of g.formal.ritual){
+    if(!inside(o.b))continue;
+    textAt(ink,o.x+ox,o.split+11+oz,'Передний двор',3.3,'#f1dab0');
+   }
+  }
+
   if(detail)for(const q of g.ladies||[]){
    if(!inside(q.b))continue;
    const {x0,x1,z0,z1}=q.b,x=(x0+x1)/2+ox;
