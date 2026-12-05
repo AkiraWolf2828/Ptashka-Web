@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#25201d"><title>Пташка · Веерный стражник</title>
+<style>
+*{box-sizing:border-box}html{color-scheme:dark}body{margin:0;color:#faecda;background:#25201d;font:16px/1.44 system-ui}main{max-width:1270px;min-height:100svh;margin:auto;padding:20px;display:grid;grid-template-columns:minmax(0,2.4fr) minmax(230px,1fr);grid-template-areas:'hd hd' 'stage side';gap:14px;align-content:stretch;grid-template-rows:auto minmax(475px,1fr)}header{grid-area:hd}.kicker{color:#d8aa82;letter-spacing:.18em;font-size:.73rem;margin:0 0 .30rem}h1{font:400 clamp(1.95rem,4vw,3rem)/1.08 Georgia,serif;margin:0}.stage{grid-area:stage;position:relative;min-height:440px;margin:0;isolation:isolate;border:1px solid #6b5344;border-radius:12px;overflow:hidden;background:#9b8b75}#view{display:block;width:100%;height:100%;position:absolute;inset:0;touch-action:none;cursor:grab}#view:active{cursor:grabbing}.badge{position:absolute;left:.85rem;top:.85rem;pointer-events:none;background:#231b17eb;color:#ffebd4;border:1px solid #aa8b71;border-radius:7px;padding:.29rem .6rem;font-size:.88rem}.status{background:#231b17ef;left:1rem;right:1rem;top:3.1rem;position:absolute;width:fit-content;padding:.45rem .7rem;border-radius:6px;margin:0;color:#fff4e8}.panel{grid-area:side;align-self:start;border:1px solid #56473e;border-radius:12px;padding:1.04rem;background:#302822}.panel h2{font:400 1.5rem/1.2 Georgia;margin:.05rem 0 .55rem}.panel p{color:#e3cbbb;margin:.6rem 0 .9rem}.panel .note{font-size:.87rem;font-weight:400;color:#d0baaa;margin-bottom:0}.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}.main-control{grid-column:1/-1}button{border:1px solid #896954;border-radius:6px;min-height:44px;background:#3d3027;color:#fff0df;cursor:pointer;font:500 .92rem/1.12 system-ui;touch-action:none;padding:.35rem .35rem}button:focus-visible,button:hover,button[aria-pressed=true]{border-color:#f0bb83;background:#624839;outline:none}#orbit:not([aria-pressed=true]){background:#bc8761;border-color:#dda990;color:#211912}button span{font-size:1.1em}
+@media(max-width:710px){main{display:flex;flex-direction:column;padding:10px;gap:8px}.stage{min-height:320px;height:53svh}.panel{align-self:stretch;padding:.75rem}.panel h2{display:none}.panel p{margin:.4rem 0 .58rem;font-size:.88rem}.controls{grid-template-columns:repeat(4,minmax(0,1fr));gap:.34rem}.main-control{grid-column:span 2}.controls button{font-size:.8rem;min-height:44px}.badge{top:.48rem;left:.48rem;font-size:.78rem}}
+</style></head>
+<body><main><header><p class="kicker">ПТАШКА · ОТДЕЛЬНЫЙ ПРОТОТИП</p><h1>Страж женского крыла</h1></header>
+<figure id="stage" class="stage" aria-label="Двор с веерным стражником" tabindex="0">
+<canvas id="view" aria-label="Перетаскивай, чтобы обойти стражника"></canvas>
+<figcaption class="badge" id="angle">Три четверти</figcaption><p class="status" id="loading" role="status">Готовлю двор и кадры…</p>
+</figure>
+<aside class="panel"><h2>Проверь в движении</h2><p>Обойди стражника: он остаётся на месте, а рисунок меняется от угла. Перетаскивай сцену или пользуйся стрелками.</p>
+<div class="controls">
+<button class="main-control" id="orbit" aria-pressed="false" type="button">Обойти стражника</button>
+<button class="main-control" id="face" type="button">Вернуться к входу</button>
+<button id="left" type="button" aria-label="Шаг влево"><span>←</span> Влево</button>
+<button id="right" type="button" aria-label="Шаг вправо"><span>→</span> Вправо</button>
+<button id="near" type="button" aria-label="Подойти ближе"><span>+</span> Ближе</button>
+<button id="far" type="button" aria-label="Отойти дальше"><span>−</span> Дальше</button>
+</div>
+<p class="note">Восемь рисунков. Это тестовый двор, основная игра и сохранения не затронуты.</p>
+</aside></main><!--INLINE_ASSETS--><script defer src="fan.js?v=1"></script></body></html>
