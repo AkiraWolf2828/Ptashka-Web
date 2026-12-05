@@ -148,5 +148,5 @@ export function makeLadiesGalleryStyle({box,block,cyl,surface,wood,stone,boxG}){
    }
   }
  }
- return {segment,column,corner};
+ return {segment,column,corner,finish:{stone:[milk],red:[clay],wood:[inset],cool:[sage,teal],paint:[...glazed,scroll,carved]}};
 }

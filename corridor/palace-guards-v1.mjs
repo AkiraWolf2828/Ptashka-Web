@@ -127,7 +127,7 @@ export function makePalaceGuards(scene,camera,main){
     uv.setXY(2,left,bottom);uv.setXY(3,right,bottom);
     uv.needsUpdate=true;a.frame=f;a.atlas=layout.page;
    }
-   const k=sky??[.84,.81,.82];
+   const k=typeof sky==='function'?sky(a.x,a.z):sky??[.84,.81,.82];
    // A scene-wide tint factors lighting separately from illustrated pigments.
    a.m.color.setRGB(...a.p.shade.map((v,j)=>MathUtils.clamp(v*k[j],0,1.4)));
   }

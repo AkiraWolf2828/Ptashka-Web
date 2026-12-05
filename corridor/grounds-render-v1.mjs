@@ -2,9 +2,10 @@ import {galleryRunRoof,galleryCornerRoof} from './gallery-roof-v1.mjs';
 import {grounds,sceneBox} from './grounds-v1.mjs';
 import {galleryJunctions,trimGallery} from './gallery-junction-v1.mjs';
 import {pavingRuns} from './paving-v1.mjs';
+import {BufferGeometry,DoubleSide,Float32BufferAttribute} from 'three';
 
 export function renderGrounds(d){
- const {box,block,cyl,meshPaving,surface,stone,wood,meadowMap,waterMap,boxG,sphere,shutGate,door,streetLamp,galleryLamp,ladiesStyle,guardModel,red,plinth,pavingMat,scene,addGardenPondLife,fullTrees,rockShape}=d;
+ const {box,block,cyl,meshPaving,surface,stone,wood,meadowMap,waterMap,boxG,sphere,shutGate,door,streetLamp,galleryLamp,ladiesStyle,guardModel,red,plinth,pavingMat,scene,addGardenPondLife,fullTrees,rockShape,finish}=d;
  const earth=surface('#8a8167',meadowMap,1,0,{emissive:'#5c5941',emissiveIntensity:.23});
  const grass=surface('#899a70',meadowMap,1,0,{emissive:'#485438',emissiveIntensity:.30});
  const paving=pavingMat;
@@ -32,6 +33,17 @@ export function renderGrounds(d){
  const openHoles=[...grounds.reserves,...inWater,...grounds.lawns];
  const sortedPaving=pavingRuns(paved,[...openHoles,...grounds.formal.paving]);
  const forecourtStone=surface('#696b6c',paving.map,.98,0,{emissive:'#222524',emissiveIntensity:.23});
+ // Use architectural material groups instead of recoloring all roofs or
+ // painting over the carved ceilings and protected ornamental motifs.
+ if(finish){
+  const families={
+   paving:[forecourtStone],stone:[foot,limestone],oxide:[wallEarth],
+   lacquer:[panel,post],timber:[screen,innerCeil,eave,dark,bark],coolWood:[bracket],
+   slate:[tile,roofGroove],glazed:[roofGold],grass:[earth,grass],plain:[...leaves,flatWater]
+  };
+  for(const [kind,mats] of Object.entries(families))finish.register(kind,mats);
+  finish.fixture(paper);
+ }
  tiles(sortedPaving,[],-.008,paving);
  tiles(grounds.formal.paving,openHoles,-.009,forecourtStone);
  tiles(grounds.thresholds.flatMap(o=>o.line.slice(1).map(([x,z],i)=>{
@@ -557,12 +569,31 @@ export function renderGrounds(d){
   }
  }
 
+ // Low groundcover at existing garden stones. The new leaves stay
+ // within marked planting/rock areas and don't add walking obstacles.
+ const herb=[surface('#55694c',null,.94,0,{side:DoubleSide}),surface('#707c51',null,.94,0,{side:DoubleSide})];
+ const sprigs=[];
+ for(let n=0;n<9;n++){
+  const a=n*2.39996,x=Math.cos(a),z=Math.sin(a),l=.245+(n%4)*.047,w=.045+(n%3)*.008;
+  const px=-z*w,pz=x*w,tx=x*.17,tz=z*.17;
+  sprigs.push(x*.075-px,0,z*.075-pz,x*.075+px,0,z*.075+pz,tx+px*.57,l*.60,tz+pz*.57,
+               x*.075-px,0,z*.075-pz,tx+px*.57,l*.60,tz+pz*.57,tx-px*.50,l*.59,tz-pz*.50,
+               tx-px*.50,l*.59,tz-pz*.50,tx+px*.57,l*.60,tz+pz*.57,tx+x*.085,l,tz+z*.085);
+ }
+ const herbShape=new BufferGeometry();
+ herbShape.setAttribute('position',new Float32BufferAttribute(sprigs,3));herbShape.computeVertexNormals();
+ finish?.register('plain',herb);
+ const planted=grounds.courts.filter(c=>c.style==='garden'||c.style==='ladies').map(c=>c.b);
  for(const [i,r] of grounds.rockeries.entries()){
   const m=i%3===0?limestone:foot;
   block(r.x,r.h*.42,r.z,r.r,r.h,r.r*.82,m,i*1.12,rockShape,.19,.15);
   for(let j=0;j<3;j++){
    const k=i+j*2.39,c=r.r*(j*.16+.32);
    block(r.x+Math.cos(k)*r.r*.48,r.h*(.19+j*.105),r.z+Math.sin(k)*r.r*.42,c,r.h*(.47+j*.055),c*.77,m,k,rockShape,.17,-.28);
+  }
+  if(planted.some(b=>r.x>b.x0&&r.x<b.x1&&r.z>b.z0&&r.z<b.z1))for(let j=0;j<7;j++){
+   const k=i*.61+j*.78,s=.41+((i+j*3)%7)*.069,d=r.r*(.50+(j%3)*.095);
+   block(r.x+Math.cos(k)*d,.012,r.z+Math.sin(k)*d,s,s,s,herb[(i+j)%2],k,herbShape);
   }
  }
  for(const [i,t] of grounds.trees.entries()){
