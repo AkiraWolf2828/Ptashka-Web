@@ -5,7 +5,13 @@ export const GARDEN_STATIONS=Object.freeze([
  {label:'Сосна и китайская туя',x:84.65,z:-309.40,yaw:-.018,pitch:.085},
  {label:'Магнолии и цветущие яблони',x:96.35,z:-306.90,yaw:-.018,pitch:.070},
  {label:'Плакучая софора и бамбук',x:114.00,z:-308.32,yaw:.38,pitch:.092},
- {label:'Гинкго и цветущая яблоня',x:105.40,z:-305.15,yaw:-.016,pitch:.086}
+ {label:'Гинкго и цветущая яблоня',x:105.40,z:-305.15,yaw:-.016,pitch:.086},
+ {label:'Новые посадки • сосна',x:153.8,z:-307.0,yaw:.883,pitch:.095},
+ {label:'Новые посадки • китайская туя',x:155.5,z:-298.0,yaw:1.555,pitch:.115},
+ {label:'Новые посадки • плакучая софора',x:176.8,z:-303.6,yaw:0,pitch:.105},
+ {label:'Новые посадки • магнолия',x:198.0,z:-305.45,yaw:0,pitch:.092},
+ {label:'Новые посадки • цветущая яблоня',x:192.3,z:-308.4,yaw:3.261,pitch:.092},
+ {label:'Новые посадки • гинкго',x:202.5,z:-314.1,yaw:3.288,pitch:.12}
 ]);
 const PLANTS=[
  ['pine',87.5,-316.3,4.35,2],['pine',69.7,-317.8,4.05,3],
@@ -18,7 +24,11 @@ const PLANTS=[
  ['peony',95.38,-315.42,.96,31],['peony',96.27,-315.73,.80,34],['peony',99.63,-315.93,.85,37],
  ['peony',98.91,-315.77,.82,43],['peony',90.15,-315.85,.88,46],['peony',101.45,-315.87,.88,49],
  ['peony',112.24,-317.08,.90,51],['peony',113.10,-317.19,.88,54],
- ['peony',89.65,-319.37,.79,61],['peony',97.05,-318.77,.89,65]
+ ['peony',89.65,-319.37,.79,61],['peony',97.05,-318.77,.89,65],
+ // One new broad-crowned specimen of each species on the east lawn.
+ ['pine',145.3,-314.0,4.78,36,1.31],['cypress',146.1,-298.15,5.67,82,1.29],
+ ['sophora',176.8,-314.4,5.37,44,1.30],['magnolia',198.0,-315.55,4.65,79,1.28],
+ ['crabapple',193.45,-298.8,4.88,51,1.26],['ginkgo',204.0,-303.90,5.80,62,1.27]
 ];
 const names={pine:'Сосна',cypress:'Китайская туя',sophora:'Плакучая софора',magnolia:'Магнолия',crabapple:'Декоративная яблоня',ginkgo:'Гинкго',bamboo:'Бамбук',peony:'Пион'};
 const maps={cypress:['evergreen',0],sophora:['evergreen',1],crabapple:['flowers',0],magnolia:['flowers',1],ginkgo:['ginkgo',0],peony:['ginkgo',1]};
@@ -27,6 +37,11 @@ const crownTone={
  pine:['#c4d2ad','#a6b993','#b9cc9e'],cypress:['#adc0a1','#9aae91','#b5c29b'],
  ginkgo:['#e1cc91','#c9bc73','#dacf8f'],magnolia:['#dddcc3','#c5cbb4','#ddd9c8'],
  crabapple:['#dfc5cc','#c5b2b1','#dbc8c5'],peony:['#ead7dd','#d4c3ce','#e6d3db']
+};
+const matureTone={
+ pine:['#b8c68c','#9bb679','#aec487'],cypress:['#a4bd90','#91aa83','#aab87f'],
+ ginkgo:['#e4c15f','#cfad58','#e8c473'],magnolia:['#dfdbc3','#c1ccac','#ddd8be'],
+ crabapple:['#edb9c9','#c9a1ab','#deb4bb'],sophora:['#809874','#5d7967','#6d866f']
 };
 function bowed(w,h,deep=.07){
  const g=new PlaneGeometry(w,h,3,2),p=g.attributes.position;
@@ -94,12 +109,13 @@ function cleanGinkgoMatte(m){
 }
 export function makeGardenVariety(scene,finish,root){
  const garden=new Group(),loader=new TextureLoader(),drawings=[],packs={};scene.add(garden);
- const vegetation={};
- for(const [kind,x,z,height,s] of PLANTS){
+ const vegetation={},mature={};
+ for(const [kind,x,z,height,s,spread=1] of PLANTS){
+  const broad=spread>1;if(broad)mature[kind]=(mature[kind]||0)+1;
   vegetation[kind]=(vegetation[kind]||0)+1;
   let nodes=[];
   if(kind==='pine'){
-   const t=pineStudyScaffold(garden,finish,x,z,height,s);
+   const t=pineStudyScaffold(garden,finish,x,z,height,s,spread);
    nodes=t.clusters.map((a,i)=>({p:a.p,w:(a.rx*(a.terminal?1.85:2.66)+a.rz*.48)*t.scale,
                     h:(a.ry*.72+(a.terminal?.44:.75))*t.scale,phase:.71*i,lower:!a.terminal}));
   }else if(kind==='peony'){
@@ -108,10 +124,22 @@ export function makeGardenVariety(scene,finish,root){
     nodes.push({p:new Vector3(x+Math.cos(a)*r,height*(.25+.065*i),z+Math.sin(a)*r),w:height*.78,h:height*.67,phase:a,lower:false});
    }
   }else{
-   nodes=buildVarietyWood(garden,finish,kind,x,z,height,s);
+   nodes=buildVarietyWood(garden,finish,kind,x,z,height,s,spread);
+  }
+  if(broad){
+   // Compact supporting layers between main branch pads. These stay
+   // inside the broad silhouette and reuse the existing species atlases.
+   const anchors=[...nodes],density=kind==='sophora'?4:kind==='pine'?4:3;
+   for(let j=2;j<anchors.length;j+=density){
+    const n=anchors[j],a=Math.atan2(n.p.z-z,n.p.x-x),t=j*GOLD;
+    nodes.push({p:new Vector3(x+(n.p.x-x)*.78-Math.sin(a)*.23*Math.sin(t),
+      n.p.y+.07+.14*Math.sin(t),z+(n.p.z-z)*.78+Math.cos(a)*.23*Math.sin(t)),
+      w:n.w*.84,h:n.h*.86,phase:n.phase+t,lower:false});
+   }
+   for(const n of nodes){n.w*=1.125;n.h*=1.062;}
   }
   for(const [i,n] of nodes.entries()){
-   const c=new Color(kind==='sophora'?(i%4===0?'#889d7a':i%4===1?'#6c836c':'#789077'):crownTone[kind][(i+s)%3]);
+   const c=new Color(broad?matureTone[kind][(i+s)%3]:kind==='sophora'?(i%4===0?'#889d7a':i%4===1?'#6c836c':'#789077'):crownTone[kind][(i+s)%3]);
    const m=new MeshBasicMaterial({color:c.clone(),alphaTest:kind==='peony'?.57:kind==='ginkgo'?.55:kind==='sophora'?.23:.27,toneMapped:false,side:DoubleSide});
    if(kind==='peony')cleanPeonyMatte(m);
    if(kind==='ginkgo')cleanGinkgoMatte(m);
@@ -130,7 +158,7 @@ export function makeGardenVariety(scene,finish,root){
   ['pine0','../pine-trial-v1/needles-0.webp'],['pine1','../pine-trial-v1/needles-1.webp'],
   ...['evergreen','flowers','ginkgo'].map(x=>[x,x+'.webp'])
  ].map(([k,url])=>loader.loadAsync('./textures/garden-variety-v1/'+url).then(t=>{t.colorSpace=SRGBColorSpace;t.anisotropy=4;packs[k]=t;})))
- .then(()=>{root.dataset.gardenVariety='ready';root.dataset.gardenPlants=JSON.stringify(vegetation);root.dataset.gardenCrownLayers=JSON.stringify(drawings.reduce((m,a)=>(m[a.kind]=(m[a.kind]||0)+1,m),{}));return true;},()=>{root.dataset.gardenVariety='missing';return false;});
+ .then(()=>{root.dataset.gardenVariety='ready';root.dataset.gardenPlants=JSON.stringify(vegetation);root.dataset.gardenMatureTrees=JSON.stringify(mature);root.dataset.gardenCrownLayers=JSON.stringify(drawings.reduce((m,a)=>(m[a.kind]=(m[a.kind]||0)+1,m),{}));return true;},()=>{root.dataset.gardenVariety='missing';return false;});
  function tick(camera){
   if(!packs.pine0||!packs.pine1||!packs.flowers||!packs.evergreen||!packs.ginkgo)return;
   const x=camera.position.x,z=camera.position.z;
@@ -151,7 +179,7 @@ export function makeGardenVariety(scene,finish,root){
   }
  }
  function clear(x,z){
-  return PLANTS.every(([kind,a,b])=>kind==='peony'||Math.hypot(a-x,b-z)>(kind==='bamboo'?.31:kind==='sophora'?.55:.37));
+  return PLANTS.every(([kind,a,b,h,s,spread=1])=>kind==='peony'||Math.hypot(a-x,b-z)>(kind==='bamboo'?.31:kind==='sophora'?.55*spread:.37*spread));
  }
  function nearLabel(x,z){
   let best=3.10,name=null;

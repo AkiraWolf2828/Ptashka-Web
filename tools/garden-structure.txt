@@ -1,8 +1,8 @@
 let galleryBark=null,bambooMat=null;
-export function buildVarietyWood(scene,finish,kind,x,z,H,seed){
+export function buildVarietyWood(scene,finish,kind,x,z,H,seed,spread=1){
  const b=new Build(),leaf=new Build(),nodes=[],R=random(seed*131+31);
  const lay=(p,rx,h,lower=true)=>{
-  nodes.push({p:p.clone().add(V(x,0,z)),w:rx,h,phase:TAU*R(),lower});
+  nodes.push({p:V(x+p.x*spread,p.y,z+p.z*spread),w:rx,h,phase:TAU*R(),lower});
  };
  const tubeB=(points,radii,t=0,palette=bark)=>tube(b,points,radii,6,seed+t,palette);
  const palette=kind==='ginkgo'?[new Color('#7f6d54'),new Color('#78664f'),new Color('#82775d')]:
@@ -156,7 +156,7 @@ export function buildVarietyWood(scene,finish,kind,x,z,H,seed){
  if(!galleryBark){
   galleryBark=new MeshStandardMaterial({map:barkTexture(),vertexColors:true,roughness:.97});finish.register('plain',[galleryBark]);
  }
- const wood=new InstancedMesh(b.geom(true),galleryBark,1),t=new Object3D();t.position.set(x,0,z);t.updateMatrix();wood.setMatrixAt(0,t.matrix);
+ const wood=new InstancedMesh(b.geom(true),galleryBark,1),t=new Object3D();t.position.set(x,0,z);t.scale.set(spread,1,spread);t.updateMatrix();wood.setMatrixAt(0,t.matrix);
  wood.computeBoundingSphere();wood.castShadow=true;wood.receiveShadow=true;scene.add(wood);
  return nodes;
 }

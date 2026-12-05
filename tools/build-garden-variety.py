@@ -5,7 +5,10 @@ basis=(w/'planting-v1.mjs').read_text()
 trial=(Path('tools')/'build-layered-pine.py').read_text()
 a=trial.index('export function pineStudyScaffold')
 b=trial.index('\n"""',a)
-(w/'planting-study-core.mjs').write_text(basis+'\n'+trial[a:b]+'\n'+Path('tools/garden-structure.txt').read_text())
+scaffold=trial[a:b].replace('root,finish,x,z,height,index){','root,finish,x,z,height,index,spread=1){')
+scaffold=scaffold.replace('scale*(.88+.20*hash(key+18)),scale,scale*(.86+.21*hash(key+61))',
+                          'spread*scale*(.88+.20*hash(key+18)),scale,spread*scale*(.86+.21*hash(key+61))')
+(w/'planting-study-core.mjs').write_text(basis+'\n'+scaffold+'\n'+Path('tools/garden-structure.txt').read_text())
 s=(w/'walk.mjs').read_text()
 def sub(a,b):
  global s
@@ -14,7 +17,8 @@ def sub(a,b):
 sub("import {makePalacePlanting} from './planting-v1.mjs';","import {makePalacePlanting} from './planting-study-core.mjs';\nimport {makeGardenVariety,GARDEN_STATIONS} from './garden-variety-v1.mjs';")
 sub(" const items=[];const independent=[],planting=makePalacePlanting(scene,finish,litDesktop);",""" const items=[];const independent=[],planting=makePalacePlanting(scene,finish,litDesktop);
  const botany=makeGardenVariety(scene,finish,main),nextBotany=$('garden-next'),botanyLabel=$('garden-plant');
- let botanyStation=new URLSearchParams(location.search).get('view')==='ginkgo'?3:0;
+ const entryView=new URLSearchParams(location.search).get('view');
+ let botanyStation=entryView==='ginkgo'?3:entryView==='grove'?4:0;
  botany.ready.then(ok=>{ $('garden-status').textContent=ok?GARDEN_STATIONS[botanyStation].label:'Рисованная зелень не загрузилась'; });""")
 sub(" function travelClear(x,z){"," function travelClear(x,z){\n  if(!botany.clear(x,z))return false;")
 sub(" const cleanLanding=(u,v,onWall)=>{"," const cleanLanding=(u,v,onWall)=>{\n  if(!onWall&&!botany.clear(u,v))return false;")
