@@ -4,6 +4,26 @@ import {SHIN_HE_EYE_HEIGHT} from './character-scale-v1.mjs';
 
 export function makePalaceGuards(scene,camera,main){
  const refs=new Map(),posts=[],keys=new Set(),loader=new TextureLoader();
+ const closeButton=document.getElementById('escort-detail-toggle'), query=new URLSearchParams(location.search);
+ const closeTrial=!!closeButton&&query.get('preview')==='guard-temple'&&query.get('detail')==='1';
+ const closePages=new Map();
+ let closeEnabled=closeTrial,frameTick=0;
+ if(closeTrial){
+  closeButton.hidden=false;
+  closeButton.onclick=()=>{
+   closeEnabled=!closeEnabled;
+   closeButton.setAttribute('aria-pressed',String(closeEnabled));
+   closeButton.textContent=closeEnabled?'Детальный кадр':'Исходный кадр';
+  };
+ }
+ function closePage(group){
+  let r=closePages.get(group);
+  if(!r){
+   r={t:null,error:false,touched:frameTick};closePages.set(group,r);
+   read('./textures/escort-close-v1/'+group+'.webp').then(t=>r.t=t,()=>r.error=true);
+  }
+  r.touched=frameTick;return r;
+ }
  const shadowCanvas=document.createElement('canvas');shadowCanvas.width=shadowCanvas.height=64;
  const ctx=shadowCanvas.getContext('2d'),d=ctx.createRadialGradient(32,32,1,32,32,31);
  d.addColorStop(0,'#241b17bb');d.addColorStop(.4,'#241b1768');d.addColorStop(1,'#241b1700');
@@ -40,11 +60,12 @@ export function makePalaceGuards(scene,camera,main){
   const sprite=new Mesh(g,m);sprite.position.set(x,y+.012,z);sprite.visible=false;
   const shadow=new Mesh(shadowGeo,shadowMat);shadow.position.set(x,y+.028,z);shadow.rotation.y=heading;shadow.visible=false;
   scene.add(sprite,shadow);
-  posts.push({x,y,z,heading,kit,index,p,g,m,sprite,shadow,frame:-1,atlas:-1});
+  posts.push({x,y,z,heading,kit,index,p,g,m,sprite,shadow,frame:-1,atlas:-1,detailPost:closeTrial&&key==='ancestral:principal'});
   return true;
  }
  function tick(sky=null){
-  let near=0,display=0,failed=0,nearest=null,range=Infinity;
+  let near=0,display=0,failed=0,nearest=null,range=Infinity,detailVisible=false;
+  frameTick++;
   const reach=Math.min(camera.far,55);
   const forwardX=-Math.sin(camera.rotation.y),forwardZ=-Math.cos(camera.rotation.y);
   for(const a of posts){
@@ -57,6 +78,13 @@ export function makePalaceGuards(scene,camera,main){
    let r=page(a.kit,i);
    if(r.error){r=page('boundary',i);failed++;}
    if(!r.t){a.sprite.visible=false;a.shadow.visible=false;continue;}
+   let useDetail=false;
+   if(a.detailPost&&closeEnabled&&d2<2.55*2.55){
+    const group=f>>2, hi=closePage(group);
+    if(hi.t){r=hi;useDetail=true;detailVisible=true;}
+    if(!hi.error&&f%4===0)closePage((group+7)%8);
+    if(!hi.error&&f%4===3)closePage((group+1)%8);
+   }
    a.sprite.rotation.y=az;a.sprite.visible=true;a.shadow.visible=true;display++;
    if(d2<range){range=d2;nearest=a.kit+'-'+a.index+':'+f;}
    if(a.frame!==f||a.m.map!==r.t){
@@ -72,6 +100,15 @@ export function makePalaceGuards(scene,camera,main){
    const k=sky??[.84,.81,.82];
    // A scene-wide tint factors lighting separately from illustrated pigments.
    a.m.color.setRGB(...a.p.shade.map((v,j)=>MathUtils.clamp(v*k[j],0,1.4)));
+  }
+  if(closeTrial){
+   main.dataset.guardDetail=detailVisible?'high':'base';
+   const old=[...closePages.entries()].filter(([,p])=>p.t||p.error).sort((a,b)=>a[1].touched-b[1].touched);
+   while(old.length>3){
+    const [key,p]=old.shift();
+    if(posts.some(a=>a.m.map===p.t))continue;
+    p.t?.dispose();closePages.delete(key);
+   }
   }
   main.dataset.guardVisible=String(display);main.dataset.guardNearest=nearest||'';
   main.dataset.guardFailed=String(failed);
