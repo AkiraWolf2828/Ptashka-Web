@@ -3,6 +3,7 @@ import {makePalaceGuards} from './palace-guards-v1.mjs';
 import {SHIN_HE_EYE_HEIGHT} from './character-scale-v1.mjs';
 import {postKit} from './guard-roster-v1.mjs';
 import {guardPostPosition} from './guard-post-position-v1.mjs';
+import {makeGuardClearance} from './guard-distance-v1.mjs';
 import {galleryCover,legacyCovered} from './gallery-cover-v1.mjs';
 import {recoverResidential} from './residential-blocks-v1.mjs';
 import {safeRitualPoint} from './formal-v1.mjs';
@@ -353,6 +354,7 @@ function start(){
  const installedDoors=new Set();
  const palaceGuards=makePalaceGuards(scene,camera,main);
  const postVolumes=[];
+ const guardClear=makeGuardClearance(postVolumes,terrainElevation);
  function insidePrivateWing(x,z){
   const q=shinWing.court;
   return (x>q.x0+.10&&x<q.x1-.10&&z>q.z0+.10&&z<q.z1-.10)
@@ -451,12 +453,11 @@ function start(){
   }
  }
  function travelClear(x,z){
-  if(postVolumes.some(([u,y,v])=>Math.abs(u-x)<.25&&Math.abs(v-z)<.25&&Math.abs(y-terrainElevation(x,z,upper))<.5))return false;
   return routeDoors.every(d=>{
    const g=d.gate;if(Math.abs(g.x-x)>3.2||Math.abs(g.z-z)>3.2)return true;
    const q=approachGate(x,z,g),inner=g.id==='cross'||g.id==='screen';
    if(inner&&Math.abs(q.along)<.19&&Math.abs(q.cross)>1.23&&Math.abs(q.cross)<shinWing.w+.06)return false;
-   return ((d.access==='open'&&d.open>=.78)||q.clear)&&d.guards.every(([a,b])=>Math.hypot(x-a,z-b)>.27);
+   return (d.access==='open'&&d.open>=.78)||q.clear;
   });
  }
  door([0,9.30,0]);
@@ -1521,8 +1522,7 @@ function start(){
  }
  let traveling=false;
  const cleanLanding=(u,v,onWall)=>{
-  const y=terrainElevation(u,v,onWall);
-  if(postVolumes.some(([a,h,b])=>Math.abs(h-y)<.55&&Math.hypot(u-a,v-b)<.57))return false;
+  if(!guardClear(u,v,onWall))return false;
   return onWall||!routeDoors.some(({gate:g})=>Math.hypot(u-g.x,v-g.z)<.65);
  };
  const jumps=destinations(window.PT_PALACE_PLAN?.zones||[],cleanLanding);
@@ -1566,7 +1566,7 @@ function start(){
    for(let j=0;j<count;j++){
     velocity.lerp(target,blend);
     if(velocity.lengthSq()<.00002)velocity.set(0,0);
-    const [nx,nz,up]=step(x,z,velocity.x*slice,velocity.y*slice,travelClear,upper);x=nx;z=nz;upper=up;
+    const [nx,nz,up]=step(x,z,velocity.x*slice,velocity.y*slice,travelClear,upper,guardClear);x=nx;z=nz;upper=up;
    }
    camera.position.set(x,SHIN_HE_EYE_HEIGHT+terrainElevation(x,z,upper),z);camera.rotation.set(pitch,yaw,0,'YXZ');
    if(t>hintTime){hintTime=t+90;ui();

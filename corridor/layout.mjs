@@ -47,15 +47,15 @@ export function walkable(x,z,layer){
 }
 // Movement on each axis picks a layer using the staircase entrances, not
 // the position alone. Low gate passages and the raised crest can overlap.
-export function step(x,z,dx,dz,allow=()=>true,upper=false){
+export function step(x,z,dx,dz,allow=()=>true,upper=false,occupy=()=>true){
  function move(a,b){
   const at=patrolHeight(a,b),old=upper?patrolHeight(x,z):null;
   if(upper){
-   if(at!==null&&Math.abs(at-(old??0))<.21){x=a;z=b;return;}
+   if(at!==null&&Math.abs(at-(old??0))<.21){if(occupy(a,b,true,x,z,upper)){x=a;z=b;}return;}
    if((old??0)>.19)return;
   }
-  if(at!==null&&at<.19&&onStairs(a,b)){x=a;z=b;upper=true;return;}
-  if(walkable(a,b,false)&&allow(a,b)){x=a;z=b;upper=false;}
+  if(at!==null&&at<.19&&onStairs(a,b)){if(occupy(a,b,true,x,z,upper)){x=a;z=b;upper=true;}return;}
+  if(walkable(a,b,false)&&allow(a,b)&&occupy(a,b,false,x,z,upper)){x=a;z=b;upper=false;}
  }
  move(x+dx,z);move(x,z+dz);
  return [x,z,upper];
