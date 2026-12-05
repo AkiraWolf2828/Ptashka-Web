@@ -1,5 +1,6 @@
 import {destinations,walkingSpeed} from './fast-travel-v1.mjs';
 import {makePalaceGuards} from './palace-guards-v1.mjs';
+import {SHIN_HE_EYE_HEIGHT} from './character-scale-v1.mjs';
 import {postKit} from './guard-roster-v1.mjs';
 import {guardPostPosition} from './guard-post-position-v1.mjs';
 import {galleryCover,legacyCovered} from './gallery-cover-v1.mjs';
@@ -1448,7 +1449,6 @@ function start(){
  tickRouteDoors(x,z,0,true);
  main.dataset.doorLayout=JSON.stringify(routeDoors.map(({gate:g})=>[g.id,g.x,g.z,g.axis,g.connected]));
 
- const EYE_HEIGHT=1.67;
  const keys=new Set(), fwdV=new Vector2(), desired=new Vector2(), velocity=new Vector2(), target=new Vector2();
  const hint=()=>$('controls').classList.add('faded');
  const moveKeys=['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'];
@@ -1537,7 +1537,7 @@ function start(){
     screen?.classList.add('crossing');
     if(!reduced)await new Promise(r=>setTimeout(r,150));
     x=jump.x;z=jump.z;yaw=jump.yaw;pitch=-.037;upper=jump.wall;last=0;
-    camera.position.set(x,EYE_HEIGHT+terrainElevation(x,z,upper),z);camera.rotation.set(pitch,yaw,0,'YXZ');
+    camera.position.set(x,SHIN_HE_EYE_HEIGHT+terrainElevation(x,z,upper),z);camera.rotation.set(pitch,yaw,0,'YXZ');
     tickRouteDoors(x,z,0,true);ui();markPosition();storeWalk(true);
     main.dataset.arrived=jump.id;announce.textContent='Вы здесь: '+jump.label;
     if(!reduced)await new Promise(r=>setTimeout(r,90));
@@ -1568,7 +1568,7 @@ function start(){
     if(velocity.lengthSq()<.00002)velocity.set(0,0);
     const [nx,nz,up]=step(x,z,velocity.x*slice,velocity.y*slice,travelClear,upper);x=nx;z=nz;upper=up;
    }
-   camera.position.set(x,EYE_HEIGHT+terrainElevation(x,z,upper),z);camera.rotation.set(pitch,yaw,0,'YXZ');
+   camera.position.set(x,SHIN_HE_EYE_HEIGHT+terrainElevation(x,z,upper),z);camera.rotation.set(pitch,yaw,0,'YXZ');
    if(t>hintTime){hintTime=t+90;ui();
     markPosition();
     if(!walkClaimed&&nextSave===0){

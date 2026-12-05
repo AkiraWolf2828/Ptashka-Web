@@ -1,5 +1,6 @@
 import {Color,Mesh,PlaneGeometry,MeshBasicMaterial,CanvasTexture,TextureLoader,SRGBColorSpace,MathUtils} from 'three';
 import {guardFrame,postProfile,profiles} from './guard-roster-v1.mjs';
+import {SHIN_HE_EYE_HEIGHT} from './character-scale-v1.mjs';
 
 export function makePalaceGuards(scene,camera,main){
  const refs=new Map(),posts=[],keys=new Set(),loader=new TextureLoader();
@@ -28,7 +29,13 @@ export function makePalaceGuards(scene,camera,main){
   if(keys.has(k))return false;
   keys.add(k);
   const index=postProfile(key,side),p=profiles[index];
-  const h=p.height*528/510, g=new PlaneGeometry(h*228/528*p.width,h);g.translate(0,h*(.5-18/528),0);
+  // Ground contact is image row 510. The hats begin below the cell's
+  // transparent top; measure height to the painted silhouette, not the cell.
+  // Keep the same registration for every view so a turn cannot bob or stretch.
+  const crown=kit==='boundary'?18:24, feet=510, cellH=528, cellW=228;
+  const metresPerPixel=p.height/(feet-crown), h=cellH*metresPerPixel;
+  const g=new PlaneGeometry(cellW*metresPerPixel*p.width,h);
+  g.translate(0,(feet-cellH/2)*metresPerPixel,0);
   const m=new MeshBasicMaterial({transparent:false,alphaTest:.20,depthWrite:true,toneMapped:false,color:new Color(1,1,1)});
   const sprite=new Mesh(g,m);sprite.position.set(x,y+.012,z);sprite.visible=false;
   const shadow=new Mesh(shadowGeo,shadowMat);shadow.position.set(x,y+.028,z);shadow.rotation.y=heading;shadow.visible=false;
@@ -41,7 +48,7 @@ export function makePalaceGuards(scene,camera,main){
   const reach=Math.min(camera.far,55);
   const forwardX=-Math.sin(camera.rotation.y),forwardZ=-Math.cos(camera.rotation.y);
   for(const a of posts){
-   const dx=camera.position.x-a.x,dz=camera.position.z-a.z,dy=camera.position.y-1.6-a.y;
+   const dx=camera.position.x-a.x,dz=camera.position.z-a.z,dy=camera.position.y-SHIN_HE_EYE_HEIGHT-a.y;
    const d2=dx*dx+dz*dz;
    if(d2>=reach*reach||Math.abs(dy)>4.4||(-dx*forwardX-dz*forwardZ)<-2.0){a.sprite.visible=false;a.shadow.visible=false;continue;}
    near++;
