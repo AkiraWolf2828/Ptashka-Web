@@ -1,6 +1,7 @@
 import {Color,Mesh,PlaneGeometry,MeshBasicMaterial,CanvasTexture,TextureLoader,SRGBColorSpace,MathUtils} from 'three';
 import {guardFrame,postProfile,profiles} from './guard-roster-v1.mjs';
 import {SHIN_HE_EYE_HEIGHT} from './character-scale-v1.mjs';
+import {normalGuardFrames,closeGuardFrames} from './guard-atlas-layout-v1.mjs';
 
 export function makePalaceGuards(scene,camera,main){
  const refs=new Map(),posts=[],keys=new Set(),loader=new TextureLoader();
@@ -74,28 +75,27 @@ export function makePalaceGuards(scene,camera,main){
    if(d2>=reach*reach||Math.abs(dy)>4.4||(-dx*forwardX-dz*forwardZ)<-2.0){a.sprite.visible=false;a.shadow.visible=false;continue;}
    near++;
    if(near<=35&&d2<625){for(let j=0;j<3;j++)page(a.kit,j);}
-   const az=Math.atan2(dx,dz),f=guardFrame(a.heading-az,a.frame),i=f%2?2:(f/2)%2;
+   const az=Math.atan2(dx,dz),f=guardFrame(a.heading-az,a.frame);
+   let layout=normalGuardFrames[f];
+   const i=layout.page;
    let r=page(a.kit,i);
    if(r.error){r=page('boundary',i);failed++;}
    if(!r.t){a.sprite.visible=false;a.shadow.visible=false;continue;}
-   let useDetail=false;
    if(a.detailPost&&closeEnabled&&d2<2.55*2.55){
-    const group=f>>2, hi=closePage(group);
-    if(hi.t){r=hi;useDetail=true;detailVisible=true;}
+    const closeLayout=closeGuardFrames[f],group=closeLayout.page,hi=closePage(group);
+    if(hi.t){r=hi;layout=closeLayout;detailVisible=true;}
     if(!hi.error&&f%4===0)closePage((group+7)%8);
     if(!hi.error&&f%4===3)closePage((group+1)%8);
    }
    a.sprite.rotation.y=az;a.sprite.visible=true;a.shadow.visible=true;display++;
    if(d2<range){range=d2;nearest=a.kit+'-'+a.index+':'+f;}
    if(a.frame!==f||a.m.map!==r.t){
-    const val=i===2?Math.floor(f/2):Math.floor(f/4),cols=i===2?8:4;
     if(!a.m.map)a.m.needsUpdate=true;
     a.m.map=r.t;
-    const u=(val%cols)/cols,v=(1-Math.floor(val/cols))*.5,eps=.75/(cols*228),ev=.75/(2*528);
-    const uv=a.g.attributes.uv;
-    uv.setXY(0,u+eps,v+.5-ev);uv.setXY(1,u+1/cols-eps,v+.5-ev);
-    uv.setXY(2,u+eps,v+ev);uv.setXY(3,u+1/cols-eps,v+ev);
-    uv.needsUpdate=true;a.frame=f;a.atlas=i;
+    const {left,right,top,bottom}=layout,uv=a.g.attributes.uv;
+    uv.setXY(0,left,top);uv.setXY(1,right,top);
+    uv.setXY(2,left,bottom);uv.setXY(3,right,bottom);
+    uv.needsUpdate=true;a.frame=f;a.atlas=layout.page;
    }
    const k=sky??[.84,.81,.82];
    // A scene-wide tint factors lighting separately from illustrated pigments.
