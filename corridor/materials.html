@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#161513"><title>Пташка · Проба материалов у покоев Шин Хе</title>
+<link rel="stylesheet" href="walk.css?v=1">
+<link rel="stylesheet" href="../palace/map-v1.css">
+<script defer src="../palace/data-v1.js?v=gallery-roofs"></script><script defer src="../palace/map-v1.js?v=pretexture-fixes"></script>
+<style>.enter-quarters{position:absolute;z-index:5;left:50%;bottom:max(15.7%,72px);transform:translateX(-50%);white-space:nowrap;touch-action:manipulation;background:#2c1e16ee;color:#f8deb4;border:1px solid #bf9664;border-radius:8px;padding:10px 12px;min-height:44px;font:650 13px system-ui;cursor:pointer}.enter-quarters small{margin-left:4px}.enter-quarters:focus-visible{outline:2px solid #f5cd91;outline-offset:3px}.enter-quarters:not([hidden])~#help{z-index:6}#walk:has(.enter-quarters:not([hidden])) #portal{visibility:hidden}@media(pointer:coarse){.enter-quarters small{display:none}}</style>
+<style>
+#materials-mode{position:absolute;z-index:7;left:50%;top:max(15px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;align-items:center;gap:6px;max-width:95vw}
+#materials-mode button{font-size:12px;padding:7px 10px;white-space:nowrap;touch-action:manipulation}
+#materials-mode button[aria-pressed=true]{background:#59402e;border-color:#e4bd8b;color:#fff4df}
+#materials-status{color:#f4dfbb;font:12px system-ui;position:absolute;top:100%;margin-top:5px;text-shadow:0 2px 3px #000;white-space:nowrap}
+@media(max-width:820px){#materials-mode{left:max(12px,env(safe-area-inset-left));top:70px;transform:none}}
+</style></head><body>
+<main id="walk" aria-label="Императорский дворец. Свободное перемещение от первого лица">
+ <canvas id="view" aria-label="Вид от первого лица"></canvas>
+ <div class="vignette" aria-hidden="true"></div>
+ <div id="materials-mode" role="group" aria-label="Сравнить материалы" hidden>
+  <button id="material-before" type="button" aria-pressed="false">Как было</button>
+  <button id="material-after" type="button" aria-pressed="true">Новые материалы</button>
+  <button id="material-home" type="button">К посту</button>
+  <span id="materials-status" role="status"></span>
+ </div>
+ <header><span>ПТАШКА · ПРОБА МАТЕРИАЛОВ</span><strong id="place">Императорский дворец</strong></header>
+ <p id="controls"><span class="desktop">WASD или стрелки · тяни сцену, чтобы оглядеться</span><span class="touch">Слева движение · справа обзор</span></p>
+ <div id="stick" class="touch" aria-hidden="true"><div class="ring"><i></i></div></div>
+ <p id="portal" hidden aria-live="polite"></p>
+ <button id="enter" type="button" hidden>Войти в кабинет <small>E</small></button>
+ <button id="enter-quarters" type="button" class="enter-quarters" hidden>Войти в покои Шин Хе <small>E</small></button>
+ <button id="help" type="button" aria-label="Управление" title="Управление">?</button>
+ <dialog id="guide"><button id="close" type="button" aria-label="Закрыть">×</button><h2>Императорский дворец</h2><p>На компьютере: W/S или ↑/↓ для ходьбы, A/D для шага вбок, ←/→ для поворота. Перетаскивание сцены меняет направление взгляда.</p><p>На телефоне: удерживай круг слева для ходьбы, веди пальцем по сцене справа, чтобы оглядеться.</p><p>В этой пробе можно пройтись по общему двору и ближайшей галерее. «Как было» и «Новые материалы» меняют отделку и свет на месте. «К посту» возвращает к стражнику. Сохранения игры не затрагиваются.</p></dialog>
+ <div id="unsupported" hidden><h1>Галерея не загрузилась</h1><p>Для прогулки нужен WebGL. Можно вернуться в кабинет.</p><a href="../?cabinet=1&from=corridor">Вернуться в кабинет</a></div>
+ <noscript><div class="noscript"><a href="../?cabinet=1&from=corridor">Для прогулки нужен JavaScript. Вернуться в кабинет</a></div></noscript>
+</main><script defer src="walk-materials-v1.js?v=1"></script>
+</body></html>
