@@ -157,6 +157,13 @@
   r(g.lawns,'#7b925f',detail?.54:.31);
   r(g.water,'#527f85','.95');r(g.bridges,'#ddc592','.90');
   r(g.halls,'#613a35',detail?.91:.54);
+  if(detail)for(const q of g.ladies||[]){
+   if(!inside(q.b))continue;
+   const {x0,x1,z0,z1}=q.b,x=(x0+x1)/2+ox;
+   const zone=(a,b)=>a>=z&&b<=z+d;
+   if(zone(z0,z1))textAt(ink,x,q.mid-3.1+oz,q.theme,2.7,'#fff0c8');
+  }
+
   // The upper level is an overlay: its symbol stays visible over the stone wall.
   const markWalk=b=>{
    const tail=(detail?1.15:2.9);
@@ -364,7 +371,9 @@
    textAt(map,272.6,-120,['Двор','сопровождения'],3.75);
    textAt(map,271,-96,'Боковой проход',3.75);
   }
-  textAt(map,297,-119,'Заперто',3.55,'#efaaa2');
+  for(const z of [-131.2,-124]){
+   map.append(sv('circle',{cx:285,cy:z,r:1.24,fill:'#e5ce92',stroke:'#674c41','stroke-width':'.43'}));
+  }
   map.append(sv('path',{d:'M255 -112 L251 -117 L233 -117 L217 -124',fill:'none',stroke:'#f1ca8c','stroke-width':'.6'}));
   textAt(map,221,-130,['Покои','Шин Хе'],4.8,'#ffdea4');
   textAt(map,278,-87,['Служебная галерея','из крыла императора'],4.55);
@@ -415,7 +424,7 @@
   if(selected==='east-palaces'&&plan.eastQuarter&&mode!=='east'){
    const go=h('button',{type:'button'},'Открыть план женского крыла');go.onclick=()=>setMode('east');detail.append(go);
   }
-  if(mode==='east')detail.append(h('p',{class:'ptmap-about'},'Шесть именных дворцов расположены по обеим сторонам Длинной восточной улицы. В игре выделен общий корпус младших наложниц: дверь Шин Хе крайняя справа по общей галерее. Подойди и нажми «Войти в покои». Две соседние двери закрыты. Из двора сопровождения можно пройти через восточные ворота на Длинную восточную улицу.'));
+  if(mode==='east')detail.append(h('p',{class:'ptmap-about'},'Шесть именных дворцов расположены по обеим сторонам Длинной восточной улицы. В игре выделен общий корпус младших наложниц: дверь Шин Хе крайняя справа по общей галерее. Подойди и нажми «Войти в покои». Две соседние двери закрыты. Из двора сопровождения есть два пеших выхода: прямо на Длинную восточную улицу и через садовый переход. По улице можно обойти все шесть резиденций и войти в их передние дворы и задние сады.'));
   detail.append(h('h4',{},z.pattern==='six'?'Отдельные дворцы':'Помещения и участки'));
   const list=h('ul',{class:'ptmap-rooms'});
   for(const room of z.rooms){const li=h('li');li.append(h('span',{},room.name),h('small',{class:room.state},room.state==='walkable'?'Открыто':'На плане'));list.append(li);}

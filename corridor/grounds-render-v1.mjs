@@ -212,7 +212,7 @@ export function renderGrounds(d){
   roof(x,z,4.0,3.76,level+4.9,1.21,roofGold,Math.PI/2);
  }
  for(const r of grounds.halls){
-  const {x,z,w,d,kind}=r,royal=kind==='royal',tower=kind==='tower',base=r.base||0,ys=base+(royal?1.05:tower?3.5:.32);
+  const {x,z,w,d,kind}=r,royal=kind==='royal',tower=kind==='tower',lady=kind==='ladies',base=r.base||0,ys=base+(royal?1.05:tower?3.5:lady?.43:.32);
   if(tower){box(x,3.36,z,w,6.73,d,wallEarth);box(x,.45,z,w+.32,.91,d+.32,foot);continue;}
   const h=r.monument?9.8:royal?5.1:tower?5:3.34;
   // Closed envelope; repeated bays are façade only.
@@ -229,7 +229,7 @@ export function renderGrounds(d){
     const mx=u+spacing*.5;
     box(mx,ys+h*.56,zz-s*.10,spacing-.47,h*.59,.16,screen);
     for(const j of [-.25,.25])box(mx+spacing*j,ys+h*.56,zz-s*.194,.057,h*.56,.045,post);
-    if(r.monument&&i%2===0){box(mx,ys+h*.20,zz-s*.055,spacing-.28,.10,.08,limestone);box(mx,ys+h*.86,zz-s*.035,spacing-.24,.23,.24,eave);}
+    if((r.monument||lady)&&i%2===0){box(mx,ys+h*.20,zz-s*.055,spacing-.28,.10,.08,limestone);box(mx,ys+h*.86,zz-s*.035,spacing-.24,.23,.24,eave);}
     for(const j of [.28,.58,.82])box(mx,ys+h*j,zz-s*.205,spacing-.39,.064,.045,post);
    }
    box(x,ys+h-.09,zz,w+.42,.23,.27,eave);
@@ -250,7 +250,7 @@ export function renderGrounds(d){
     }
    }
   }
-  roof(x,z,w,d,ys+h+.12,(r.monument?4.4:royal?2.45:1.55),royal||tower?roofGold:tile,0,!!r.monument);
+  roof(x,z,w,d,ys+h+.12,(r.monument?4.4:royal?2.45:1.55),royal||tower?roofGold:lady?bracket:tile,0,!!r.monument||lady);
   if(royal||tower){
    const level=ys+h+(r.monument?4.78:royal?1.87:1.27);
    if(r.monument)box(x,level-.92,z,w*.78,1.85,d*.68,panel);
@@ -417,6 +417,45 @@ export function renderGrounds(d){
  // Matching static guards for principal façades. Closed interiors are not
  // allocated any walkable floor or visible furniture.
  for(const {x,z,face} of grounds.doors)guardModel([x,z+(face==='s'?.42:-.42),face==='s'?0:Math.PI,1],1);
+ const flower=[surface('#a86478',null,.94),surface('#d69ba3',null,.94),surface('#ddb7a9',null,.95)];
+ const gardenLeaf=surface('#586745',null,.94),pot=surface('#76625a',stone,.9);
+ function blossom(x,z,h,s){
+  cyl(x,h*.5,z,.026,h,gardenLeaf);
+  for(let i=0;i<5;i++){
+   const a=i*Math.PI*.4;
+   block(x+Math.cos(a)*s*.45,h+Math.sin(a)*s*.20,z+Math.sin(a)*s*.45,s*.49,s*.39,s*.47,flower[i%3],a,rockShape,.19,.11);
+  }
+  block(x,h,z,s*.26,s*.24,s*.27,limestone,0,rockShape);
+ }
+ for(const bench of grounds.ladiesDecor.benches){
+  const {x,z,w,d}=bench;
+  box(x,.49,z,w,.16,d+.18,limestone);
+  for(const s of [-1,1])box(x+s*(w*.5-.34),.231,z,.43,.45,d,foot);
+ }
+ for(const {x,z,kind,n} of grounds.ladiesDecor.plots){
+  if(kind==='bamboo'){
+   for(let j=0;j<14;j++){
+    const a=2.399*j,r=.21+1.63*Math.sqrt(j/14),u=x+Math.cos(a)*r,v=z+Math.sin(a)*r*.77,h=1.86+(j%5)*.24;
+    cyl(u,h*.5,v,.038,h,gardenLeaf);
+    for(let k=0;k<4;k++){
+     const a2=a+k*1.73,h2=h*(.51+.115*k);
+     block(u+Math.cos(a2)*.21,h2,v+Math.sin(a2)*.21,.56,.052,.18,gardenLeaf,a2,rockShape,.12,.19);
+    }
+   }
+  }else if(kind==='peony'||kind==='pavilion'){
+   for(let i=0;i<10;i++){
+    const a=2.399*i,r=.45+.21*i,px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r*.67;
+    block(px,.24,pz,.47,.45,.39,gardenLeaf,a,rockShape);
+    blossom(px,pz,.52+(i%3)*.07,.23);
+   }
+  }
+  if(kind!=='pond')for(const s of [-1,1]){
+   const u=x+s*2.85,v=z+1.93;
+   cyl(u,.24,v,.29,.45,pot);cyl(u,.45,v,.34,.11,foot);
+   blossom(u,v,.79,.27);
+  }
+ }
+
  for(const [i,r] of grounds.rockeries.entries()){
   const m=i%3===0?limestone:foot;
   block(r.x,r.h*.42,r.z,r.r,r.h,r.r*.82,m,i*1.12,rockShape,.19,.15);

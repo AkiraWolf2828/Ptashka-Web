@@ -1,4 +1,5 @@
 import {legacyPatrol,patrolHeight} from './patrol-v1.mjs';
+import {recoverLadiesPoint} from './ladies-v1.mjs';
 import {grounds,groundsAt} from './grounds-v1.mjs';
 import {renderGrounds} from './grounds-render-v1.mjs';
 import {
@@ -1292,7 +1293,8 @@ function start(){
   paintLink(p);
   groundPaving.push(b);pavingHoles.push(...p.lawns);
   outlineRoom(b,[{side:'s',axis:entryX,open:true},
-                 {side:'e',axis:p.closedEast.z,open:false,label:'Длинная восточная улица'}],{id:'waitingCourt'});
+                 {side:'e',axis:p.closedEast.z,open:true,label:'Длинная восточная улица'},
+                 {side:'e',axis:-131.2,open:true,label:'Садовый переход женского крыла'}],{id:'waitingCourt'});
   for(const a of p.lawns)boxArea(a,-.045,.106,lawnMaterial);
   for(const [x,z] of p.lamps)lanternStand(x,z);
   for(const [x,z] of p.pillars)column(x,z,3.54);
@@ -1395,15 +1397,16 @@ function start(){
  scene.updateMatrixWorld(true);
  let {x,z,yaw}=palace.route.spawn,pitch=-.037,upper=false,joyX=0,joyY=0,last=0,look=null,stickId=null,near=false,hintTime=0;
  const progress=window.PTASHKA_PROGRESS,query=new URLSearchParams(location.search),saved=progress?.read();
- const patioPreview=query.get('preview')==='patrol'||query.get('preview')==='ring'||query.get('preview')==='umen';
+ const patioPreview=query.get('preview')==='patrol'||query.get('preview')==='ring'||query.get('preview')==='umen'||query.get('preview')==='ladies';
  if(patioPreview){x=208;z=-394.5;yaw=0;}
  if(query.get('preview')==='ring'){x=20;z=491;yaw=Math.PI;}
  if(query.get('preview')==='umen'){x=162;z=567;yaw=0;}
+ if(query.get('preview')==='ladies'){x=292;z=-138;yaw=0;}
  if(!patioPreview&&query.get('start')==='umen'){x=162;z=514;yaw=0;}
  if(!patioPreview&&query.get('from')!=='cabinet'&&(query.get('resume')==='1'||saved?.active==='walk')){
   const w=saved?.walk;
   const savedUpper=!!w&&(w.layer==='wall'||(w.layer==null&&legacyPatrol(w.x,w.z)))&&patrolHeight(w.x,w.z)!==null;
-  const point=w&&(juniorSaveFallback(w)||(walkable(w.x,w.z,savedUpper)?w:pondSaveFallback(w.x,w.z,W)));
+  const point=w&&(juniorSaveFallback(w)||(walkable(w.x,w.z,savedUpper)?w:(recoverLadiesPoint(grounds.ladies,w,(x,z)=>walkable(x,z,false))??pondSaveFallback(w.x,w.z,W))));
   if(point&&walkable(point.x,point.z,point===w&&savedUpper)){x=point.x;z=point.z;upper=point===w&&savedUpper;yaw=point.yaw??w.yaw;pitch=Math.max(-.62,Math.min(.59,point.pitch??w.pitch));}
  }
  let walkClaimed=false,nextSave=0,snapshot='';
