@@ -1418,6 +1418,9 @@ function start(){
    'guard-temple':[307.05,-37.4,.32,false]
   };
   if(guardStarts[query.get('preview')])[x,z,yaw,upper]=guardStarts[query.get('preview')];
+  // The A/B artwork trial starts centered on the stance so walking forward
+  // keeps the face in the same part of the view as the quality switches.
+  if(query.get('preview')==='guard-temple'&&query.get('detail')==='1'){x=306.15;z=-38.15;yaw=0;pitch=.12;}
  }
  if(query.get('preview')==='ring'){x=20;z=491;yaw=Math.PI;}
  if(query.get('preview')==='umen'){x=162;z=567;yaw=0;}
