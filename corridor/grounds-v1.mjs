@@ -1,3 +1,4 @@
+import {patrol,patrolSite,patrolHeight} from './patrol-v1.mjs';
 // Orthogonal, continuous first-person plan. Authored in the map's metre grid;
 // the conversion preserves the original cabinet/wings and all saved positions.
 export const origin=[229,432], worldBox={x0:-229,x1:524,z0:-432,z1:529};
@@ -280,6 +281,11 @@ for(const g of thresholds)track(g.line,1.34,'original',true);
 // Frontage target includes the actual left/right paths around the grand halls.
 labels.embankment='Набережная дворцового рва';
 labels['north-wall']='Переход вдоль дворцовой стены';
+for(const {x,id} of patrol.stairs){
+ keypoints.push({id,x,z:-399.5});
+ track([[x,-401.26],[x,-398],[x<300?201:480,-398]],2.2,'patrol');
+ lanterns.push([x-3.52,-398.5],[x+3.52,-398.5]);
+}
 labels['bridges']='Мосты Золотой воды';
 labels['south-gate']='Площадь у ворот Умэнь';
 const collisionWalls=walls.filter(w=>!w.remove);
@@ -300,6 +306,7 @@ const closedAt=index(closed),pathsAt=index(paths), courtsAt=index(courts.map(a=>
  treeAt=index(trees.map(t=>({...rect(t.x-.43,t.z-.43,t.x+.43,t.z+.43),t})));
 const playable=exterior;
 export function groundsAt(x,z,brief=false){
+ const upper=patrolSite(x,z);if(upper)return brief?true:upper;
  if(!contains(playable,x,z)||closedAt(x,z).some(b=>contains(b,x,z,.14)))return null;
  for(const platform of terraces){
   const p=platform.top;
@@ -323,6 +330,7 @@ export function groundsAt(x,z,brief=false){
  return {id,zone:zoneFor(id==='east-avenue'?'east-palaces':id),label:labels[id]??nearGate?.label??(id==='east-avenue'?'Длинная восточная улица':connector?'Крытая галерея':'Дворцовый проход'),surface:pathsAt(x,z).some(b=>contains(b,x,z))||court?.style==='plaza'?'stone':'grass'};
 }
 export function groundsElevation(x,z){
+ const upper=patrolHeight(x,z);if(upper!==null)return upper;
  for(const p of terraces){
   if(contains(p.top,x,z))return p.h;
   for(const a of p.ramps)if(contains(a.b,x,z)){
@@ -332,4 +340,4 @@ export function groundsElevation(x,z){
  }
  return 0;
 }
-export const grounds={terraces,rockeries,reserves,thresholds,playable,borderWater,outerWalk,paths,courts,lawns,water,bridges,walls:collisionWalls,gates,halls,doors,trees,lanterns,galleries,branches,keypoints,labels};
+export const grounds={patrol,terraces,rockeries,reserves,thresholds,playable,borderWater,outerWalk,paths,courts,lawns,water,bridges,walls:collisionWalls,gates,halls,doors,trees,lanterns,galleries,branches,keypoints,labels};

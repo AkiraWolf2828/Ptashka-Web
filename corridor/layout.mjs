@@ -1,3 +1,4 @@
+import {patrolStep} from './patrol-v1.mjs';
 import {groundsAt,groundsElevation} from './grounds-v1.mjs';
 import {yardAt,courtyardElevation,innerYard} from './courtyard-v1.mjs';
 import {residenceAt,residencePlan} from './residence-v1.mjs';
@@ -44,7 +45,7 @@ export function walkable(x,z){
 }
 export function step(x,z,dx,dz,allow=()=>true){
  // Separate axes let a walker slide along a wall instead of getting stuck.
- if(walkable(x+dx,z)&&allow(x+dx,z))x+=dx;
- if(walkable(x,z+dz)&&allow(x,z+dz))z+=dz;
+ if(walkable(x+dx,z)&&patrolStep(x,z,x+dx,z)&&allow(x+dx,z))x+=dx;
+ if(walkable(x,z+dz)&&patrolStep(x,z,x,z+dz)&&allow(x,z+dz))z+=dz;
  return [x,z];
 }

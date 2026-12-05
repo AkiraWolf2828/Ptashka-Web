@@ -157,9 +157,24 @@
   r(g.lawns,'#7b925f',detail?.54:.31);
   r(g.water,'#527f85','.95');r(g.bridges,'#ddc592','.90');
   r(g.halls,'#613a35',detail?.91:.54);
+  // The upper level is an overlay: its symbol stays visible over the stone wall.
+  const markWalk=b=>{
+   const tail=(detail?1.15:2.9);
+   if(!inside(b))return;
+   const x=(b.x0+b.x1)*.5+ox,z=(b.z0+b.z1)*.5+oz;
+   ink.append(sv('path',{d:b.x1-b.x0>b.z1-b.z0?'M'+(b.x0+ox)+' '+z+'H'+(b.x1+ox):'M'+x+' '+(b.z0+oz)+'V'+(b.z1+oz),stroke:'#f3cb86','stroke-width':tail,'stroke-linecap':'round',opacity:'.94'}));
+  };
+
   for(const [a,b,c,e,h] of g.walls)
    if(inside({x0:Math.min(a,c),z0:Math.min(b,e),x1:Math.max(a,c),z1:Math.max(b,e)}))
     ink.append(sv('line',{x1:a+ox,y1:b+oz,x2:c+ox,y2:e+oz,stroke:h>5?'#bc8464':'#a66e55','stroke-width':h>5?(detail?2.3:3):(detail?.61:.62),opacity:detail?.98:.56}));
+  if(g.patrol){
+   markWalk(g.patrol.ridge);
+   for(const {run,landing} of g.patrol.stairs){
+    markWalk({...run,z0:landing.z0});
+    if(inside(run))ink.append(sv('circle',{cx:(run.x0+run.x1)/2+ox,cy:run.z1+oz,r:detail?1.58:3.0,fill:'#fff1b2',stroke:'#342511','stroke-width':detail?.37:.89}));
+   }
+  }
   if(detail)for(const [a,b,opened] of g.gates)
    if(inside({x0:a,x1:a,z0:b,z1:b}))ink.append(sv('circle',{cx:a+ox,cy:b+oz,r:1.55,fill:opened?'#dcca8a':'#6d403c',stroke:'#d7aa83','stroke-width':'.28'}));
   svg.append(ink);

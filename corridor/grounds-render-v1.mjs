@@ -143,6 +143,60 @@ export function renderGrounds(d){
    guardModel([x,at,face==='s'?0:Math.PI,1],-1);guardModel([x,at,face==='s'?0:Math.PI,1],1);
   }
  }
+ // Walkable brick crest and two stone stairs, with masonry parapets
+ // along the edge rather than a transparent movement barrier.
+ const {level,ridge,stairs}=grounds.patrol;
+ const ledge=surface('#a78369',stone,.91),cap=surface('#b7a08a',stone,.82);
+ const mid=(ridge.x0+ridge.x1)/2;
+ const trim=(x,z,a,b,y,w=.31)=>span(x,z,a,b,.128,w,y,cap);
+ box(mid,level-.145,(ridge.z0+ridge.z1)/2,ridge.x1-ridge.x0+.47,.276,ridge.z1-ridge.z0+.45,ledge);
+ tiles([ridge],[],level+.012,paving);
+ const south=ridge.z1+.12,north=ridge.z0-.12;
+ span(ridge.x0-.15,north,ridge.x1+.18,north,.68,.44,level,wallEarth);
+ trim(ridge.x0-.17,north,ridge.x1+.20,north,level+.68,.57);
+ for(let x=ridge.x0+.85;x<ridge.x1;x+=3.05){
+  box(x,level+.91,north,1.26,.46,.51,wallEarth);box(x,level+1.16,north,1.35,.105,.60,cap);
+ }
+ for(const x of [ridge.x0-.12,ridge.x1+.10]){
+  span(x,north,x,south,.95,.46,level,wallEarth);trim(x,north,x,south,level+.95,.53);
+ }
+ let begin=ridge.x0-.08;
+ for(const {x,run,landing} of stairs){
+  const cut=run.x1-x+.20;
+  span(begin,south,x-cut,south,.76,.35,level,wallEarth);trim(begin,south,x-cut,south,level+.76,.43);
+  begin=x+cut;
+  box(x,level/2-.022,(landing.z0+landing.z1)/2,landing.x1-landing.x0+.41,level,landing.z1-landing.z0+.07,wallEarth);
+  tiles([landing],[],level+.012,paving);
+  const N=58, tread=(run.z1-run.z0)/N,rise=level/N;
+  for(let i=0;i<N;i++){
+   const height=rise*(i+1),z=run.z1-(i+.5)*tread;
+   box(x,height*.5-.041,z,run.x1-run.x0+.37,height+.08,tread-.004,ledge);
+   box(x,height-.022,z+tread*.40,run.x1-run.x0+.375,.059,.059,cap);
+  }
+  for(const u of [run.x0-.14,run.x1+.14]){
+   const len=run.z1-run.z0,pitch=Math.atan2(level,len);
+   block(u,level*.5+.39,(run.z1+run.z0)/2,.39,.73,Math.hypot(len,level)+.12,wallEarth,0,boxG,pitch);
+   block(u,level*.5+.78,(run.z1+run.z0)/2,.50,.13,Math.hypot(len,level)+.12,cap,0,boxG,pitch);
+   span(u,landing.z0,u,landing.z1,.76,.37,level,wallEarth);trim(u,landing.z0,u,landing.z1,level+.76,.47);
+   for(const [z,y] of [[run.z1+.04,0],[run.z0,level]]){
+    box(u,y+.54,z,.60,1.07,.59,limestone);box(u,y+1.102,z,.70,.136,.69,cap);
+   }
+  }
+  guardModel([x,run.z1+1.18,0,1],-1);guardModel([x,run.z1+1.18,0,1],1);
+  const apron={x0:x-5.0,z0:run.z1+.035,x1:x+5.0,z1:run.z1+7.3};
+  tiles([apron],[],.018,paving);
+ }
+ span(begin,south,ridge.x1+.14,south,.76,.35,level,wallEarth);trim(begin,south,ridge.x1+.14,south,level+.76,.43);
+ // Wall lanterns share the existing muted amber material and frame
+ // the corners without breaking the panorama with floating labels.
+ for(const x of [200,216,248,281,314,347,380,413,446,481,496]){
+  box(x,level+.27,south,.32,.49,.30,foot);cyl(x,level+1.04,south,.067,1.55,post);
+  box(x,level+1.75,south,.30,.34,.29,paper);box(x,level+1.97,south,.46,.112,.44,tile);
+ }
+ for(const {x} of grounds.patrol.outlooks){
+  box(x,level+.56,south,.87,.40,.48,post);
+  box(x,level+.82,south,.93,.12,.58,cap);
+ }
  for(const r of grounds.halls){
   const {x,z,w,d,kind}=r,royal=kind==='royal',tower=kind==='tower',base=r.base||0,ys=base+(royal?1.05:tower?3.5:.32);
   const h=r.monument?9.8:royal?5.1:tower?5:3.34;
