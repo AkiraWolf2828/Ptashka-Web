@@ -1,6 +1,7 @@
 import {destinations,walkingSpeed} from './fast-travel-v1.mjs';
 import {makePalaceGuards} from './palace-guards-v1.mjs';
 import {postKit} from './guard-roster-v1.mjs';
+import {guardPostPosition} from './guard-post-position-v1.mjs';
 import {galleryCover,legacyCovered} from './gallery-cover-v1.mjs';
 import {recoverResidential} from './residential-blocks-v1.mjs';
 import {safeRitualPoint} from './formal-v1.mjs';
@@ -366,8 +367,10 @@ function start(){
   if(!kit)return null;
   // At women's palaces, sentries are on the street face, not the residence face.
   const gateFace=kit==='boundary'&&/^(west-palaces-|east-palaces-|queen-mother)/.test(g.id||'')?-anchor[3]:anchor[3];
-  const [x,z]=rotateLocal(anchor,side*1.93,gateFace*(g.distance??(g.perimeter?3.15:.78)));
-  return guardAt(x,g.y??terrainElevation(x,z,false),z,anchor[2]+(gateFace<0?Math.PI:0),kit,String(g.id||anchor.slice(0,2).join(',')),side);
+  const key=String(g.id||anchor.slice(0,2).join(','));
+  const [u,v]=rotateLocal(anchor,side*(g.lateral??1.93),gateFace*(g.distance??(g.perimeter?3.15:.78)));
+  const [x,z]=guardPostPosition(key,side,u,v);
+  return guardAt(x,g.y??terrainElevation(x,z,false),z,anchor[2]+(gateFace<0?Math.PI:0),kit,key,side);
  }
  function installDoor(anchor,gate){
   if(installedDoors.has(gate.id))return;
@@ -1409,7 +1412,8 @@ function start(){
    'guard-west':[-207,183,Math.PI/2,false],
    'guard-wall':[20,521,-Math.PI/2,true],
    'guard-ladies':[244.7,-86.7,0,false],
-   'guard-cabinet':[0,4.8,Math.PI,false]
+   'guard-cabinet':[0,4.8,Math.PI,false],
+   'guard-temple':[307.05,-37.4,.32,false]
   };
   if(guardStarts[query.get('preview')])[x,z,yaw,upper]=guardStarts[query.get('preview')];
  }

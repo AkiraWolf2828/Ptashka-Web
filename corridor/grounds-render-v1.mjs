@@ -512,7 +512,12 @@ export function renderGrounds(d){
  }
  // Matching static guards for principal façades. Closed interiors are not
  // allocated any walkable floor or visible furniture.
- for(const {x,z,face,id,kind} of grounds.doors)guardModel([x,z+(face==='s'?.42:-.42),face==='s'?0:Math.PI,1],1,{id,privateFacade:kind==='ladies'||id?.startsWith('queen-mother')});
+ for(const {x,z,face,id,kind} of grounds.doors){
+  // The royal stair footprint extends 1.58 m beyond the south façade.
+  // Reserve the axis for arrivals and station the guard on clear yard paving.
+  const stand=kind==='royal'&&face==='s'&&id.endsWith(':principal')?{lateral:4.15,distance:2.05}:{};
+  guardModel([x,z+(face==='s'?.42:-.42),face==='s'?0:Math.PI,1],1,{id,...stand,privateFacade:kind==='ladies'||id?.startsWith('queen-mother')});
+ }
  const flower=[surface('#a86478',null,.94),surface('#d69ba3',null,.94),surface('#ddb7a9',null,.95)];
  const gardenLeaf=surface('#586745',null,.94),pot=surface('#76625a',stone,.9);
  function blossom(x,z,h,s){
