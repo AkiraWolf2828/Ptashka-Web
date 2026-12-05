@@ -1,5 +1,7 @@
+import {makeStreetLantern,makeGalleryLantern} from './street-lantern-v1.mjs';
 import {legacyPatrol,patrolHeight} from './patrol-v1.mjs';
 import {recoverLadiesPoint} from './ladies-v1.mjs';
+import {recoverServicePoint} from './service-v1.mjs';
 import {grounds,groundsAt} from './grounds-v1.mjs';
 import {renderGrounds} from './grounds-render-v1.mjs';
 import {
@@ -230,7 +232,12 @@ function start(){
   }
   for(const y of [.205,.795])local(anchor,0,baseY+h*y,-.013,w-frame,rail*.7,.091,mahogany);
  }
+ const galleryLamp=makeGalleryLantern({block,surface,wood});
  function lantern(x,z,j){
+  galleryLamp(x,z,3.98);
+  overlay(x-.12,.022,z,3.52,glow,true,.86);
+ }
+ function interiorLantern(x,z,j){
   const y=3.14;const phase=j*.77;cyl(x,3.88,z,.015,.55,iron);
   block(x,y+.30,z,1,.125,1,mahogany,.26,hexTop);
   block(x,y-.265,z,.91,.086,.91,mahogany,.26,hexBase);
@@ -736,21 +743,10 @@ function start(){
   overlay(tree.x,.019,tree.z,2.14,shadow,false,.67,.34);
  }
 
+ const streetLamp=makeStreetLantern({block,surface,stone,wood});
  function lanternStand(x,z){
-   box(x,.076,z,.39,.14,.38,plinth);box(x,.19,z,.36,.15,.35,borderStone);
-   box(x,.29,z,.28,.10,.27,plinth);
-   cyl(x,.79,z,.092,1.11,mahogany);cyl(x,.362,z,.115,.097,agedBrass);
-   cyl(x,1.276,z,.121,.092,carved);cyl(x,1.324,z,.15,.063,agedBrass);
-   block(x,1.354,z,.86,.075,.86,mahogany,.26,hexBase);
-   block(x,1.555,z,.85,.82,.85,lanternPaper,.26,hexPaper);
-   for(let i=0;i<6;i++){
-    const a=i*Math.PI/3+.26;
-    cyl(x+Math.sin(a)*.178,1.56,z+Math.cos(a)*.178,.012,.38,mahogany);
-   }
-   block(x,1.777,z,.96,.092,.96,agedBrass,.26,hexBase);
-   block(x,1.854,z,1.10,.139,1.10,darkRoof,.26,hexTop);
-   cyl(x,1.961,z,.051,.075,agedBrass);
-   overlay(x,.028,z,3.63,glow,true,.77);
+  streetLamp(x,z);
+  overlay(x,.028,z,3.63,glow,true,.77);
  }
  for(const [x,z] of innerYard.posts)lanternStand(x,z);
  const R=residencePlan.bounds,rx=R.x1+.19,rn=R.z0-.18,rs=R.z1+.18;
@@ -1177,7 +1173,7 @@ function start(){
   box(x,5.29,z,w+1.53,.145,.16,edgeRoof);
   ceilingTrim(x,z,4.123,w-.57,d-.40,true);
   for(let a=b.x0+.95;a<b.x1-.4;a+=1.36)box(a,4.03,z,.145,.15,d+.30,timber);
-  for(const u of [x-w*.23,x+w*.23])lantern(u,z,Math.round(u)%31);
+  for(const u of [x-w*.23,x+w*.23])interiorLantern(u,z,Math.round(u)%31);
   if(r.style!=='guard'){
    const rug= r.style==='private'||r.style==='reading'?cushion:cover;
    box(x,.004,z,w*.53,.032,d*.54,matEdge);
@@ -1327,7 +1323,7 @@ function start(){
  flushWallSkirts();
  const legacyItemCount=items.length;
  const fullTrees=[];
- const fullPondLife=renderGrounds({box,block,cyl,meshPaving,surface,stone,wood,meadowMap,waterMap,boxG,sphere,shutGate,door,guardModel,red,plinth,pavingMat,scene,addGardenPondLife,fullTrees,rockShape});
+ const fullPondLife=renderGrounds({box,block,cyl,meshPaving,surface,stone,wood,meadowMap,waterMap,boxG,sphere,shutGate,door,streetLamp,galleryLamp,guardModel,red,plinth,pavingMat,scene,addGardenPondLife,fullTrees,rockShape});
 
 
  const leaf=['#2e3b2b','#3e543c','#4d6448','#344e46','#67714e','#263d36'].map(c=>surface(c,null,1));const twig=new IcosahedronGeometry(1,1),treeBark=beam.clone();
@@ -1397,16 +1393,17 @@ function start(){
  scene.updateMatrixWorld(true);
  let {x,z,yaw}=palace.route.spawn,pitch=-.037,upper=false,joyX=0,joyY=0,last=0,look=null,stickId=null,near=false,hintTime=0;
  const progress=window.PTASHKA_PROGRESS,query=new URLSearchParams(location.search),saved=progress?.read();
- const patioPreview=query.get('preview')==='patrol'||query.get('preview')==='ring'||query.get('preview')==='umen'||query.get('preview')==='ladies';
+ const patioPreview=query.get('preview')==='patrol'||query.get('preview')==='ring'||query.get('preview')==='umen'||query.get('preview')==='ladies'||query.get('preview')==='service';
  if(patioPreview){x=208;z=-394.5;yaw=0;}
  if(query.get('preview')==='ring'){x=20;z=491;yaw=Math.PI;}
  if(query.get('preview')==='umen'){x=162;z=567;yaw=0;}
  if(query.get('preview')==='ladies'){x=292;z=-138;yaw=0;}
+ if(query.get('preview')==='service'){yaw=Math.PI;x=-111.5;z=121;}
  if(!patioPreview&&query.get('start')==='umen'){x=162;z=514;yaw=0;}
  if(!patioPreview&&query.get('from')!=='cabinet'&&(query.get('resume')==='1'||saved?.active==='walk')){
   const w=saved?.walk;
   const savedUpper=!!w&&(w.layer==='wall'||(w.layer==null&&legacyPatrol(w.x,w.z)))&&patrolHeight(w.x,w.z)!==null;
-  const point=w&&(juniorSaveFallback(w)||(walkable(w.x,w.z,savedUpper)?w:(recoverLadiesPoint(grounds.ladies,w,(x,z)=>walkable(x,z,false))??pondSaveFallback(w.x,w.z,W))));
+  const point=w&&(juniorSaveFallback(w)||(walkable(w.x,w.z,savedUpper)?w:(recoverLadiesPoint(grounds.ladies,w,(x,z)=>walkable(x,z,false))??recoverServicePoint(grounds.service,w,(x,z)=>walkable(x,z,false))??pondSaveFallback(w.x,w.z,W))));
   if(point&&walkable(point.x,point.z,point===w&&savedUpper)){x=point.x;z=point.z;upper=point===w&&savedUpper;yaw=point.yaw??w.yaw;pitch=Math.max(-.62,Math.min(.59,point.pitch??w.pitch));}
  }
  let walkClaimed=false,nextSave=0,snapshot='';

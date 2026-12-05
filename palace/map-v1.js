@@ -154,6 +154,12 @@
   const inside=b=>b.x1>=x&&b.x0<=x+w&&b.z1>=z&&b.z0<=z+d;
   const r=(bs,fill,opacity)=>{for(const a of bs)if(inside(a))ink.append(sv('rect',{x:a.x0+ox,y:a.z0+oz,width:a.x1-a.x0,height:a.z1-a.z0,fill,opacity,rx:detail?.16:1}));};
   r(g.paths,'#c9ac79',detail?.55:.39);
+  // Existing plan, with each service route marked where players can walk.
+  if(g.serviceLanes)for(const route of g.serviceLanes){
+   const b={x0:Math.min(...route.map(a=>a[0])),x1:Math.max(...route.map(a=>a[0])),z0:Math.min(...route.map(a=>a[1])),z1:Math.max(...route.map(a=>a[1]))};
+   if(inside(b))ink.append(sv('polyline',{points:route.map(([x,z])=>(x+ox)+','+(z+oz)).join(' '),fill:'none',stroke:'#c89f6d','stroke-opacity':'.62','stroke-width':detail?.8:2.4,'stroke-linecap':'round','stroke-linejoin':'round'}));
+  }
+
   r(g.lawns,'#7b925f',detail?.54:.31);
   r(g.water,'#527f85','.95');r(g.bridges,'#ddc592','.90');
   r(g.halls,'#613a35',detail?.91:.54);

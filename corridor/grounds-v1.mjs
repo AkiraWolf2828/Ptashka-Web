@@ -1,3 +1,4 @@
+import {serviceCourts,fitService,identifyService} from './service-v1.mjs';
 import {ladiesCourt,identifyLadies} from './ladies-v1.mjs';
 import {umen} from './umen-v1.mjs';
 import {patrol,patrolSite,patrolHeight} from './patrol-v1.mjs';
@@ -21,7 +22,7 @@ const thresholds=[
  {x:285,z:-131.2,axis:'x',id:'waitingGarden:e:-131.2',name:'Садовый переход женского крыла',line:[[285,-131.2],[289.2,-131.2],[289.2,-140.5],[292,-140.5]]}
 ];
 const walls=[],gates=[],halls=[],doors=[],paths=[],courts=[],lawns=[],water=[],bridges=[],trees=[],lanterns=[],galleries=[],branches=[],terraces=[],rockeries=[];
-const labels={},keypoints=[],ladies=[],ladiesDecor={plots:[],benches:[]};
+const labels={},keypoints=[],ladies=[],ladiesDecor={plots:[],benches:[]},service=[],serviceProps=[];
 function track(line,width,kind='street',roof=false){
  const pieces=[];
  for(let i=1;i<line.length;i++){
@@ -85,6 +86,10 @@ function district(id,label,r,exits='sn',style='residence'){
  edge(b.x1,b.z0,b.x1,b.z1,east());
  if(lady){
   ladiesCourt(id,label,b,{wall,edge,gate,hall,track,lawn,trees,lanterns,galleries,rockeries,water,keypoints},ladies,ladiesDecor);
+  return b;
+ }
+ if(serviceCourts.includes(id)){
+  fitService(id,b,{hall,track,galleries,lawn,trees,lanterns,keypoints},service,serviceProps);
   return b;
  }
  keypoints.push({id,x,z:b.z1-4});
@@ -183,16 +188,16 @@ for(const z of [907,840,759,706,637,563,474,420,340,270,169,100,34])road([[35,z]
 road([[31,37],[31,926],[716,926],[716,37],[31,37]],3,'ring');
 for(const x of [168,229,607,695])road([[x,38],[x,916]],2.25,'cross');
 const yardList=[
- ['northwest','Северо-западные дворы',[53,48,190,130],'se','service'],
- ['archives-inner','Внутренние склады и службы',[53,181,137,284],'se','service'],
+ ['northwest','Северо-западные дворы',[53,48,190,130],'sew','service'],
+ ['archives-inner','Внутренние склады и службы',[53,181,137,284],'sew','service'],
  ['queen-mother','Покои вдовствующей императрицы',[54,320,159,444],'se','residence'],
- ['kitchen','Дворцовые кухни',[65,561,170,645],'sn','service'],
- ['workshops','Мастерские и службы',[61,685,170,764],'sn','service'],
- ['guards-west','Западные караульные дворы',[58,809,172,869],'se','service'],
+ ['kitchen','Дворцовые кухни',[65,561,170,645],'snw','service'],
+ ['workshops','Мастерские и службы',[61,685,170,764],'snw','service'],
+ ['guards-west','Западные караульные дворы',[58,809,172,869],'senw','service'],
  ['west-culture','Палаты Уин',[200,571,275,715],'se','royal'],
  ['east-culture','Палаты Вэньхуа',[515,581,588,713],'sw','royal'],
- ['east-service','Хранилища и лечебные комнаты',[615,670,700,745],'nw','service'],
- ['attendants','Двор курьеров и прислуги',[567,797,706,869],'sw','service'],
+ ['east-service','Хранилища и лечебные комнаты',[615,670,700,745],'nwes','service'],
+ ['attendants','Двор курьеров и прислуги',[567,797,706,869],'swne','service'],
  ['princes','Южные дворы принцев',[600,482,706,565],'sn','residence'],
  ['north-east-princes','Северо-восточные дворы принцев',[480,48,600,135],'sw','residence'],
  ['ancestral','Храм предков',[481,373,581,433],'sw','royal'],
@@ -200,6 +205,24 @@ const yardList=[
  ['east-service-small','Двор прислуги и кладовые',[531,298,573,323],'w','service']
 ];
 for(const v of yardList)district(...v);
+// The service lanes stay on the margins of the ceremonial courts.
+const serviceLanes=[
+ [[-188,-389],[-188,428],[-177,433]],
+ [[493,212],[493,427],[479,433]],
+ [[-111.5,213],[-111.5,230],[-113.5,230],[-113.5,253]],
+ [[-113.5,332],[-113.5,348],[-114,348],[-114,377]],
+ [[428.5,313],[428.5,340],[407.5,340],[407.5,365]],
+ [[-222,183],[-188,183]]
+];
+for(const line of serviceLanes)track(line,2.14,'service-lane');
+for(const row of service){
+ for(const g of gates.filter(g=>g.id.startsWith(row.id+':')&&g.axis==='x')){
+  const tx=g.x<row.x?(g.x<-30?-188:g.x-13):(g.x>370?493:g.x+13);
+  track([[g.x,g.z],[tx,g.z]],1.46,'service-lane');
+  if(Math.abs(tx-g.x)>18)galleries.push({x:g.x+(tx-g.x)*.34,z:g.z,a:g.x+(tx-g.x)*.59,b:g.z,w:1.55});
+ }
+}
+
 const westNames=['Сяньфу-гун','Чусю-гун','Чанчунь-гун','Икунь-гун','Тайцзи-дянь','Юншоу-гун'];
 for(let i=0;i<6;i++){
  const x=i%2?269:184,y=174+Math.floor(i/2)*45;
@@ -337,7 +360,7 @@ const transition=thresholds.flatMap(o=>o.line.slice(1).map(([x,z],i)=>{
  const [a,b]=o.line[i];
  return Math.abs(x-a)<.001?rect(x-1.19,Math.min(b,z)-.48,x+1.19,Math.max(b,z)+.48):rect(Math.min(a,x)-.48,z-1.19,Math.max(a,x)+.48,z+1.19);
 }));
-const closed=collisionWalls.map(w=>w.area).concat(halls.map(h=>h.b),ladiesDecor.benches.map(({x,z,w,d})=>rect(x-w/2,z-d/2,x+w/2,z+d/2)),rockeries.map(({x,z,r})=>rect(x-r*.65,z-r*.57,x+r*.65,z+r*.57)));
+const closed=collisionWalls.map(w=>w.area).concat(halls.map(h=>h.b),serviceProps.map(p=>p.b),ladiesDecor.benches.map(({x,z,w,d})=>rect(x-w/2,z-d/2,x+w/2,z+d/2)),rockeries.map(({x,z,r})=>rect(x-r*.65,z-r*.57,x+r*.65,z+r*.57)));
 function index(boxes,size=30){
  const cells=new Map();
  for(const a of boxes)for(let x=Math.floor((a.x0-.22)/size);x<=Math.floor((a.x1+.22)/size);x++)for(let z=Math.floor((a.z0-.22)/size);z<=Math.floor((a.z1+.22)/size);z++){
@@ -366,7 +389,7 @@ export function groundsAt(x,z,brief=false,layer){
  const court=courtsAt(x,z).find(a=>contains(a,x,z))?.zone;
  if(over?.overMoat)return {id:'embankment',zone:'embankment',label:'Каменный мост через дворцовый ров',surface:'bridge'};
  if(over)return {id:over.id.startsWith('golden-')?'bridges':court?.id??'grounds',zone:over.id.startsWith('golden-')?'bridges':zoneFor(court?.id??'grounds'),label:over.id.startsWith('golden-')?'Мосты Золотой воды':'Каменный мост в саду',surface:'bridge'};
- const area=identifyLadies(ladies,x,z);
+ const area=identifyLadies(ladies,x,z)||identifyService(service,x,z);
  if(area)return {...area,surface:lawns.some(b=>contains(b,x,z))?'grass':'stone'};
  const nearGate=gates.find(g=>Math.hypot(g.x-x,g.z-z)<8);
  const wall=Math.min(x+222,517-x,z+425,521-z)<16;
@@ -385,4 +408,4 @@ export function groundsElevation(x,z,layer){
  }
  return 0;
 }
-export const grounds={umen,patrol,ladies,ladiesDecor,terraces,rockeries,reserves,thresholds,playable,borderWater,outerWalk,paths,courts,lawns,water,bridges,walls:collisionWalls,gates,halls,doors,trees,lanterns,galleries,branches,keypoints,labels};
+export const grounds={umen,patrol,ladies,ladiesDecor,service,serviceProps,serviceLanes,terraces,rockeries,reserves,thresholds,playable,borderWater,outerWalk,paths,courts,lawns,water,bridges,walls:collisionWalls,gates,halls,doors,trees,lanterns,galleries,branches,keypoints,labels};

@@ -2,7 +2,7 @@ import {grounds,sceneBox} from './grounds-v1.mjs';
 import {pavingRuns} from './paving-v1.mjs';
 
 export function renderGrounds(d){
- const {box,block,cyl,meshPaving,surface,stone,wood,meadowMap,waterMap,boxG,sphere,shutGate,door,guardModel,red,plinth,pavingMat,scene,addGardenPondLife,fullTrees,rockShape}=d;
+ const {box,block,cyl,meshPaving,surface,stone,wood,meadowMap,waterMap,boxG,sphere,shutGate,door,streetLamp,galleryLamp,guardModel,red,plinth,pavingMat,scene,addGardenPondLife,fullTrees,rockShape}=d;
  const earth=surface('#8a8167',meadowMap,1,0,{emissive:'#5c5941',emissiveIntensity:.23});
  const grass=surface('#899a70',meadowMap,1,0,{emissive:'#485438',emissiveIntensity:.30});
  const paving=pavingMat;
@@ -170,8 +170,7 @@ export function renderGrounds(d){
   rail(s,begin,hi-1.56,1.55);
   for(let t=lo+11;t<hi-6;t+=29){
    const [x,z]=sidePoint(s,t,1.53);
-   box(x,level+.27,z,.32,.49,.30,foot);cyl(x,level+1.04,z,.067,1.9,post);
-   box(x,level+1.75,z,.30,.34,.29,paper);box(x,level+1.97,z,.46,.112,.44,tile);
+   streetLamp(x,z,level);
   }
  }
  tiles(segments.map(s=>s.b),[],level+.012,paving);
@@ -275,8 +274,7 @@ export function renderGrounds(d){
    box(cx,3.32,cz,.17,.21,w*2+.38,eave,angle);
    if(i%2===0&&i!==N){
     const k=1.77/L;
-    box(cx+(a-x)*k,3.00,cz+(b-z)*k,.284,.45,.28,paper,angle);
-    box(cx+(a-x)*k,3.235,cz+(b-z)*k,.33,.079,.32,post,angle);
+    galleryLamp(cx+(a-x)*k,cz+(b-z)*k,3.35);
    }
    for(const s of [-1,1]){
     const r=(w+.11)*s;
@@ -389,8 +387,7 @@ export function renderGrounds(d){
   railEdge(from,z,200,z,.015);
  }
  for(const z of [473,484,495,505])for(const x of [132.2,191.8]){
-  box(x,.15,z,.55,.27,.54,limestone);cyl(x,1.28,z,.086,2.25,vermilion);
-  box(x,2.42,z,.39,.56,.38,paper);box(x,2.76,z,.59,.11,.58,tile);
+  streetLamp(x,z);
  }
  for(const g of grounds.gates){
   if(g.monument==='umen')continue;
@@ -472,10 +469,75 @@ export function renderGrounds(d){
    block(t.x+Math.cos(a)*1.24,.15+r*.21,t.z+Math.sin(a)*1.24,r,.29+r*.30,r*.82,foot,a,rockShape,.19,.12);
   }
  }
- for(const [x,z] of grounds.lanterns){
-  box(x,.11,z,.41,.21,.41,foot);cyl(x,1.05,z,.061,1.9,post);
-  box(x,2.03,z,.27,.39,.27,paper);
-  box(x,2.255,z,.39,.085,.38,tile);box(x,1.802,z,.34,.068,.34,post);
+ for(const [x,z] of grounds.lanterns)streetLamp(x,z);
+ // Quiet exterior service furnishings. Props are grouped off the clear
+ // north-south lane; crates and low benches have matching collision pads.
+ const birch=surface('#99704f',wood,.88),oak=surface('#624634',wood,.93);
+ const clay=surface('#95654b',stone,.90),glaze=surface('#6c796d',stone,.82);
+ const canvas=surface('#9a8b69',null,.94),cord=surface('#665747',null,.92);
+ function crate(x,z,y,w=.84,d=.60,h=.53){
+  box(x,y+h/2,z,w,h,d,birch);
+  for(const a of [-1,1]){
+   box(x+a*w*.383,y+h*.51,z,.09,h+.04,d+.045,oak);
+   box(x,y+h+.018,z+a*d*.37,w+.04,.047,.096,oak);
+  }
+  for(const a of [-1,0,1])box(x+a*w*.21,y+h*.52,z+d*.501,.014,h*.92,.012,oak);
+ }
+ function urn(x,z,s=1,m=clay){
+  // Seven stepped bands, rounded silhouette, dark inset mouth.
+  const fn=[.64,.81,.95,1,.95,.77,.48,.52];
+  for(let i=0;i<fn.length;i++)cyl(x,s*(.064+i*.113),z,fn[i]*.32*s,.124*s,i===fn.length-1?oak:m);
+  cyl(x,s*.876,z,.122*s,.025,screen);
+ }
+ function sack(x,z,a,s=.76){
+  block(x,s*.38,z,s,s*.8,s*.8,canvas,a,rockShape,.1,.11);
+  cyl(x,s*.71,z,.146*s,.11,cord);
+ }
+ function bench(x,z,w,d){
+  box(x,.52,z,w,.16,d,octWood);
+  for(const a of [-1,1])box(x+a*(w*.5-.24),.232,z,.23,.47,d*.79,oak);
+ }
+ const octWood=surface('#77543d',wood,.81);
+ function trolley(x,z){
+  box(x,.60,z,2.1,.19,1.18,birch);box(x,.45,z,.34,.19,1.68,oak);
+  for(const s of [-1,1]){
+   const at=z+s*.75;
+   cyl(x,.44,at,.49,.14,oak,'z');
+   cyl(x,.44,at+s*.08,.37,.075,birch,'z');
+   for(let i=0;i<6;i++)block(x,.44,at+s*.13,.065,.66,.067,oak,0,boxG,0,i*Math.PI/6);
+   cyl(x,.44,at+s*.15,.107,.081,bronzeTrim,'z');
+   box(x+.93,.69,z+s*.34,2.85,.075,.09,oak);
+  }
+  crate(x-.62,z,.71,.64,.56,.47);
+ }
+ for(const {kind,x,z} of grounds.serviceProps){
+  if(kind==='cargo'||kind==='food'){
+   crate(x-1.42,z-.59,0,1.17,.82,.62);crate(x-.21,z-.52,0,.98,.79,.51);
+   crate(x-1.45,z-.59,.62,.75,.66,.47);
+   for(let n=0;n<3;n++)sack(x+n*.56,z+.55,n*.71,.81-.07*n);
+   if(kind==='food'){urn(x+1.6,z-.61,.91,glaze);urn(x+2.25,z-.47,.65);sack(x+1.6,z+.57,1.32,.68);}
+  }else if(kind==='jar'){
+   const jars=[[-1.85,-.56,.81],[-.92,-.42,1.18],[0,-.52,.98],[.91,-.38,.88],[1.68,-.60,.78],[-.45,.64,.72],[.29,.62,.63],[1.18,.66,.85]];
+   for(let i=0;i<jars.length;i++){const [a,b,s]=jars[i];urn(x+a,z+b,s,i%3?clay:glaze);}
+   for(const a of [-2.27,2.24])crate(x+a,z+.65,0,.64,.61,.41);
+  }else if(kind==='cart'){trolley(x,z);sack(x-1.68,z+.71,.81,.79);sack(x-2.27,z+.63,.36,.78);}
+  else if(kind==='records'){
+   bench(x,z,3.8,1.01);crate(x-1.13,z,.60,.84,.69,.32);crate(x+.21,z,.60,.91,.72,.28);sack(x+1.18,z,.12,.58);
+   box(x,.50,z-1.18,4.2,.15,.37,oak);
+  }else if(kind==='timber'){
+   for(let i=0;i<8;i++)box(x+(i%2)*.11,.22+Math.floor(i/2)*.135,z-1.04+(i%2)*.26,4.45,.133,.24,birch);
+   for(const s of [-1,1])box(x+s*1.45,.13,z-.88,.22,.21,.77,oak);
+   bench(x,z+.69,3.8,.66);
+  }else if(kind==='workbench'){
+   bench(x,z,4.65,.91);
+   box(x-1.3,.65,z-.16,1.75,.083,.32,birch);
+   crate(x+.82,z,.61,.68,.54,.27);
+   for(const a of [-2.42,2.32])sack(x+a,z+.71,a,.72);
+  }else{
+   bench(x-.22,z-.59,4.4,.74);
+   bench(x-.22,z+.51,4.4,.74);
+   crate(x+2.5,z,.0,.68,.58,.40);
+  }
  }
  const pondFx=[];
  for(const a of grounds.water){
