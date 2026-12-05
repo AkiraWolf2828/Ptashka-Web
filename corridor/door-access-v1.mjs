@@ -4,9 +4,12 @@ const hasMilestone=(story,key)=>{
  if(key==='audience-ended')return story?.cabinet?.state?.audience?.phase==='released'||story?.cabinet?.state?.ended===true;
  return Array.isArray(story?.milestones)&&story.milestones.includes(key);
 };
+// Exploration is open while the palace is being built. Set this false
+// when story-level access rules are ready; never unlock unbuilt destinations.
+export const FREE_EXPLORATION=true;
 export function doorAccess(gate,story){
  if(gate.connected!==true)return 'unbuilt';
- if(!gate.requires.every(key=>hasMilestone(story,key)))return 'story';
+ if(!FREE_EXPLORATION&&!gate.requires.every(key=>hasMilestone(story,key)))return 'story';
  return gate.portal?'portal':'open';
 }
 export function doorSpec(anchor,{open=false,outer=false,id,label,requires=[]}={},original){
@@ -14,6 +17,6 @@ export function doorSpec(anchor,{open=false,outer=false,id,label,requires=[]}={}
  return Object.freeze({...original,x,z,axis,
   id:original?.id??id??`gate:${x.toFixed(2)},${z.toFixed(2)}`,
   label:original?.label??(label||(outer?'Ворота':'Дверь')),
-  connected:Boolean(open||original?.id==='cabinet'||original?.portal),
+  connected:Boolean(original?.connected||open||original?.id==='cabinet'||original?.portal),
   requires:Object.freeze([...(original?.requires??requires)])});
 }

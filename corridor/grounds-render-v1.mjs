@@ -1,4 +1,4 @@
-import {grounds,worldBox} from './grounds-v1.mjs';
+import {grounds,sceneBox} from './grounds-v1.mjs';
 import {pavingRuns} from './paving-v1.mjs';
 
 export function renderGrounds(d){
@@ -34,7 +34,7 @@ export function renderGrounds(d){
   return {x0:Math.min(x,a)-(x===a?1.31:0),x1:Math.max(x,a)+(x===a?1.31:0),z0:Math.min(z,b)-(z===b?1.31:0),z1:Math.max(z,b)+(z===b?1.31:0)};
  })),[],.001,paving);
  tiles(grounds.lawns,grounds.reserves,-.017,grass);
- tiles([worldBox],[...grounds.reserves,...inWater],-.057,earth);
+ tiles([sceneBox],[...grounds.reserves,...inWater],-.057,earth);
  const span=(x,z,a,b,h,w,base,material)=>{
   const length=Math.hypot(a-x,b-z);
   if(length>.005)box((x+a)/2,base+h/2,(z+b)/2,length,h,w,material,Math.atan2(z-b,a-x));
@@ -227,7 +227,7 @@ export function renderGrounds(d){
     box(g.x+k,3.55,g.z-1.50,.38,.48,.37,paper);
    }
   }
-  if(!g.connected){
+  if(g.perimeter){
    const axis=g.axis==='x',span=axis?13:15;
    roof(g.x,g.z,span,7.2,9.23,2.1,roofGold,angle);
    box(g.x,8.35,g.z,axis?5.55:span-.9,2.1,axis?span-.9:5.55,panel);
@@ -270,18 +270,35 @@ export function renderGrounds(d){
    if(id==='bridges')for(const v of [b.z0,b.z1])span(b.x0,v,b.x1,v,.38,.32,-.28,foot);
   }
  }
- for(const {b,axis} of grounds.bridges){
+ for(const [x,z,a,b] of grounds.borderWater){
+  const axial=x===a,c=axial?183:162;
+  if(axial){span(x,z,a,c-2.38,.29,.45,-.04,foot);span(a,c+2.38,a,b,.29,.45,-.04,foot);}
+  else{span(x,z,c-2.38,b,.29,.45,-.04,foot);span(c+2.38,b,a,b,.29,.45,-.04,foot);}
+ }
+ const {x0,x1,z0,z1}=grounds.playable;
+ for(const [x,z,a,b] of [[x0,z0,x1,z0],[x1,z0,x1,z1],[x0,z1,x1,z1],[x0,z0,x0,z1]]){
+  span(x,z,a,b,.47,.59,-.04,foot);
+  const N=Math.ceil(Math.hypot(a-x,b-z)/8);
+  for(let i=0;i<=N;i++){
+   const k=i/N,px=x+(a-x)*k,pz=z+(b-z)*k;
+   box(px,.33,pz,.52,.73,.52,limestone);
+  }
+  span(x,z,a,b,.095,.24,.68,limestone);
+ }
+ for(const {b,axis,overMoat} of grounds.bridges){
   const x=(b.x0+b.x1)/2,z=(b.z0+b.z1)/2,w=b.x1-b.x0,d=b.z1-b.z0;
   box(x,-.17,z,w,.36,d,foot);tiles([b],[],.023,paving);
   for(const s of [-1,1]){
    if(axis==='z'){
     const u=x+s*(w*.5-.14);
     span(u,b.z0,u,b.z1,.12,.17,.57,limestone);
-    for(let i=0;i<7;i++)box(u,.287,b.z0+(i+.5)*d/7,.22,.58,.22,limestone);
+    const N=overMoat?Math.ceil(d/2.5):7;
+    for(let i=0;i<N;i++)box(u,.287,b.z0+(i+.5)*d/N,.22,.58,.22,limestone);
    }else{
     const v=z+s*(d*.5-.13);
     span(b.x0,v,b.x1,v,.12,.17,.57,limestone);
-    for(let i=0;i<7;i++)box(b.x0+(i+.5)*w/7,.28,v,.22,.57,.22,limestone);
+    const N=overMoat?Math.ceil(w/2.5):7;
+    for(let i=0;i<N;i++)box(b.x0+(i+.5)*w/N,.28,v,.22,.57,.22,limestone);
    }
   }
  }

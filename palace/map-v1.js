@@ -65,7 +65,7 @@
    if(!context){mapPos.setAttribute('display','none');markerInfo.textContent='Обзорный план · вне игровой сцены';return;}
    const point=mode!=='all'?[source.x,source.z]:[source.x+plan.playable.origin[0],source.z+plan.playable.origin[1]];
    const v=map.viewBox.baseVal;
-   const outside=['east','local','shin','grounds'].includes(mode)&&(point[0]<v.x||point[0]>v.x+v.width||point[1]<v.y||point[1]>v.y+v.height);
+   const outside=point[0]<v.x||point[0]>v.x+v.width||point[1]<v.y||point[1]>v.y+v.height;
    if(outside)mapPos.setAttribute('display','none');else mapPos.removeAttribute('display');
    mapPos.setAttribute('transform','translate('+point.join(' ')+')');
    markerInfo.textContent=outside?'Шин Хе вне этого участка · см. «Весь дворец»':'Вы здесь: '+context.label;
@@ -93,7 +93,7 @@
    'archives-inner':['Внутренние','службы'],'attendants':['Двор','слуг'],'guards-west':['Стража'],
    'taihe-gate':['Ворота Высшей','гармонии'],'bridges':['Мосты Золотой воды'],
    'north-gate':['Северные ворота'],'south-gate':['Ворота Умэнь'],
-   'inner-gate':['Внутренние','ворота'],'east-gate':[],'west-gate':[]
+   'inner-gate':['Внутренние','ворота'],'embankment':['Набережная дворцового рва'],'east-gate':[],'west-gate':[]
   };return special[t.id]||[];
  }
  function designGroup(z){
@@ -137,7 +137,7 @@
   map.append(sv('path',{d:'M19 885 Q118 831 224 885 T460 885 T733 855',fill:'none',stroke:'#668f97','stroke-width':8,opacity:'.60'}));
   map.append(sv('path',{d:'M19 465H734',fill:'none',stroke:'#c19c73','stroke-width':1.6,'stroke-dasharray':'9 10',opacity:'.68'}));
   for(const z of plan.zones)map.append(designGroup(z));
-  if(plan.grounds)groundDrawing(map,plan.playable.origin,[-229,-432,753,961],false);
+  if(plan.grounds)groundDrawing(map,plan.playable.origin,[-312,-514,922,1130],false);
   if(plan.playable.shinWing){
    const [ox,oz]=plan.playable.origin;
    flooredRoute(plan.playable.shinWing.mapTrace.map(([x,z])=>[x+ox,z+oz]),2.1);

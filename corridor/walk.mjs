@@ -1394,6 +1394,7 @@ function start(){
  scene.updateMatrixWorld(true);
  let {x,z,yaw}=palace.route.spawn,pitch=-.037,joyX=0,joyY=0,last=0,look=null,stickId=null,near=false,hintTime=0;
  const progress=window.PTASHKA_PROGRESS,query=new URLSearchParams(location.search),saved=progress?.read();
+ if(query.get('start')==='umen'){x=162;z=514;yaw=0;}
  if(query.get('from')!=='cabinet'&&(query.get('resume')==='1'||saved?.active==='walk')){
   const w=saved?.walk;
   const point=w&&(juniorSaveFallback(w)||(walkable(w.x,w.z)?w:pondSaveFallback(w.x,w.z,W)));

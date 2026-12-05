@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#161513"><title>Пташка · Императорский дворец</title>
 <link rel="stylesheet" href="walk.css?v=1">
 <link rel="stylesheet" href="../palace/map-v1.css">
-<script defer src="../palace/data-v1.js?v=full-grounds"></script><script defer src="../palace/map-v1.js?v=full-grounds"></script>
+<script defer src="../palace/data-v1.js?v=free-palace"></script><script defer src="../palace/map-v1.js?v=free-palace"></script>
 <style>.enter-quarters{position:absolute;z-index:5;left:50%;bottom:max(15.7%,72px);transform:translateX(-50%);white-space:nowrap;touch-action:manipulation;background:#2c1e16ee;color:#f8deb4;border:1px solid #bf9664;border-radius:8px;padding:10px 12px;min-height:44px;font:650 13px system-ui;cursor:pointer}.enter-quarters small{margin-left:4px}.enter-quarters:focus-visible{outline:2px solid #f5cd91;outline-offset:3px}.enter-quarters:not([hidden])~#help{z-index:6}#walk:has(.enter-quarters:not([hidden])) #portal{visibility:hidden}@media(pointer:coarse){.enter-quarters small{display:none}}</style>
 </head><body>
 <main id="walk" aria-label="Императорский дворец. Свободное перемещение от первого лица">
@@ -17,8 +17,8 @@
  <button id="enter" type="button" hidden>Войти в кабинет <small>E</small></button>
  <button id="enter-quarters" type="button" class="enter-quarters" hidden>Войти в покои Шин Хе <small>E</small></button>
  <button id="help" type="button" aria-label="Управление" title="Управление">?</button>
- <dialog id="guide"><button id="close" type="button" aria-label="Закрыть">×</button><h2>Императорский дворец</h2><p>На компьютере: W/S или ↑/↓ для ходьбы, A/D для шага вбок, ←/→ для поворота. Перетаскивание сцены меняет направление взгляда.</p><p>На телефоне: удерживай круг слева для ходьбы, веди пальцем по сцене справа, чтобы оглядеться.</p><p>Карта показывает, где ты находишься. Из Южного двора можно пройти к парадной площади, от покоев Шин Хе — через двор сопровождения к восточным резиденциям.</p></dialog>
+ <dialog id="guide"><button id="close" type="button" aria-label="Закрыть">×</button><h2>Императорский дворец</h2><p>На компьютере: W/S или ↑/↓ для ходьбы, A/D для шага вбок, ←/→ для поворота. Перетаскивание сцены меняет направление взгляда.</p><p>На телефоне: удерживай круг слева для ходьбы, веди пальцем по сцене справа, чтобы оглядеться.</p><p>Карта показывает, где ты находишься. Из Южного двора можно пройти к парадной площади, от покоев Шин Хе — через двор сопровождения к восточным резиденциям. Через любые из четырёх внешних ворот можно выйти на набережную и вернуться через другие ворота.</p></dialog>
  <div id="unsupported" hidden><h1>Галерея не загрузилась</h1><p>Для прогулки нужен WebGL. Можно вернуться в кабинет.</p><a href="../?cabinet=1&from=corridor">Вернуться в кабинет</a></div>
  <noscript><div class="noscript"><a href="../?cabinet=1&from=corridor">Для прогулки нужен JavaScript. Вернуться в кабинет</a></div></noscript>
-</main><script defer src="../progress-v1.js?v=room-scene"></script><script defer src="quarters-portal-v1.js?v=2"></script><script defer src="walk-v1.js?v=full-grounds-r2"></script>
+</main><script defer src="../progress-v1.js?v=room-scene"></script><script defer src="quarters-portal-v1.js?v=2"></script><script defer src="walk-v1.js?v=free-palace"></script>
 </body></html>
