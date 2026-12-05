@@ -1,3 +1,4 @@
+import {makeLadiesGalleryStyle} from './ladies-gallery-v1.mjs';
 import {makeStreetLantern,makeGalleryLantern} from './street-lantern-v1.mjs';
 import {legacyPatrol,patrolHeight} from './patrol-v1.mjs';
 import {recoverLadiesPoint} from './ladies-v1.mjs';
@@ -233,6 +234,7 @@ function start(){
   for(const y of [.205,.795])local(anchor,0,baseY+h*y,-.013,w-frame,rail*.7,.091,mahogany);
  }
  const galleryLamp=makeGalleryLantern({block,surface,wood});
+ const ladiesStyle=makeLadiesGalleryStyle({box,block,cyl,surface,wood,stone,boxG});
  function lantern(x,z,j){
   galleryLamp(x,z,3.98);
   overlay(x-.12,.022,z,3.52,glow,true,.86);
@@ -1077,7 +1079,7 @@ function start(){
    wall(edge,hi);
   }
  }
- function paintLink(l){
+ function paintLink(l,ladies=false){
   groundPaving.push(...l.arms);
   layerUnion(l.arms,4.32,.22,mahogany);
   const xs=[...new Set(l.arms.flatMap(a=>[a.x0,a.x1]))].sort((a,b)=>a-b),zs=[...new Set(l.arms.flatMap(a=>[a.z0,a.z1]))].sort((a,b)=>a-b);
@@ -1110,7 +1112,8 @@ function start(){
     const t=(j+.5)/n,u=x+(a-x)*t,v=z+(b-z)*t;
     box(u,4.14,v,x===a?l.w*2+.12:.17,.14,x===a?.17:l.w*2+.12,j%3===0?teal:timber);
    }
-   if(d>1.4)ceilingTrim((x+a)/2,(z+b)/2,4.192,d-.39,l.w*2-.21,x!==a);
+   if(ladies)ladiesStyle.segment(x,z,a,b,l.w-.08,4.08,{blush:true});
+   else if(d>1.4)ceilingTrim((x+a)/2,(z+b)/2,4.192,d-.39,l.w*2-.21,x!==a);
    const k=Math.max(1,Math.floor(d/5.6));
    for(let j=0;j<k;j++){
     const t=(j+.5)/k;
@@ -1239,6 +1242,7 @@ function start(){
     const t=(j+.5)/n,u=x+(a-x)*t,v=z+(b-z)*t;
     box(u,4.16,v,x===a?route.w*2+.18:.128,.133,x===a?.128:route.w*2+.18,j%3?timber:teal);
    }
+   if(i===route.line.length-1)ladiesStyle.segment(x,z,a,b,route.w-.10,4.09,{blush:true});
    const lights=Math.max(1,Math.round(d/8.1));
    for(let j=0;j<lights;j++){const t=(j+.50)/lights;lantern(x+(a-x)*t,z+(b-z)*t,60+i*7+j);}
   }
@@ -1281,12 +1285,12 @@ function start(){
   box(rangeX,4.28,sharedZ,rangeW+.45,.251,sharedD+.43,mahogany);
   for(const sign of [-1,1])block(rangeX,4.86,sharedZ+sign*sharedD*.26,rangeW+.8,.154,sharedD*.547+.33,darkRoof,0,boxG,sign*.275,0);
   box(rangeX,5.25,sharedZ,rangeW+.90,.138,.146,edgeRoof);
-  ceilingTrim(rangeX,-105.60,4.11,rangeW-.35,2.54,true);
+  ladiesStyle.segment(G.x0+.14,-105.60,G.x1-.12,-105.60,1.27,4.08,{blush:true});
   for(const x of [243.68,249.40,254.48])lantern(x,-105.67,Math.round(x));
  }
  function makeWaitingCourt(){
   const p=waitingCourt,b=p.bounds,[entryX]=p.line.at(-1);
-  paintLink(p);
+  paintLink(p,true);
   groundPaving.push(b);pavingHoles.push(...p.lawns);
   outlineRoom(b,[{side:'s',axis:entryX,open:true},
                  {side:'e',axis:p.closedEast.z,open:true,label:'Длинная восточная улица'},
@@ -1295,6 +1299,7 @@ function start(){
   for(const [x,z] of p.lamps)lanternStand(x,z);
   for(const [x,z] of p.pillars)column(x,z,3.54);
   const a=p.hall;
+  ladiesStyle.segment(a.x-a.w/2+.19,a.z,a.x+a.w/2-.19,a.z,a.d*.5-.28,4.045,{blush:true});
   groundPaving.push({x0:a.x-a.w/2,x1:a.x+a.w/2,z0:a.z-a.d/2,z1:a.z+a.d/2});
   for(const sign of [-1,1]){
    const ez=a.z+sign*a.d*.47;
@@ -1306,7 +1311,6 @@ function start(){
   }
   box(a.x,4.99,a.z,a.w+1.00,.157,.184,edgeRoof);
   box(a.x,4.16,a.z,a.w,.183,a.d,mahogany);
-  ceilingTrim(a.x,a.z,4.014,a.w-.34,a.d-.26,true);
   for(const [x,z] of [[266.04,-128.88],[274.19,-128.88]])lantern(x,z,Math.round(x));
   for(const f of p.benches)salonFurniture({...f,kind:'bench'});
   salonFurniture({...p.screen,kind:'screen'});
@@ -1323,7 +1327,7 @@ function start(){
  flushWallSkirts();
  const legacyItemCount=items.length;
  const fullTrees=[];
- const fullPondLife=renderGrounds({box,block,cyl,meshPaving,surface,stone,wood,meadowMap,waterMap,boxG,sphere,shutGate,door,streetLamp,galleryLamp,guardModel,red,plinth,pavingMat,scene,addGardenPondLife,fullTrees,rockShape});
+ const fullPondLife=renderGrounds({box,block,cyl,meshPaving,surface,stone,wood,meadowMap,waterMap,boxG,sphere,shutGate,door,streetLamp,galleryLamp,ladiesStyle,guardModel,red,plinth,pavingMat,scene,addGardenPondLife,fullTrees,rockShape});
 
 
  const leaf=['#2e3b2b','#3e543c','#4d6448','#344e46','#67714e','#263d36'].map(c=>surface(c,null,1));const twig=new IcosahedronGeometry(1,1),treeBark=beam.clone();
@@ -1393,12 +1397,13 @@ function start(){
  scene.updateMatrixWorld(true);
  let {x,z,yaw}=palace.route.spawn,pitch=-.037,upper=false,joyX=0,joyY=0,last=0,look=null,stickId=null,near=false,hintTime=0;
  const progress=window.PTASHKA_PROGRESS,query=new URLSearchParams(location.search),saved=progress?.read();
- const patioPreview=query.get('preview')==='patrol'||query.get('preview')==='ring'||query.get('preview')==='umen'||query.get('preview')==='ladies'||query.get('preview')==='service';
+ const patioPreview=query.get('preview')==='patrol'||query.get('preview')==='ring'||query.get('preview')==='umen'||query.get('preview')==='ladies'||query.get('preview')==='service'||query.get('preview')==='carving';
  if(patioPreview){x=208;z=-394.5;yaw=0;}
  if(query.get('preview')==='ring'){x=20;z=491;yaw=Math.PI;}
  if(query.get('preview')==='umen'){x=162;z=567;yaw=0;}
  if(query.get('preview')==='ladies'){x=292;z=-138;yaw=0;}
  if(query.get('preview')==='service'){yaw=Math.PI;x=-111.5;z=121;}
+ if(query.get('preview')==='carving'){x=297;z=-128;yaw=0;pitch=.12;}
  if(!patioPreview&&query.get('start')==='umen'){x=162;z=514;yaw=0;}
  if(!patioPreview&&query.get('from')!=='cabinet'&&(query.get('resume')==='1'||saved?.active==='walk')){
   const w=saved?.walk;

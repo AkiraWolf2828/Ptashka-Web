@@ -29,7 +29,7 @@ function track(line,width,kind='street',roof=false){
   const [x,z]=line[i-1],[a,b]=line[i];
   const r=lineBox(x,z,a,b,width);
   paths.push(r);pieces.push(r);
-  if(roof)galleries.push({x,z,a,b,w:width});
+  if(roof)galleries.push({x,z,a,b,w:width,carved:kind==='ladies'});
  }
  if(kind!=='street')branches.push({line,kind});
  return pieces;
@@ -228,7 +228,7 @@ for(let i=0;i<6;i++){
  const x=i%2?269:184,y=174+Math.floor(i/2)*45;
  district('west-palaces-'+i,westNames[i],[x,y,x+62,y+35],i%2?'w':'e','ladies');
 }
-road([[259,166],[259,319]],3.25,'street',true);
+road([[259,166],[259,319]],3.25,'ladies',true);
 road([[175,161],[175,312],[259,312],[339,312],[339,161],[259,161],[175,161]],2.25,'residence');
 road([[259,161],[242,156],[242,112]],1.65,'garden');
 for(const q of ladies.filter(a=>a.wing==='west-palaces'))
@@ -244,8 +244,8 @@ road([[521,169],[521,154],[454,154],[454,118.25],[455.9,118.25]],1.78,'garden',t
 for(const q of ladies.filter(a=>a.wing==='east-palaces'))
  track([[q.wx,q.backZ],[q.wx<292?234:347,q.backZ]],1.32,'residence');
 road([[521,338],[521,357],[475,357]],2.1,'cross',true);
-road([[516,171],[516,265]],1.25,'gallery',true);
-road([[526,273],[526,335]],1.25,'gallery',true);
+road([[516,171],[516,265]],1.25,'ladies',true);
+road([[526,273],[526,335]],1.25,'ladies',true);
 for(const y of [177,193,213,226,250,275,296,318])for(const x of [515,527])lanterns.push(toWorld([x,y]));
 park('imperial-garden','Императорский сад',[246,44,456,143],'snwe');
 for(const [x,z,r,h] of [[292,62,2.4,2.1],[297,62,3.8,4.4],[303,64,3.0,3.5],[308,66,2.1,1.8],[300,69,2.7,2.3],[312,65,1.65,1.0],[289,66,1.6,1.25],[417,91,1.15,.88],[422,94,1.3,1.0],[671,196,1.7,1.5],[104,484,1.46,1.35]]){
@@ -342,7 +342,7 @@ for(const [x,z,a,b] of borderWater){
 }
 
 for(const [x,z,a,b] of [[-214,-406,-183,-397],[474,-406,502,-397],[-211,488,-182,497],[465,488,505,499]]) lawn(rect(x,z,a,b),5);
-for(const g of thresholds)track(g.line,1.34,'original',true);
+for(const g of thresholds)track(g.line,1.34,g.id.startsWith('waiting')?'ladies':'original',true);
 // Frontage target includes the actual left/right paths around the grand halls.
 labels.embankment='Набережная дворцового рва';
 labels['north-wall']='Переход вдоль дворцовой стены';

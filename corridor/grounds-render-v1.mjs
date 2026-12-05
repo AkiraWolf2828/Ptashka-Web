@@ -2,7 +2,7 @@ import {grounds,sceneBox} from './grounds-v1.mjs';
 import {pavingRuns} from './paving-v1.mjs';
 
 export function renderGrounds(d){
- const {box,block,cyl,meshPaving,surface,stone,wood,meadowMap,waterMap,boxG,sphere,shutGate,door,streetLamp,galleryLamp,guardModel,red,plinth,pavingMat,scene,addGardenPondLife,fullTrees,rockShape}=d;
+ const {box,block,cyl,meshPaving,surface,stone,wood,meadowMap,waterMap,boxG,sphere,shutGate,door,streetLamp,galleryLamp,ladiesStyle,guardModel,red,plinth,pavingMat,scene,addGardenPondLife,fullTrees,rockShape}=d;
  const earth=surface('#8a8167',meadowMap,1,0,{emissive:'#5c5941',emissiveIntensity:.23});
  const grass=surface('#899a70',meadowMap,1,0,{emissive:'#485438',emissiveIntensity:.30});
  const paving=pavingMat;
@@ -258,11 +258,12 @@ export function renderGrounds(d){
   if(royal)for(let j=0;j<4;j++)box(x,base+.105+(j*.198),z+d/2+1.4-j*.26,Math.min(w*.31,23),.24+j*.15,.36,limestone);
  }
  for(const r of grounds.galleries){
-  const {x,z,a,b,w,pavilion}=r,L=Math.hypot(a-x,b-z);
+  const {x,z,a,b,w,pavilion,carved:etched}=r,L=Math.hypot(a-x,b-z);
   if(L<2.2)continue;
   const angle=Math.atan2(z-b,a-x),mx=(a+x)/2,mz=(b+z)/2;
-  roof(mx,mz,L,pavilion?5.3:w*2+.15,3.54,pavilion?1.14:.68,tile,angle);
+  roof(mx,mz,L,pavilion?5.3:w*2+.15,3.54,pavilion?1.14:.68,etched?bracket:tile,angle);
   box(mx,3.43,mz,L+.04,.16,w*2+.37,innerCeil,angle);
+  if(etched)ladiesStyle.segment(x,z,a,b,w,3.35,{blush:(x%2)>1});
   for(const s of [-1,1]){
    const off=(w+.11)*s;
    box(mx+Math.sin(angle)*off,3.31,mz+Math.cos(angle)*off,L+.23,.17,.22,post,angle);
@@ -271,7 +272,7 @@ export function renderGrounds(d){
   for(let i=0;i<=N;i++){
    const u=(i+.07)/(N+.14);
    const cx=x+(a-x)*u,cz=z+(b-z)*u;
-   box(cx,3.32,cz,.17,.21,w*2+.38,eave,angle);
+   if(!etched)box(cx,3.32,cz,.17,.21,w*2+.38,eave,angle);
    if(i%2===0&&i!==N){
     const k=1.77/L;
     galleryLamp(cx+(a-x)*k,cz+(b-z)*k,3.35);
@@ -279,7 +280,8 @@ export function renderGrounds(d){
    for(const s of [-1,1]){
     const r=(w+.11)*s;
     const px=x+(a-x)*u+Math.sin(angle)*r,pz=z+(b-z)*u+Math.cos(angle)*r;
-    cyl(px,1.73,pz,.112,3.4,post);box(px,.15,pz,.32,.28,.32,foot);
+    if(etched)ladiesStyle.column(px,pz,3.39,z< -175);
+    else{cyl(px,1.73,pz,.112,3.4,post);box(px,.15,pz,.32,.28,.32,foot);}
    }
   }
  }

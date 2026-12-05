@@ -19,7 +19,7 @@ export function ladiesCourt(id,name,b,{wall,edge,gate,hall,track,lawn,trees,lant
  // A roofed walk runs beside each rear garden without interrupting the
  // street-facing entrance or the gap to the inner court.
  const gx=x-sx*w*.30, endZ=mid-1.44;
- track([[gx,b.z0+3.7],[gx,endZ]],1.35,'residence',true);
+ track([[gx,b.z0+3.7],[gx,endZ]],1.35,'ladies',true);
  track([[gx,endZ],[x,endZ]],.98,'residence');
  const bedL=rect(x-w*.26,mid+.94,x-w*.10,frontZ-1.43);
  const bedR=rect(x+w*.10,mid+.94,x+w*.26,frontZ-1.43);
@@ -30,7 +30,7 @@ export function ladiesCourt(id,name,b,{wall,edge,gate,hall,track,lawn,trees,lant
  if(n===2||n===5){
   const pool=rect(fx-3.04,fz-1.84,fx+3.04,fz+1.57);
   water.push({id:id+':pond',b:pool});
- }else if(n===4){galleries.push({x:fx-2.2,z:fz,a:fx+2.2,b:fz,w:1.45,pavilion:true});}
+ }else if(n===4){galleries.push({x:fx-2.2,z:fz,a:fx+2.2,b:fz,w:1.45,pavilion:true,carved:true});}
  else if(n===1){rockeries.push({x:fx+.7,z:fz,r:1.32,h:1.27},{x:fx-1.43,z:fz+.35,r:.61,h:.58});}
  else if(n===0){trees.push({x:fx+1.8,z:fz+.68,s:.68});}
  for(const s of [-1,1]){
