@@ -1,6 +1,7 @@
 import {Color,DoubleSide,Group,Mesh,MeshBasicMaterial,PlaneGeometry,SRGBColorSpace,TextureLoader,Vector3} from 'three';
 import {pineStudyScaffold,buildVarietyWood} from './planting-study-core.mjs';
 import {imperialPlantPlan} from './imperial-garden-plan-v1.mjs';
+import {attachGardenOrnament} from './garden-botanical-detail-v1.mjs';
 
 export const GARDEN_STATIONS=Object.freeze([
  {label:'Сосна и китайская туя',x:84.65,z:-309.40,yaw:-.018,pitch:.085},
@@ -20,7 +21,9 @@ export const GARDEN_STATIONS=Object.freeze([
  {label:'Каменный сад',x:94.5,z:-361.4,yaw:.812,pitch:.067},
  {label:'Роща • лунные ворота',x:119.2,z:-373.9,yaw:1.560,pitch:.038},
  {label:'Восточная аллея • павильон',x:174.1,z:-338.5,yaw:-1.55,pitch:.093},
- {label:'Северная роща',x:172,z:-382,yaw:-2.41,pitch:.062}
+ {label:'Северная роща',x:172,z:-382,yaw:-2.41,pitch:.062},
+ {label:'Красный клён у дальней аллеи',x:180.8,z:-326.4,yaw:-1.55,pitch:.071},
+ {label:'Цветущая слива в южном саду',x:191.95,z:-311.85,yaw:0,pitch:.068}
 ]);
 const APPROVED_PLANTS=[
  ['pine',87.5,-316.3,4.35,2],['pine',69.7,-317.8,4.05,3],
@@ -40,7 +43,7 @@ const APPROVED_PLANTS=[
  ['crabapple',193.45,-298.8,4.88,51,1.26],['ginkgo',204.0,-303.90,5.80,62,1.27]
 ];
 export const GARDEN_PLANTS=imperialPlantPlan(APPROVED_PLANTS);
-const names={pine:'Сосна',cypress:'Китайская туя',sophora:'Плакучая софора',magnolia:'Магнолия',crabapple:'Декоративная яблоня',ginkgo:'Гинкго',bamboo:'Бамбук',peony:'Пион'};
+const names={pine:'Сосна',cypress:'Китайская туя',sophora:'Плакучая софора',magnolia:'Магнолия',crabapple:'Декоративная яблоня',ginkgo:'Гинкго',bamboo:'Бамбук',peony:'Пион',maple:'Красный веерный клён',plum:'Цветущая слива'};
 const maps={cypress:['evergreen',0],sophora:['evergreen',1],crabapple:['flowers',0],magnolia:['flowers',1],ginkgo:['ginkgo',0],peony:['ginkgo',1]};
 const TAU=Math.PI*2,GOLD=2.399963;
 const crownTone={
@@ -137,6 +140,7 @@ export function makeGardenVariety(scene,finish,root){
   }else{
    nodes=buildVarietyWood(treeRoot,finish,kind,x,z,height,s,spread);
   }
+  if(kind==='maple'||kind==='plum'){attachGardenOrnament(treeRoot,finish,kind,nodes,s);continue;}
   if(broad){
    // Compact supporting layers between main branch pads. These stay
    // inside the broad silhouette and reuse the existing species atlases.

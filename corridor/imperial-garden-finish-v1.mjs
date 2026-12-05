@@ -1,6 +1,6 @@
 import {BufferGeometry,Float32BufferAttribute,Mesh,MeshStandardMaterial,DoubleSide,Color,
  IcosahedronGeometry,Vector3,CatmullRomCurve3,InstancedMesh,Object3D,CylinderGeometry,CanvasTexture,SRGBColorSpace,RepeatWrapping} from 'three';
-import {GARDEN_ROUTES,GAZEBO,PAVILION,MOON,BENCHES,STONES,pool,groundcoverPlan,inImperialGarden} from './imperial-garden-plan-v1.mjs';
+import {GARDEN_ROUTES,GAZEBO,PAVILION,MOON,BENCHES,STONES,pool,groundcoverPlan,inImperialGarden,ROCK_PIECES,rockBlocks} from './imperial-garden-plan-v1.mjs';
 
 const TAU=Math.PI*2;
 const rand=n=>{const h=Math.sin(n*17.163+.82)*43758.5453;return h-Math.floor(h);};
@@ -11,7 +11,7 @@ export function gardenCurve(points){
 export function gardenClear(x,z){
  if(!inImperialGarden(x,z))return true;
  if(BENCHES.some(([a,b,r])=>{const c=Math.cos(r),s=Math.sin(r),u=x-a,v=z-b;return Math.abs(u*c-v*s)<1.30&&Math.abs(u*s+v*c)<.43;}))return false;
- if(STONES.some(([a,b,r])=>Math.hypot(x-a,z-b)<r*.66))return false;
+ if(rockBlocks(x,z))return false;
  for(const {x:a,z:b,n,r,yaw,big} of [PAVILION,GAZEBO]){
   if(Math.hypot(x-a,z-b)>r+.35)continue;
   const rad=r*(big?.73:.76);
@@ -85,9 +85,14 @@ export function composeImperialGarden({scene,block,box,cyl,surface,stone,wood,fi
   const x=attr.getX(i),y=attr.getY(i),z=attr.getZ(i),k=1+.10*Math.sin(x*11+y*8)*Math.cos(z*10)+.06*Math.sin(z*12+x*9);
   attr.setXYZ(i,x*k,y*k,z*k);
  }
- stoneGeo.computeVertexNormals();
+ stoneGeo.computeVertexNormals();stoneGeo.computeBoundingBox();
+ const ymin=stoneGeo.boundingBox.min.y,yspan=stoneGeo.boundingBox.max.y-ymin;
+ for(const [i,r] of ROCK_PIECES.entries()){
+  const scaleY=(r.h+.08)/yspan;
+  // Sink the lowest vertex into the soil rather than balancing a tilted mesh.
+  block(r.x,-.075-ymin*scaleY,r.z,r.a,scaleY,r.b,i%6===0?chalk:sculpt,-r.yaw,stoneGeo);
+ }
  for(const [n,[x,z,r,h,angle]] of STONES.entries()){
-  block(x,.29,z,r*1.7,.74,r*1.55,sculpt,angle,stoneGeo,.1,.07);
   // A lopsided stone arch with open, real depth; no texture painted as a hole.
   const v=[],ix=[],N=28,K=10,ca=Math.cos(angle),sa=Math.sin(angle);
   for(let i=0;i<=N;i++){
@@ -102,11 +107,7 @@ export function composeImperialGarden({scene,block,box,cyl,surface,stone,wood,fi
    }
   }
   place(geo(v,ix),sculpt);
-  for(let j=0;j<4;j++){
-   const a=j*2.39+n,rr=r*(.35+.16*rand(n*19+j));
-   const u=x+Math.cos(a)*r*.95,t=z+Math.sin(a)*r*.91;
-   block(u,.19+j*.03,t,rr,.31+j*.07,rr*.84,j%2?chalk:sculpt,a,stoneGeo,.20,-.16);
-  }
+
  }
  // An architectural frame on the wooded path; the bottom opening remains
  // broad at foot height. Build both faces and the curved inner reveal.
@@ -226,14 +227,28 @@ export function composeImperialGarden({scene,block,box,cyl,surface,stone,wood,fi
   blades.push(-dz*w,0,dx*w,dz*w,0,-dx*w,dx*.32,l,dz*.32);
  }
  const patchMat=['#407147','#526f39','#587b40','#416746','#6e854a','#5b713c'].map(s=>new Color(s));
- const patches=groundcoverPlan(stand),shrub=[],grass=[],flower=[];
+ const patches=groundcoverPlan(stand),shrub=[],grass=[],flower=[],fern=[],blossoming=[],spire=[];
+ const shrubColors=['#356047','#406449','#68783d','#345849','#586d42','#426a45'].map(x=>new Color(x));
+ const blossomColors=['#b76677','#d5959e','#bc846f','#9d6278','#d7aea2'].map(x=>new Color(x));
  for(const [x,z,size,a,k,j] of patches){
   const c=patchMat[j%patchMat.length],p=(n)=>rand(n+j);
-  if(k==='shrub'){
-   for(let i=0;i<3;i++){
-    const t=i*2.39+a,d=size*.23;
-    shrub.push([x+d*Math.cos(t),size*(.32+.10*p(i)),z+d*Math.sin(t),size*(.64+.16*p(i)),size*(.47+.14*p(i+5)),size*.59,t,c]);
+  if(k==='shrub'||k==='heath'||k==='spire'){
+   const tall=k==='spire',bloom=k==='heath',colors=shrubColors[j%shrubColors.length],N=tall?4:3;
+   for(let i=0;i<N;i++){
+    const t=i*2.39+a,d=size*(tall?.17:.31), px=x+d*Math.cos(t), pz=z+d*Math.sin(t);
+    const height=size*(tall?.44+.10*i:bloom?.22+.10*p(i):.40+.12*p(i));
+    const w=size*(tall?.53-.057*i:bloom?.61:.65)+p(i+3)*.10;
+    const h=size*(tall?.61+i*.035:bloom?.38:.56);
+    const target=tall?spire:bloom?blossoming:shrub;
+    target.push([px,height,pz,w,h,w*(tall?.84:bloom?1.06:.83),t,colors]);
+    if(bloom)for(let f=0;f<7;f++){
+     const a2=t+f*2.39,l=w*Math.sqrt(p(f+97))*.78,ss=.045+.039*p(f+41);
+     flower.push([px+Math.cos(a2)*l,height+h*Math.sqrt(1-(l/w)**2)*.94,pz+Math.sin(a2)*l,
+                  ss,ss*.59,ss,a2,blossomColors[(f+j)%5]]);
+    }
    }
+  }else if(k==='fern'){
+   fern.push([x,.012,z,size*1.40,size*1.21,size*1.40,a,c]);
   }else{
    grass.push([x,.015,z,size, size*(.83+.28*p(7)),size,a,c]);
    if(k==='flower')for(let i=0;i<4;i++){
@@ -263,6 +278,19 @@ export function composeImperialGarden({scene,block,box,cyl,surface,stone,wood,fi
   leaflets.push(x-dx,y-.025,z-dz,x,y+s*.42,z,x+cx*.11,y+.105,z+cz*.11,
     x,y+s*.42,z,x+dx,y-.016,z+dz,x+cx*.11,y+.105,z+cz*.11);
  }
- bucketsFor(shrub,hedge,lush);bucketsFor(shrub,geo(leaflets,null),low);bucketsFor(grass,geo(blades,null),low);bucketsFor(flower,new IcosahedronGeometry(1,1),flora);
- return {paths:GARDEN_ROUTES.length,shrubs:shrub.length/3,grass:grass.length,flowers:flower.length,features:8};
+ const fernV=[];
+ for(let i=0;i<8;i++){
+  const t=i*2.399963,dx=Math.cos(t),dz=Math.sin(t),r=.56+rand(i+491)*.32,l=.86+rand(i+492)*.32;
+  const f=(u,v)=>[dx*r*u-dz*v,Math.sin(u*2.25)*l*.51+u*.16,dz*r*u+dx*v];
+  for(let j=1;j<=9;j++){
+   const u=j/9,w=.14*Math.sin(Math.PI*u)**.66;
+   fernV.push(...f(u-.096,0),...f(u+.075,0),...f(u+.08,w),
+       ...f(u-.096,0),...f(u+.064,-w),...f(u+.075,0));
+  }
+ }
+ const leavesGeo=geo(leaflets,null);
+ for(const rows of [shrub,blossoming,spire]){bucketsFor(rows,hedge,lush);bucketsFor(rows,leavesGeo,low);}
+ bucketsFor(fern,geo(fernV,null),low);bucketsFor(grass,geo(blades,null),low);bucketsFor(flower,new IcosahedronGeometry(1,1),flora);
+ return {paths:GARDEN_ROUTES.length,shrubs:patches.filter(row=>['shrub','heath','spire'].includes(row[4])).length,
+  grass:grass.length,ferns:fern.length,flowers:flower.length,stones:ROCK_PIECES.length,features:8};
 }

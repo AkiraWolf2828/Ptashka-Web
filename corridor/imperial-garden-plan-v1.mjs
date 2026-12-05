@@ -1,3 +1,4 @@
+import {CatmullRomCurve3,Vector3} from 'three';
 import {grounds,groundsAt} from './grounds-v1.mjs';
 let garden=grounds.courts.find(c=>c.id==='imperial-garden');
 export const GARDEN_BOUNDS=garden.b;
@@ -6,6 +7,7 @@ const hash=n=>{const h=Math.sin(n*17.163+.82)*43758.5453;return h-Math.floor(h);
 const nearBox=(x,z,b,d=0)=>x>b.x0-d&&x<b.x1+d&&z>b.z0-d&&z<b.z1+d;
 export const inImperialGarden=(x,z)=>nearBox(x,z,GARDEN_BOUNDS);
 export const nativeGardenTrees=grounds.trees.filter(e=>inImperialGarden(e.x,e.z));
+export const nativeGardenRocks=grounds.rockeries.filter(e=>inImperialGarden(e.x,e.z));
 export const pool=grounds.water.find(w=>w.id==='imperial-garden:pond');
 export const PAVILION={x:183,z:-338.5,r:4.15,n:4,yaw:Math.PI/4,big:true};
 export const GAZEBO={x:56.2,z:-348.85,r:2.99,n:8,yaw:Math.PI/8,big:false};
@@ -43,51 +45,138 @@ function distanceSegment(x,z,a,b){
  const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));
  return D(x,z,a[0]+t*dx,a[1]+t*dz);
 }
-const segments=GARDEN_ROUTES.flatMap(({w,points:p})=>p.slice(1).map((b,j)=>[p[j],b,w]));
-const awayFromRoute=(x,z,pad)=>segments.every(([a,b,w])=>distanceSegment(x,z,a,b)>w+pad);
+export const gardenCurve=points=>new CatmullRomCurve3(points.map(([x,z])=>new Vector3(x,0,z)),false,'centripetal');
+const rawPath=(b)=>b.x1>17&&b.x0<227&&b.z1> -388&&b.z0< -289;
+const nativePaths=grounds.paths.filter(rawPath);
+const nativeDist=(x,z,b)=>Math.hypot(Math.max(b.x0-x,0,x-b.x1),Math.max(b.z0-z,0,z-b.z1));
+const cells=new Map(), pitch=8;
+const key=(x,z)=>Math.floor(x/pitch)+':'+Math.floor(z/pitch);
+for(const {w,points} of GARDEN_ROUTES){
+ const c=gardenCurve(points),p=c.getSpacedPoints(Math.ceil(c.getLength()/.48)).map(q=>[q.x,q.z]);
+ for(let j=1;j<p.length;j++){
+  const a=p[j-1],b=p[j],rec=[a,b,w*1.055],extent=8+w;
+  for(let x=Math.floor((Math.min(a[0],b[0])-extent)/pitch);x<=Math.floor((Math.max(a[0],b[0])+extent)/pitch);x++)
+   for(let z=Math.floor((Math.min(a[1],b[1])-extent)/pitch);z<=Math.floor((Math.max(a[1],b[1])+extent)/pitch);z++){
+    const k=x+':'+z;if(!cells.has(k))cells.set(k,[]);cells.get(k).push(rec);
+   }
+ }
+}
+export function pathClearance(x,z){
+ let d=99;
+ for(const [a,b,w] of cells.get(key(x,z))||[])d=Math.min(d,distanceSegment(x,z,a,b)-w);
+ for(const b of nativePaths)d=Math.min(d,nativeDist(x,z,b));
+ return d;
+}
+const awayFromRoute=(x,z,pad)=>pathClearance(x,z)>pad;
+// These same dimensions draw the grounded stones and define their footprints.
+const shapePiece=(x,z,a,b,h,yaw,kind)=>({x,z,a,b,h,yaw,kind});
+function rocks(){
+ const p=[];
+ for(const [i,[x,z,r,h,angle]] of STONES.entries()){
+  p.push(shapePiece(x,z,r*.975,r*.72,Math.max(.38,r*.36),angle,'arch-base'));
+  for(let j=0;j<4;j++){
+   const t=i*.61+j*2.39,d=r*(1.12+.20*hash(i*63+j)),
+         u=x+Math.cos(t)*d,v=z+Math.sin(t)*d,m=r*(.19+.13*hash(i*31+j+13));
+   if(awayFromRoute(u,v,m+.32)&&!waterNear(u,v,m+.18))p.push(shapePiece(u,v,m,m*.80,.39+m*.34,t,'scree'));
+  }
+ }
+ for(const [i,{x,z,r,h}] of nativeGardenRocks.entries()){
+  const a=Math.min(r*.85,Math.max(.5,pathClearance(x,z)-.35)),b=a*(.70+.14*hash(i+83)),rot=hash(i+86)*Math.PI*2;
+  p.push(shapePiece(x,z,a,b,h*.95,rot,'bedrock'));
+  for(let j=0;j<3;j++){
+   const t=i*1.62+j*2.39,d=r*(.67+j*.20),
+         u=x+Math.cos(t)*d,v=z+Math.sin(t)*d,m=r*(.22+.12*hash(i*61+j));
+   if(awayFromRoute(u,v,m+.38)&&!waterNear(u,v,m+.18))p.push(shapePiece(u,v,m,m*.82,h*(.24+j*.05),t,'scree'));
+  }
+ }
+ return p;
+}
+export const ROCK_PIECES=rocks();
+export function rockBlocks(x,z){
+ for(const r of ROCK_PIECES){
+  if(r.h<.27||Math.hypot(x-r.x,z-r.z)>Math.max(r.a,r.b)+.26)continue;
+  const c=Math.cos(r.yaw),s=Math.sin(r.yaw),u=x-r.x,v=z-r.z;
+  if(((u*c+v*s)/(r.a*1.03+.20))**2+((-u*s+v*c)/(r.b*1.03+.20))**2<1)return true;
+ }
+ return false;
+}
+
+export const plantEnvelope=([kind,x,z,h,i,spread=1])=>
+ ({pine:.73,cypress:1.75,ginkgo:.77,sophora:3.72,crabapple:.86,magnolia:.86,bamboo:2.05,peony:.66,maple:1.27,plum:.86}[kind]??.9)*spread;
+
 const farFromTrees=(x,z,trees,pad)=>trees.every(t=>D(x,z,t[1],t[2])>pad);
 export function canPlace(x,z,margin=0){
  return inImperialGarden(x,z)&&groundsAt(x,z,true,false)&&!waterNear(x,z,margin)&&
  !nearFeature(x,z)&&[PAVILION,GAZEBO].every(g=>D(x,z,g.x,g.z)>g.r+.8+margin);
 }
+const decorations=(x,z,pad)=>ROCK_PIECES.some(({x:a,z:b,a:r,b:t})=>D(x,z,a,b)<Math.max(t,r)+pad);
+function fits(row,positions,margin=.15){
+ const [kind,x,z]=row,r=plantEnvelope(row);
+ return x>19.65&&x<224.1&&z> -385.35&&z< -291.7&&groundsAt(x,z,true,false)&&
+ !waterNear(x,z,r*.62+.32)&&awayFromRoute(x,z,r+margin)&&!decorations(x,z,r*.47+.4)&&
+ !nearFeature(x,z)&&farFromTrees(x,z,positions,kind==='peony'?.72:kind==='bamboo'?1.5:2.3);
+}
+function positionPlants(items,reserve=[]){
+ const held=[...reserve],fixed=[],move=[];
+ for(const a of items){
+  if(fits(a,held)){held.push(a);fixed.push(a);}
+  else move.push(a);
+ }
+ for(const a of move){
+  const [kind,x,z,h,seed]=a;
+  let found=null;
+  for(let ring=1;ring<=31&&!found;ring++)for(let j=0;j<20&&!found;j++){
+   const t=(j/20+hash(seed+ring*.737)*.15)*Math.PI*2;
+   const candidate=[kind,x+Math.cos(t)*ring*.41,z+Math.sin(t)*ring*.41,...a.slice(3)];
+   if(fits(candidate,held))found=candidate;
+  }
+  if(!found)continue;
+  held.push(found);fixed.push(found);
+ }
+ const idx=new Map(fixed.map(p=>[p[4],p]));
+ return items.map(x=>idx.get(x[4])).filter(Boolean);
+}
 const belts=[
- [33,95,-385,-357,['pine','cypress','ginkgo','pine','cypress'],9],
- [42,134,-357,-300,['sophora','magnolia','pine','crabapple','cypress'],7],
- [98,157,-383,-352,['ginkgo','magnolia','cypress','pine','ginkgo'],8],
- [171,215,-383,-342,['pine','ginkgo','cypress','crabapple','pine'],8],
- [172,218,-336,-297,['magnolia','crabapple','sophora','pine','magnolia'],7]
+ [29,99,-385,-357,['pine','cypress','ginkgo','maple','pine','cypress'],14],
+ [28,149,-357,-296,['sophora','magnolia','pine','plum','crabapple','maple','cypress'],12],
+ [96,156,-384,-344,['ginkgo','magnolia','cypress','maple','pine','ginkgo','plum'],13],
+ [169,219,-384,-342,['pine','ginkgo','maple','cypress','plum','crabapple','pine'],14],
+ [169,221,-336,-295,['magnolia','crabapple','sophora','plum','pine','maple','magnolia'],13]
 ];
 export function imperialPlantPlan(approved){
- const woody=approved.filter(([k])=>k!=='peony'&&k!=='bamboo');
- const stand=[...approved];
+ const stand=positionPlants(approved);
+ const woody=stand.filter(([k])=>k!=='peony'&&k!=='bamboo');
  const species=['pine','cypress','magnolia','crabapple','pine','ginkgo','cypress','sophora','pine','ginkgo'];
+ const fallback=[];
  for(const [i,t] of nativeGardenTrees.entries()){
-  // Keep the native trunk position and collision shape.
+  // Remap legacy positions through the same clear walk envelope.
   const k=species[i%species.length];
   const height=(k==='sophora'?4.8:k==='crabapple'?4.35:k==='magnolia'?4.65:5.21)*t.s;
-  const item=[k,t.x,t.z,height,159+i,1,true];stand.push(item);woody.push(item);
+  fallback.push([k,t.x,t.z,height,159+i,1,true]);
  }
+ for(const item of positionPlants(fallback,stand)){stand.push(item);woody.push(item);}
  for(const [i,[x0,x1,z0,z1,kinds,n]] of belts.entries()){
   let m=0;
-  for(let j=0;j<320&&m<n;j++){
+  for(let j=0;j<550&&m<n;j++){
    const h=i*919+j*3+860,x=x0+(x1-x0)*hash(h),z=z0+(z1-z0)*hash(h+1);
-   if(!canPlace(x,z,2.35)||!awayFromRoute(x,z,2.06)||
-      !farFromTrees(x,z,woody,5.6)||grounds.rockeries.some(p=>D(x,z,p.x,p.z)<p.r+2.35))continue;
-   const k=kinds[m%kinds.length],height=(k==='pine'?4.6:k==='crabapple'?3.74:k==='sophora'?4.55:4.7)+.82*hash(h+2);
-   const item=[k,x,z,height,244+i*319+j,1,true];stand.push(item);woody.push(item);m++;
+   const k=kinds[m%kinds.length],height=(k==='pine'?4.6:k==='crabapple'?3.74:k==='sophora'?4.55:k==='plum'?3.6:k==='maple'?3.9:4.7)+.82*hash(h+2);
+   const item=[k,x,z,height,3000+i*743+j,1,true];
+   if(!canPlace(x,z,2.10)||!fits(item,stand,.25)||!farFromTrees(x,z,woody,5.15))continue;
+   stand.push(item);woody.push(item);m++;
   }
  }
  const flowerBeds=[[52,-311,4.0,6],[76,-315,3.1,6],[81,-363.9,3.8,6],[100.8,-376.9,3.5,6],[119.5,-360,3,6],
    [134.5,-344.3,4,6],[174.1,-330.7,3.3,6],[183.8,-321.4,4.5,6],[202,-313.6,4.7,7],[205,-363,4.5,6]];
  const bambooSites=[[44,-337],[61,-365],[79,-378],[102,-358.2],[116,-315.7],[137,-356],[173,-365],[192,-349],[208,-332],[212,-302]];
- for(const [i,[x,z]] of bambooSites.entries())if(canPlace(x,z,.80)&&awayFromRoute(x,z,.57)&&farFromTrees(x,z,woody,1.07)){
+ for(const [i,[x,z]] of bambooSites.entries())if(canPlace(x,z,.80)&&fits(['bamboo',x,z,3.22+hash(i+448)*1.12,701+i,1,true],stand,.23)){
   stand.push(['bamboo',x,z,3.22+hash(i+448)*1.12,701+i,1,true]);
  }
  for(const [i,[x,z,r,n]] of flowerBeds.entries())for(let j=0;j<n*3;j++){
   const h=i*149+j*3+971, a=hash(h)*Math.PI*2,d=(.25+.75*hash(h+1))*r;
   const u=x+Math.cos(a)*d,v=z+Math.sin(a)*d*.67;
-  if(!canPlace(u,v,.30)||!awayFromRoute(u,v,.48)||!farFromTrees(u,v,stand,.66))continue;
-  stand.push(['peony',u,v,.56+hash(h+2)*.49,971+i*24+j,1,true]);
+  const item=['peony',u,v,.56+hash(h+2)*.49,971+i*24+j,1,true];
+  if(!canPlace(u,v,.30)||!fits(item,stand,.17))continue;
+  stand.push(item);
  }
  return stand;
 }
@@ -99,15 +188,19 @@ export function groundcoverPlan(stand){
  [185,-325,12,8,32],[193,-376,21,8,40],[211,-312,11,9,31],[184,-304,12,6,30],
  [140,-310,13,8,24],[49,-345,6,11,28],[208,-341,9,13,25],[142,-379,13,9,24],
  [91.0,-312.5,5.3,4.2,22],[102.8,-313.6,4.8,4.0,23],[111.7,-313,4.6,3.8,15],[84,-358.0,9,3,18],
- [125.6,-355.6,4.5,5.3,17],[199,-331,8.5,4.5,26],
+ [125.6,-355.6,4.5,5.3,24],[199,-331,8.5,4.5,33],
+ [49,-373,9,10,37],[98,-351,6,3,14],[136,-323.6,10,8,33],[143,-361,13,9,35],
+ [158,-332,9,9,34],[181,-351,10,7,33],[172,-376,9,7,34],[209,-376,11,8,36],
+ [214,-344,7,12,35],[201,-308,10,7,33],[190,-317,9,8,27],[218,-303,6,7,26],
+ [77,-294.4,11,4,27],[106,-301,10,7,32],[56,-319,11,8,28],[48,-331,7,8,27],
  ];
  const cover=[];
  for(const [k,[x,z,rx,rz,n]] of patches.entries())for(let j=0;j<n*3;j++){
   const h=k*327+j*5+33857,a=hash(h)*Math.PI*2,r=Math.sqrt(hash(h+1)),u=x+rx*r*Math.cos(a),v=z+rz*r*Math.sin(a);
-  const shrub=j%4===0||j%9===1,size=shrub?.62+hash(h+2)*.74:.23+hash(h+2)*.40;
-  if(!canPlace(u,v,.33+size*.22)||!awayFromRoute(u,v,size*.72)||
+  const shrub=j%3===0||j%8===1,size=shrub?.62+hash(h+2)*.74:.23+hash(h+2)*.40;
+  if(!canPlace(u,v,.33+size*.22)||!awayFromRoute(u,v,size*1.14+.24)||decorations(u,v,size*.40)||
     !farFromTrees(u,v,stand,shrub?.75:.27))continue;
-  cover.push([u,v,size,a,shrub?'shrub':j%5===3?'flower':'grass',h]);
+  cover.push([u,v,size,a,shrub?['shrub','heath','spire'][Math.floor(hash(h+4)*3)]:j%6===2?'fern':j%5===3?'flower':'grass',h]);
   if(cover.filter(p=>Math.floor((p[5]-33857)/327)===k).length>=n)break;
  }
  return cover;

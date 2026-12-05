@@ -3,7 +3,20 @@ from pathlib import Path
 from runpy import run_path
 run_path('tools/build-garden-variety.py')
 w=Path('corridor')
+g=(w/'grounds-v1.mjs').read_text()
+a='const closed=collisionWalls'
+assert a in g
+g=g.replace(a,"const studyGarden=(x,z)=>x>17&&x<227&&z> -388&&z< -289;\n"+a,1)
+g=g.replace('rockeries.map(({x,z,r})=>rect(x-r*.65,z-r*.57,x+r*.65,z+r*.57))',
+            'rockeries.filter(r=>!studyGarden(r.x,r.z)).map(({x,z,r})=>rect(x-r*.65,z-r*.57,x+r*.65,z+r*.57))')
+g=g.replace('treeAt=index(trees.map(t=>','treeAt=index(trees.filter(t=>!studyGarden(t.x,t.z)).map(t=>')
+(w/'grounds-garden-study.mjs').write_text(g)
+geo=(w/'layout.mjs').read_text().replace("from './grounds-v1.mjs';","from './grounds-garden-study.mjs';")
+(w/'layout-garden-study.mjs').write_text(geo)
 r=(w/'grounds-render-v1.mjs').read_text()
+r=r.replace("from './grounds-v1.mjs';","from './grounds-garden-study.mjs';")
+r=r.replace(" for(const [i,r] of grounds.rockeries.entries()){"," for(const [i,r] of grounds.rockeries.entries()){\n  if(r.x>17&&r.x<227&&r.z> -388&&r.z< -289)continue;")
+r=r.replace(" for(const [i,t] of grounds.trees.entries()){"," for(const [i,t] of grounds.trees.entries()){\n  if(t.x>17&&t.x<227&&t.z> -388&&t.z< -289)continue;")
 a='const {x,z,a,b,w,pavilion,carved:etched,L,trimStart,trimEnd}=trimGallery(source,cornerKits);'
 assert a in r
 r=r.replace(a,a+"\n  if(pavilion&&Math.abs(z+338.5)<.01&&Math.abs(x-180)<.15)continue;")
@@ -28,10 +41,14 @@ def sub(a,b):
  global s
  assert a in s,a[:96]
  s=s.replace(a,b,1)
+sub("from './layout.mjs';","from './layout-garden-study.mjs';")
+sub("import {grounds,groundsAt,sceneBox} from './grounds-v1.mjs';","import {grounds,groundsAt,sceneBox} from './grounds-garden-study.mjs';")
+sub("   planting.record('grass',x,z,.60+.61*seed(h+386),h);","   if(!inImperialGarden(x,z))planting.record('grass',x,z,.60+.61*seed(h+386),h);")
+sub("  if(i%3===0&&w>2.65&&d>3.1)","  if(i%3===0&&w>2.65&&d>3.1&&!inImperialGarden(r.x0+w*.17,r.z0+d*.75))")
 sub("import {makeGardenVariety,GARDEN_STATIONS} from './garden-variety-v1.mjs';","import {makeGardenVariety,GARDEN_STATIONS,GARDEN_PLANTS} from './garden-variety-v1.mjs';")
 sub("import {renderGrounds} from './grounds-render-v1.mjs';", "import {renderGrounds} from './grounds-render-garden-study.mjs';\nimport {composeImperialGarden,gardenClear} from './imperial-garden-finish-v1.mjs';\nimport {inImperialGarden} from './imperial-garden-plan-v1.mjs';")
 sub(" const finishPhase=finishPreview&&['day','dusk','night'].includes(finishQuery.get('light'))?finishQuery.get('light'):'day';"," const finishPhase=['day','dusk','night'].includes(finishQuery.get('light'))?finishQuery.get('light'):'day';")
-sub(" let botanyStation=entryView==='ginkgo'?3:entryView==='grove'?4:0;"," const areaViews={entry:10,flowers:11,bridge:12,gazebo:13,rocks:14,moon:15,pavilion:16,north:17};\n let botanyStation=entryView==='ginkgo'?3:entryView==='grove'?4:areaViews[entryView]??10;")
+sub(" let botanyStation=entryView==='ginkgo'?3:entryView==='grove'?4:0;"," const areaViews={entry:10,flowers:11,bridge:12,gazebo:13,rocks:14,moon:15,pavilion:16,north:17,maple:18,plum:19};\n let botanyStation=entryView==='ginkgo'?3:entryView==='grove'?4:areaViews[entryView]??10;")
 sub("  if(!botany.clear(x,z))return false;","  if(!botany.clear(x,z)||!gardenClear(x,z))return false;")
 sub("  if(!onWall&&!botany.clear(u,v))return false;","  if(!onWall&&(!botany.clear(u,v)||!gardenClear(u,v)))return false;")
 sub(" function tree(x,z,i,height=null,cypress=false){"," function tree(x,z,i,height=null,cypress=false){\n  if(inImperialGarden(x,z))return;")
