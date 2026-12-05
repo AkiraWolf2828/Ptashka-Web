@@ -1,0 +1,78 @@
+import {Color,Mesh,PlaneGeometry,MeshBasicMaterial,CanvasTexture,TextureLoader,SRGBColorSpace,MathUtils} from 'three';
+import {guardFrame,postProfile,profiles} from './guard-roster-v1.mjs';
+
+export function makePalaceGuards(scene,camera,main){
+ const refs=new Map(),posts=[],keys=new Set(),loader=new TextureLoader();
+ const shadowCanvas=document.createElement('canvas');shadowCanvas.width=shadowCanvas.height=64;
+ const ctx=shadowCanvas.getContext('2d'),d=ctx.createRadialGradient(32,32,1,32,32,31);
+ d.addColorStop(0,'#241b17bb');d.addColorStop(.4,'#241b1768');d.addColorStop(1,'#241b1700');
+ ctx.fillStyle=d;ctx.fillRect(0,0,64,64);
+ const shadowTex=new CanvasTexture(shadowCanvas);shadowTex.colorSpace=SRGBColorSpace;
+ const shadowGeo=new PlaneGeometry(.80,.56).rotateX(-Math.PI/2);
+ const shadowMat=new MeshBasicMaterial({map:shadowTex,transparent:true,opacity:.77,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,toneMapped:false});
+ const read=url=>loader.loadAsync(url).then(t=>{t.colorSpace=SRGBColorSpace;return t});
+ function page(kit,index){
+  const key=kit+':'+index;
+  if(!refs.has(key)){
+   const r={t:null,error:false};refs.set(key,r);
+   const historical=['guard.webp','guard-mid.webp','guard-quarter.webp'];
+   const folder='../guards/fan/';
+   const url=kit==='boundary'?folder+historical[index]:'./textures/palace-guards-v1/'+kit+'-'+index+'.webp';
+   read(url).then(t=>r.t=t,()=>{r.error=true;});
+  }
+  return refs.get(key);
+ }
+ function add(x,y,z,heading,kit,key,side){
+  if(!kit)return false;
+  const k=[x.toFixed(2),y.toFixed(2),z.toFixed(2)].join(':');
+  if(keys.has(k))return false;
+  keys.add(k);
+  const index=postProfile(key,side),p=profiles[index];
+  const h=p.height*528/510, g=new PlaneGeometry(h*228/528*p.width,h);g.translate(0,h*(.5-18/528),0);
+  const m=new MeshBasicMaterial({transparent:false,alphaTest:.20,depthWrite:true,toneMapped:false,color:new Color(1,1,1)});
+  const sprite=new Mesh(g,m);sprite.position.set(x,y+.012,z);sprite.visible=false;
+  const shadow=new Mesh(shadowGeo,shadowMat);shadow.position.set(x,y+.028,z);shadow.rotation.y=heading;shadow.visible=false;
+  scene.add(sprite,shadow);
+  posts.push({x,y,z,heading,kit,index,p,g,m,sprite,shadow,frame:-1,atlas:-1});
+  return true;
+ }
+ function tick(sky=null){
+  let near=0,display=0,failed=0,nearest=null,range=Infinity;
+  const reach=Math.min(camera.far,55);
+  const forwardX=-Math.sin(camera.rotation.y),forwardZ=-Math.cos(camera.rotation.y);
+  for(const a of posts){
+   const dx=camera.position.x-a.x,dz=camera.position.z-a.z,dy=camera.position.y-1.6-a.y;
+   const d2=dx*dx+dz*dz;
+   if(d2>=reach*reach||Math.abs(dy)>4.4||(-dx*forwardX-dz*forwardZ)<-2.0){a.sprite.visible=false;a.shadow.visible=false;continue;}
+   near++;
+   if(near<=35&&d2<625){for(let j=0;j<3;j++)page(a.kit,j);}
+   const az=Math.atan2(dx,dz),f=guardFrame(a.heading-az,a.frame),i=f%2?2:(f/2)%2;
+   let r=page(a.kit,i);
+   if(r.error){r=page('boundary',i);failed++;}
+   if(!r.t){a.sprite.visible=false;a.shadow.visible=false;continue;}
+   a.sprite.rotation.y=az;a.sprite.visible=true;a.shadow.visible=true;display++;
+   if(d2<range){range=d2;nearest=a.kit+'-'+a.index+':'+f;}
+   if(a.frame!==f||a.m.map!==r.t){
+    const val=i===2?Math.floor(f/2):Math.floor(f/4),cols=i===2?8:4;
+    if(!a.m.map)a.m.needsUpdate=true;
+    a.m.map=r.t;
+    const u=(val%cols)/cols,v=(1-Math.floor(val/cols))*.5,eps=.75/(cols*228),ev=.75/(2*528);
+    const uv=a.g.attributes.uv;
+    uv.setXY(0,u+eps,v+.5-ev);uv.setXY(1,u+1/cols-eps,v+.5-ev);
+    uv.setXY(2,u+eps,v+ev);uv.setXY(3,u+1/cols-eps,v+ev);
+    uv.needsUpdate=true;a.frame=f;a.atlas=i;
+   }
+   const k=sky??[.84,.81,.82];
+   // A scene-wide tint factors lighting separately from illustrated pigments.
+   a.m.color.setRGB(...a.p.shade.map((v,j)=>MathUtils.clamp(v*k[j],0,1.4)));
+  }
+  main.dataset.guardVisible=String(display);main.dataset.guardNearest=nearest||'';
+  main.dataset.guardFailed=String(failed);
+ }
+ function mount(){
+  const stats={};
+  for(const p of posts)stats[p.kit]=(stats[p.kit]||0)+1;
+  main.dataset.guardPosts=JSON.stringify(stats);
+ }
+ return {add,tick,mount,posts};
+}

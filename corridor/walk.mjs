@@ -1,3 +1,5 @@
+import {makePalaceGuards} from './palace-guards-v1.mjs';
+import {postKit} from './guard-roster-v1.mjs';
 import {galleryCover,legacyCovered} from './gallery-cover-v1.mjs';
 import {recoverResidential} from './residential-blocks-v1.mjs';
 import {safeRitualPoint} from './formal-v1.mjs';
@@ -345,51 +347,26 @@ function start(){
  lattice([0,10.79,0],2.42,1.78,1.03,true);
  // Lightweight, animated wooden leaves. The guards are ordinary scene props, not actors.
  const routeDoors=[],doorBatches=new Map();
- const guardCloth=surface('#474954',wood,.88),guardLeather=surface('#4b2824',wood,.79);
- const guardPlate=surface('#534a41',null,.59,.16),guardSkin=surface('#a7836f',null,.91);
- const guardSkinShade=surface('#846650',null,.91),guardHair=surface('#261d1e',null,.93);
- const guardArmorGeo=new CylinderGeometry(.91,.70,1,7),guardCapGeo=new CylinderGeometry(.79,1,1,9);
  const installedDoors=new Set();
- function guardModel(anchor,side){
-  const [x,z]=rotateLocal(anchor,side*1.93,anchor[3]*.71);
-  const a=[x,z,anchor[2]+(anchor[3]<0?Math.PI:0)];
-  const b=(dx,y,dz,w,h,d,m)=>local(a,dx,y,dz,w,h,d,m);
-  const turn=(dx,y,dz,w,h,d,m,g=sphere,rx=0,rz=0)=>{
-   const [u,v]=rotateLocal(a,dx,dz);block(u,y,v,w,h,d,m,a[2],g,rx,rz);
-  };
-  for(const sign of [-1,1]){
-   b(sign*.105,.042,.032,.136,.075,.237,iron);
-   turn(sign*.105,.114,.055,.076,.092,.139,guardCloth);
-   turn(sign*.108,.199,-.026,.061,.14,.066,iron);
-  }
-  b(-.117,.295,0,.123,.064,.148,agedBrass);b(.117,.295,0,.123,.064,.148,agedBrass);
-  turn(0,.64,-.006,.288,.68,.193,guardCloth,guardArmorGeo);
-  turn(0,1.08,-.012,.330,.52,.201,guardLeather,guardArmorGeo);
-  for(let n=0;n<6;n++)for(const dz of [-.178,.175]){
-   const y=.891+n*.068,width=.266+.012*n;
-   b(0,y,dz,width,.049,.044,n%2?guardPlate:guardLeather);
-   for(const side of [-1,1])b(side*width*.34,y,dz+Math.sign(dz)*.027,.023,.024,.016,agedBrass);
-  }
-  for(const side of [-1,1]){
-   turn(side*.192,1.25,-.004,.113,.139,.151,guardLeather);
-   turn(side*.216,1.254,.064,.088,.072,.089,guardPlate);
-   turn(side*.202,1.025,.060,.094,.212,.086,guardCloth,sphere,0,side*.26);
-   turn(side*.109,.848,.178,.043,.066,.059,guardSkin);
-  }
-  b(0,.871,.035,.347,.091,.315,guardLeather);b(0,.876,.199,.092,.057,.032,agedBrass);
-  turn(0,1.357,.004,.064,.074,.061,guardSkinShade);
-  turn(0,1.515,.03,.106,.133,.105,guardSkin);
-  turn(0,1.48,.112,.032,.049,.036,guardSkinShade);
-  for(const side of [-1,1]){
-   turn(side*.107,1.512,.031,.023,.037,.026,guardSkinShade);
-   b(side*.041,1.537,.126,.026,.008,.013,guardHair);
-  }
-  turn(0,1.616,.023,.116,.112,.114,guardHair);
-  turn(0,1.658,.025,.129,.125,.125,guardLeather,guardCapGeo);
-  b(0,1.611,.042,.26,.034,.251,iron);
-  turn(0,1.733,.024,.047,.065,.044,guardLeather);
-  b(0,1.65,.145,.041,.046,.017,agedBrass);
-  return [x,z];
+ const palaceGuards=makePalaceGuards(scene,camera,main);
+ const postVolumes=[];
+ function insidePrivateWing(x,z){
+  const q=shinWing.court;
+  return (x>q.x0+.10&&x<q.x1-.10&&z>q.z0+.10&&z<q.z1-.10)
+   || grounds.ladies.some(({b})=>x>b.x0+.10&&x<b.x1-.10&&z>b.z0+.10&&z<b.z1-.10)
+   || grounds.courts.some(({id,b})=>id==='queen-mother'&&x>b.x0+.10&&x<b.x1-.10&&z>b.z0+.10&&z<b.z1-.10);
+ }
+ function guardAt(x,y,z,heading,kit,key,side){
+  if((y<3&&insidePrivateWing(x,z))||!palaceGuards.add(x,y,z,heading,kit,key,side))return null;
+  postVolumes.push([x,y,z]);return [x,z];
+ }
+ function guardModel(anchor,side,g={}){
+  const kit=postKit(g);
+  if(!kit)return null;
+  // At women's palaces, sentries are on the street face, not the residence face.
+  const gateFace=kit==='boundary'&&/^(west-palaces-|east-palaces-|queen-mother)/.test(g.id||'')?-anchor[3]:anchor[3];
+  const [x,z]=rotateLocal(anchor,side*1.93,gateFace*(g.distance??(g.perimeter?3.15:.78)));
+  return guardAt(x,g.y??terrainElevation(x,z,false),z,anchor[2]+(gateFace<0?Math.PI:0),kit,String(g.id||anchor.slice(0,2).join(',')),side);
  }
  function installDoor(anchor,gate){
   if(installedDoors.has(gate.id))return;
@@ -425,7 +402,9 @@ function start(){
     leaf(pivot,-side*1.036,1.347,face*.107,.059,.071,.047,iron);
    }
   }
-  if(gate.guardSide)for(const side of gate.pair?[-1,1]:[1])guards.push(guardModel([...anchor,gate.guardSide],side));
+  if(gate.guardSide&&gate.monument!=='umen')for(const side of gate.pair?[-1,1]:[1]){
+   const guard=guardModel([...anchor,gate.guardSide],side,gate);if(guard)guards.push(guard);
+  }
   group.updateMatrixWorld(true);
   routeDoors.push({gate,group,parts,angle:anchor[2],hinges,guards,open:0,waiting:false,swing:1,access:'unbuilt'});
  }
@@ -467,6 +446,7 @@ function start(){
   }
  }
  function travelClear(x,z){
+  if(postVolumes.some(([u,y,v])=>Math.abs(u-x)<.25&&Math.abs(v-z)<.25&&Math.abs(y-terrainElevation(x,z,upper))<.5))return false;
   return routeDoors.every(d=>{
    const g=d.gate;if(Math.abs(g.x-x)>3.2||Math.abs(g.z-z)>3.2)return true;
    const q=approachGate(x,z,g),inner=g.id==='cross'||g.id==='screen';
@@ -1337,6 +1317,14 @@ function start(){
  const legacyItemCount=items.length;
  const fullTrees=[];
  const fullPondLife=renderGrounds({box,block,cyl,meshPaving,surface,stone,wood,meadowMap,waterMap,boxG,sphere,shutGate,door,streetLamp,galleryLamp,ladiesStyle,guardModel,red,plinth,pavingMat,scene,addGardenPondLife,fullTrees,rockShape});
+ for(const a of grounds.patrol.segments){
+  const posts=[a.lo+34, a.hi-37, a.lo+(a.hi-a.lo)*.36, a.lo+(a.hi-a.lo)*.67];
+  for(const [i,t] of posts.entries()){
+   const q=a.axis==='x',x=q?t:a.wall+a.inward*.93,z=q?a.wall+a.inward*.93:t;
+   if(patrolHeight(x,z)===grounds.patrol.level)guardAt(x,grounds.patrol.level,z,q?(a.inward===1?Math.PI:0):(a.inward===1?-Math.PI/2:Math.PI/2),'gate','wall-'+a.id+i,i%2?1:-1);
+  }
+ }
+ palaceGuards.mount();
 
 
  const leaf=['#2e3b2b','#3e543c','#4d6448','#344e46','#67714e','#263d36'].map(c=>surface(c,null,1));const twig=new IcosahedronGeometry(1,1),treeBark=beam.clone();
@@ -1409,8 +1397,21 @@ function start(){
  scene.updateMatrixWorld(true);
  let {x,z,yaw}=palace.route.spawn,pitch=-.037,upper=false,joyX=0,joyY=0,last=0,look=null,stickId=null,near=false,hintTime=0;
  const progress=window.PTASHKA_PROGRESS,query=new URLSearchParams(location.search),saved=progress?.read();
- const patioPreview=query.get('preview')==='patrol'||query.get('preview')==='ring'||query.get('preview')==='umen'||query.get('preview')==='ladies'||query.get('preview')==='service'||query.get('preview')==='carving'||query.get('preview')==='formal'||query.get('preview')==='palace';
+ const guardPreview=query.get('preview')?.startsWith('guard-');
+ const patioPreview=guardPreview||query.get('preview')==='patrol'||query.get('preview')==='ring'||query.get('preview')==='umen'||query.get('preview')==='ladies'||query.get('preview')==='service'||query.get('preview')==='carving'||query.get('preview')==='formal'||query.get('preview')==='palace';
  if(patioPreview){x=208;z=-394.5;yaw=0;}
+ if(guardPreview){
+  const guardStarts={
+   'guard-south':[162,534,0,false],
+   'guard-north':[162,-413,0,false],
+   'guard-east':[503,183,-Math.PI/2,false],
+   'guard-west':[-207,183,Math.PI/2,false],
+   'guard-wall':[20,521,-Math.PI/2,true],
+   'guard-ladies':[244.7,-86.7,0,false],
+   'guard-cabinet':[0,4.8,Math.PI,false]
+  };
+  if(guardStarts[query.get('preview')])[x,z,yaw,upper]=guardStarts[query.get('preview')];
+ }
  if(query.get('preview')==='ring'){x=20;z=491;yaw=Math.PI;}
  if(query.get('preview')==='umen'){x=162;z=567;yaw=0;}
  if(query.get('preview')==='ladies'){x=292;z=-138;yaw=0;}
@@ -1551,6 +1552,7 @@ function start(){
   runPondLife(pondTime);gardenPondLife(pondTime,x,z);eastPondLife(pondTime,x,z);
   for(const pond of fullPondLife)pond(pondTime,x,z);
   if(!reduced){waterMap.offset.x=(t*.000007)%1;waterMap.offset.y=(t*.000011)%1;}
+  palaceGuards.tick();
   renderer.render(scene,camera);
  }
  view.addEventListener('webglcontextlost',event=>{event.preventDefault();hideInput();$('unsupported').hidden=false;},{once:true});

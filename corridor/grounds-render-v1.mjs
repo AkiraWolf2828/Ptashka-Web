@@ -172,7 +172,7 @@ export function renderGrounds(d){
     }
    }
    const at=face==='s'?b.z1+1.5:b.z0-1.5;
-   guardModel([x,at,face==='s'?0:Math.PI,1],-1);guardModel([x,at,face==='s'?0:Math.PI,1],1);
+   for(const side of [-1,1])guardModel([x,at,face==='s'?0:Math.PI,1],side,{id:'formal-'+x+':'+at});
   }
   for(const {face,b} of p.joins||[]){
    const z=face==='s'?q.z1-.13:q.z0+.13;
@@ -253,7 +253,7 @@ export function renderGrounds(d){
    }
   }
   const [g,h]=point(0,25.25),angle=xlong?(inward>0?0:Math.PI):(inward>0?Math.PI/2:-Math.PI/2);
-  guardModel([g,h,angle,1],-1);guardModel([g,h,angle,1],1);
+  for(const side of [-1,1])guardModel([g,h,angle,1],side,{id:'wall-'+a.id});
   const [x,z]=point(0,27.5);
   tiles([{x0:x-(xlong?5:3.75),z0:z-(xlong?3.75:5),x1:x+(xlong?5:3.75),z1:z+(xlong?3.75:5)}],[],.018,paving);
  }
@@ -485,7 +485,11 @@ export function renderGrounds(d){
   streetLamp(x,z);
  }
  for(const g of grounds.gates){
-  if(g.monument==='umen')continue;
+  if(g.monument==='umen'){
+   const angle=g.axis==='x'?Math.PI/2:0;
+   for(const side of [-1,1])for(const face of [-1,1])guardModel([g.x,g.z,angle,face],side,{...g,distance:g.axis==='x'?3.69:7.7});
+   continue;
+  }
   const angle=g.axis==='x'?Math.PI/2:0;
   shutGate(g.x,g.z,angle,g.connected,{id:g.id,label:g.label,requires:g.requires||[]});
   if(g.id==='taihe-gate'||g.id==='inner-gate'){
@@ -508,7 +512,7 @@ export function renderGrounds(d){
  }
  // Matching static guards for principal façades. Closed interiors are not
  // allocated any walkable floor or visible furniture.
- for(const {x,z,face} of grounds.doors)guardModel([x,z+(face==='s'?.42:-.42),face==='s'?0:Math.PI,1],1);
+ for(const {x,z,face,id,kind} of grounds.doors)guardModel([x,z+(face==='s'?.42:-.42),face==='s'?0:Math.PI,1],1,{id,privateFacade:kind==='ladies'||id?.startsWith('queen-mother')});
  const flower=[surface('#a86478',null,.94),surface('#d69ba3',null,.94),surface('#ddb7a9',null,.95)];
  const gardenLeaf=surface('#586745',null,.94),pot=surface('#76625a',stone,.9);
  function blossom(x,z,h,s){

@@ -58,7 +58,7 @@ function edge(x,z,a,b,gaps=[],height=3.1,depth=.68){
 function hall(id,b,kind='residence',face='s',guarded=true){
  const [x,z]=center(b), w=b.x1-b.x0,d=b.z1-b.z0;
  halls.push({id,x,z,w,d,b,kind,face});
- if(guarded)doors.push({x,z:face==='s'?b.z1:b.z0,face});
+ if(guarded)doors.push({x,z:face==='s'?b.z1:b.z0,face,id,kind});
 }
 function lawn(b,treeCount=3){
  lawns.push(b);

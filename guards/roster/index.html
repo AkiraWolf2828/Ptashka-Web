@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#26221e"><title>Стража дворца · Пташка</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#26221e;color:#eadcc7;font:15px/1.5 system-ui,sans-serif}main{max-width:1180px;margin:auto;padding:clamp(16px,4vw,48px)}h1,h2,h3{font-family:Georgia,serif;font-weight:400}h1{font-size:clamp(2rem,4vw,3rem);margin:.35em 0 .2em}h2{font-size:1.75rem;margin:.5em 0}h3{margin:.25em 0;color:#e4c9a9;font-size:1.15rem}.intro{max-width:65ch;color:#d4c2b0}.tag{color:#d4ae86;text-transform:uppercase;letter-spacing:.14em;font-size:.75rem}.row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:12px 0}.row input{vertical-align:middle;accent-color:#d6ad85;width:min(48vw,255px);height:34px}.row output{display:inline-block;width:4ch;color:#e4c9a9}.row a{color:#efd3b2}.family{margin-block:2rem}.kit{margin-bottom:1.2rem;padding:12px;border:1px solid #6c5747;border-radius:12px;background:#302822}.figures{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}.figures figure{margin:0;text-align:center;background:radial-gradient(ellipse at 50% 70%,#7a6e61,#494642);border-radius:8px;overflow:hidden}.figures canvas{display:block;width:100%;height:auto}.figures figcaption{font-size:.77rem;padding:.2em;color:#edf0e7;background:#372d27}small{color:#d6c1a8}.status{min-height:1.4em}
+@media(max-width:620px){.kit{padding:7px}.figures{gap:4px}.figures figcaption{font-size:.67rem}}
+</style></head>
+<body><main><span class="tag">Пташка · Дворцовая стража</span><h1>Караулы дворца</h1><p class="intro">Шесть комплектов по месту службы, по пять вариантов роста и телосложения в каждом. Поверни весь ряд, чтобы проверить ракурсы.</p>
+<div class="row"><label for="turn">Ракурс <input id="turn" type="range" min="0" max="31" value="0"> <output id="angle">0°</output></label><a href="../../corridor/?preview=guard-wall">Пройти по дозорному ходу</a></div>
+<nav class="row" aria-label="Посты во дворце"><a href="../../corridor/?preview=guard-south">Умэнь</a><a href="../../corridor/?preview=guard-north">Северные ворота</a><a href="../../corridor/?preview=guard-east">Восточные ворота</a><a href="../../corridor/?preview=guard-west">Западные ворота</a><a href="../../corridor/?preview=guard-ladies">Вход в женское крыло</a><a href="../../corridor/?preview=guard-cabinet">У кабинета</a></nav>
+<p class="status" id="status" role="status">Загружаю рисунки…</p>
+<div id="families"></div>
+<small>Одежда и различие постов вдохновлены двором эпохи Мин. Цвета формы придуманы для «Пташки».</small></main>
+<script type="module">
+import {profiles,kits} from '../../corridor/guard-roster-v1.mjs?v=1';
+const host=document.querySelector('#families'), turn=document.querySelector('#turn'), angle=document.querySelector('#angle'), status=document.querySelector('#status');
+const entries=[],views=new Map(), families=new Map();
+for(const [id,k] of Object.entries(kits)){
+ if(!families.has(k.family)){
+  const s=document.createElement('section');s.className='family';
+  const h=document.createElement('h2');h.textContent=k.family;s.append(h);host.append(s);families.set(k.family,s);
+ }
+ const s=document.createElement('section');s.className='kit';
+ const h=document.createElement('h3');h.textContent=k.name;s.append(h);
+ const group=document.createElement('div');group.className='figures';s.append(group);
+ for(const [index,p] of profiles.entries()){
+  const figure=document.createElement('figure'), c=document.createElement('canvas'), cp=document.createElement('figcaption');
+  c.width=160;c.height=380; c.setAttribute('aria-label',k.name+', вариант '+(index+1));cp.textContent=(index+1)+' · '+p.height.toFixed(2).replace('.',',')+' м';figure.append(c,cp);group.append(figure);
+  entries.push({id,p,ctx:c.getContext('2d')});
+ }
+ families.get(k.family).append(s);
+}
+function get(id,j){
+ const key=id+':'+j;if(views.has(key))return views.get(key);
+ const image=new Image(), p=new Promise((res,rej)=>{image.onload=()=>res(image);image.onerror=rej});
+ const path=id==='boundary'?'../fan/'+['guard.webp','guard-mid.webp','guard-quarter.webp'][j]:'../../corridor/textures/palace-guards-v1/'+id+'-'+j+'.webp';
+ views.set(key,p);image.src=path;return p;
+}
+let gen=0;
+async function draw(){
+ const g=++gen, f=+turn.value, i=f%2?2:(f/2)%2, cols=i===2?8:4, tile=i===2?Math.floor(f/2):Math.floor(f/4);
+ angle.value=Math.round(f*11.25)+'°';
+ const set=await Promise.all(Object.keys(kits).map(async id=>[id,await get(id,i).catch(()=>null)]));
+ if(g!==gen)return;
+ const images=new Map(set);let missing=0;
+ for(const {id,p,ctx} of entries){
+  ctx.clearRect(0,0,160,380);
+  const a=images.get(id);if(!a){missing++;continue}
+  const h=p.height/1.96*350,w=h*228/528*p.width;
+  const shadow=ctx.createRadialGradient(80,358,5,80,358,48);shadow.addColorStop(0,'#2b2118a8');shadow.addColorStop(1,'#2b211800');
+  ctx.save();ctx.translate(0,358);ctx.scale(1,.17);ctx.translate(0,-358);ctx.fillStyle=shadow;ctx.fillRect(22,308,116,100);ctx.restore();
+  ctx.filter='brightness('+((p.shade[0]+p.shade[1]+p.shade[2])/3)+')';
+  ctx.drawImage(a,tile%cols*228,Math.floor(tile/cols)*528,228,528,(160-w)*.5,358-h*510/528,w,h);ctx.filter='none';
+ }
+ status.textContent=missing?'Часть рисунков не загрузилась.':'30 вариантов · '+(f+1)+'-й ракурс из 32';host.dataset.ready=missing?'partial':'true';
+}
+turn.addEventListener('input',draw);draw();
+</script></body></html>
