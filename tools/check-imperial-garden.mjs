@@ -1,4 +1,4 @@
-import {GARDEN_ROUTES,groundcoverPlan,STONES,MOON,GAZEBO,PAVILION,nativeGardenTrees,pool,pathClearance,plantEnvelope,ROCK_PIECES,rockBlocks,gardenPavingField,SUMMER_GAZEBO} from '../corridor/imperial-garden-plan-v1.mjs';
+import {GARDEN_ROUTES,groundcoverPlan,STONES,MOON,GAZEBO,PAVILION,nativeGardenTrees,pool,pathClearance,plantEnvelope,ROCK_PIECES,rockBlocks,gardenPavingField,SUMMER_GAZEBO,GARDEN_MONOLITHS} from '../corridor/imperial-garden-plan-v1.mjs';
 import {gardenClear,gardenCurve} from '../corridor/imperial-garden-finish-v1.mjs';
 import {GARDEN_PLANTS,GARDEN_STATIONS} from '../corridor/garden-variety-v1.mjs';
 import {walkable} from '../corridor/layout-garden-study.mjs';
@@ -40,5 +40,25 @@ while(last!==reached.size){
 }
 if(reached.size!==GARDEN_ROUTES.length){console.log('DISCONNECTED', [...Array(axes.length).keys()].filter(i=>!reached.has(i)));bad++;}
 if(gardenPavingField(SUMMER_GAZEBO.x,SUMMER_GAZEBO.z)>=0||!gardenClear(SUMMER_GAZEBO.x,SUMMER_GAZEBO.z))bad++;
+for(const m of GARDEN_MONOLITHS){
+ const n=m.positions.length/3,edge=new Map();
+ let volume=0,base=Infinity;
+ for(let j=1;j<m.positions.length;j+=3)base=Math.min(base,m.positions[j]);
+ for(let j=0;j<m.indices.length;j+=3){
+  const tri=m.indices.slice(j,j+3);
+  for(let k=0;k<3;k++){
+   const a=tri[k],b=tri[(k+1)%3],edgeId=Math.min(a,b)*n+Math.max(a,b);
+   edge.set(edgeId,(edge.get(edgeId)||0)+1);
+  }
+  const [a,b,c]=tri.map(i=>[m.positions[i*3]-m.x,m.positions[i*3+1],m.positions[i*3+2]-m.z]);
+  volume+=a[0]*(b[1]*c[2]-b[2]*c[1])+a[1]*(b[2]*c[0]-b[0]*c[2])+a[2]*(b[0]*c[1]-b[1]*c[0]);
+ }
+ const e=[...edge.values()];
+ if(base>=-.025||e.some(n=>n!==2)||n-edge.size+m.indices.length/3!==2||volume<=0||
+    !rockBlocks(m.x,m.z)||rockBlocks(m.x+m.r*1.35+.20,m.z)&&!rockBlocks(m.x+m.r*1.35-.01,m.z)){
+  console.log('STONE MESH/FOOTPRINT FAILED',m.x,m.z,volume,base,n-edge.size+m.indices.length/3);bad++;
+ }
+}
+console.log('CLOSED GROUNDED BOULDERS',GARDEN_MONOLITHS.length);
 console.log('CONNECTED ROUTES',reached.size);
 console.log('ROUTE BAD',bad); if(process.argv.includes('--strict')&&bad)process.exitCode=1;

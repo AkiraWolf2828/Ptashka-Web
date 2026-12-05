@@ -1,6 +1,6 @@
 import {BufferGeometry,Float32BufferAttribute,Mesh,MeshStandardMaterial,DoubleSide,Color,
  IcosahedronGeometry,Vector3,CatmullRomCurve3,InstancedMesh,Object3D,CylinderGeometry,CanvasTexture,SRGBColorSpace,RepeatWrapping} from 'three';
-import {GARDEN_ROUTES,GAZEBO,SUMMER_GAZEBO,PAVILION,MOON,BENCHES,STONES,pool,groundcoverPlan,inImperialGarden,ROCK_PIECES,rockBlocks} from './imperial-garden-plan-v1.mjs';
+import {GARDEN_ROUTES,GAZEBO,SUMMER_GAZEBO,PAVILION,MOON,BENCHES,GARDEN_MONOLITHS,pool,groundcoverPlan,inImperialGarden,ROCK_PIECES,rockBlocks} from './imperial-garden-plan-v1.mjs';
 import {makeGardenPaving} from './imperial-garden-paving-v1.mjs';
 
 const TAU=Math.PI*2;
@@ -76,26 +76,17 @@ export function composeImperialGarden({scene,block,box,cyl,surface,stone,wood,fi
  stoneGeo.computeVertexNormals();stoneGeo.computeBoundingBox();
  const ymin=stoneGeo.boundingBox.min.y,yspan=stoneGeo.boundingBox.max.y-ymin;
  for(const [i,r] of ROCK_PIECES.entries()){
+  if(r.kind==='monolith-plan')continue;
   const scaleY=(r.h+.08)/yspan;
   // Sink the lowest vertex into the soil rather than balancing a tilted mesh.
   block(r.x,-.075-ymin*scaleY,r.z,r.a,scaleY,r.b,i%6===0?chalk:sculpt,-r.yaw,stoneGeo);
  }
- for(const [n,[x,z,r,h,angle]] of STONES.entries()){
-  // A lopsided stone arch with open, real depth; no texture painted as a hole.
-  const v=[],ix=[],N=28,K=10,ca=Math.cos(angle),sa=Math.sin(angle);
-  for(let i=0;i<=N;i++){
-   const t=(i/N)*TAU,dx=Math.cos(t)*r*.58,dy=Math.sin(t)*h*.34,d=r*(.19+.07*Math.sin(t*5+n)+.032*Math.cos(t*9)),twist=.12*r*Math.sin(t*3);
-   for(let j=0;j<=K;j++){
-    const s=j/K*TAU,tube=d*(1+.11*Math.cos(i*3+j*2));
-    const u=dx+tube*Math.cos(s)*Math.cos(t)+twist,
-          vv=tube*Math.sin(s)*.86+.13*r*Math.cos(t*2.7),
-          y=h*.53+dy+tube*Math.cos(s)*Math.sin(t);
-    v.push(x+u*ca-vv*sa,y,z+u*sa+vv*ca);
-    if(i&&j){let q=i*(K+1)+j,k=q-K-1;ix.push(k-1,k,q-1,k,q,q-1);}
-   }
-  }
-  place(geo(v,ix),sculpt);
-
+ const boulder=surface('#aea18d',stone,.97);
+ boulder.vertexColors=true;finish.register('stone',[boulder]);
+ for(const m of GARDEN_MONOLITHS){
+  const g=geo(m.positions,m.indices,m.colors);
+  g.setAttribute('uv',new Float32BufferAttribute(m.uv,2));
+  g.computeBoundingSphere();const solid=place(g,boulder);solid.castShadow=litDesktop;
  }
  // An architectural frame on the wooded path; the bottom opening remains
  // broad at foot height. Build both faces and the curved inner reveal.

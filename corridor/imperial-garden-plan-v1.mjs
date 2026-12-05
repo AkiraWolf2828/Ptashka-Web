@@ -1,5 +1,6 @@
 import {CatmullRomCurve3,Vector3} from 'three';
 import {grounds,groundsAt} from './grounds-v1.mjs';
+import {stoneModel,stoneMargin,footprintDistance} from './garden-weathered-stone-v1.mjs';
 let garden=grounds.courts.find(c=>c.id==='imperial-garden');
 export const GARDEN_BOUNDS=garden.b;
 const D=(x,z,a,b)=>Math.hypot(a-x,b-z);
@@ -106,7 +107,7 @@ const shapePiece=(x,z,a,b,h,yaw,kind)=>({x,z,a,b,h,yaw,kind});
 function rocks(){
  const p=[];
  for(const [i,[x,z,r,h,angle]] of STONES.entries()){
-  p.push(shapePiece(x,z,r*.975,r*.72,Math.max(.38,r*.36),angle,'arch-base'));
+  p.push(shapePiece(x,z,r*.975,r*.72,Math.max(.38,r*.36),angle,'monolith-plan'));
   for(let j=0;j<4;j++){
    const t=i*.61+j*2.39,d=r*(1.12+.20*hash(i*63+j)),
          u=x+Math.cos(t)*d,v=z+Math.sin(t)*d,m=r*(.19+.13*hash(i*31+j+13));
@@ -125,9 +126,14 @@ function rocks(){
  return p;
 }
 export const ROCK_PIECES=rocks();
+export const GARDEN_MONOLITHS=STONES.map((spec,seed)=>{
+ const [x,z,r]=spec;return {x,z,r,...stoneModel(spec,seed)};
+});
 export function rockBlocks(x,z){
+ for(const m of GARDEN_MONOLITHS)
+  if(D(x,z,m.x,m.z)<m.r*1.17+stoneMargin&&footprintDistance(x,z,m.foot)<stoneMargin)return true;
  for(const r of ROCK_PIECES){
-  if(r.h<.27||Math.hypot(x-r.x,z-r.z)>Math.max(r.a,r.b)+.26)continue;
+  if(r.kind==='monolith-plan'||r.h<.27||Math.hypot(x-r.x,z-r.z)>Math.max(r.a,r.b)+.26)continue;
   const c=Math.cos(r.yaw),s=Math.sin(r.yaw),u=x-r.x,v=z-r.z;
   if(((u*c+v*s)/(r.a*1.03+.20))**2+((-u*s+v*c)/(r.b*1.03+.20))**2<1)return true;
  }
