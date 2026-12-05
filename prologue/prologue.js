@@ -242,7 +242,10 @@ function begin(milliseconds=0){
 }
 pause.onclick=()=>{if(playing){suspend();saveFilm();}else resume();};
 skip.onclick=()=>finish('skipped');
-$('replay').onclick=()=>{begin();saveFilm(true);pause.focus({preventScroll:true});};
+$('replay').onclick=()=>{
+ if(!art.openOutburst){end.hidden=true;scene.hidden=true;welcome.hidden=false;requested=false;openFilm(null);return;}
+ begin();saveFilm(true);pause.focus({preventScroll:true});
+};
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){saveFilm();stamp=null;cancelAnimationFrame(frame);frame=0;if(playing)for(const a of anims)a.pause();}
  else if(playing&&!finished){for(const a of anims)a.play();if(!frame)frame=requestAnimationFrame(tick);}
@@ -266,8 +269,10 @@ function warmScene(i){
  const target=warmed.get(shots[i].bg);
  return target?.decode?.().catch(()=>{});
 }
-// Warm only the opening pack on arrival. Later packs are fetched once the viewer starts.
-const openingReady=fetchArt(sources[0]).then(()=>warmScene(0));
+// No film downloads compete with the welcome screen or palace resume.
+let openingReady;
+const prepareOpening=()=>openingReady??=fetchArt(sources[0]).then(()=>warmScene(0));
+start.addEventListener('pointerenter',prepareOpening,{once:true});
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 let requested=false;
 start.disabled=false;
@@ -285,6 +290,7 @@ async function openFilm(record){
  }
  saveFilm(true);
  welcomeStatus.textContent=priorTime>0?'Открываем сохранённый кадр…':'Готовим первый кадр…';
+ const openingReady=prepareOpening();
  const laterReady=Promise.allSettled(sources.slice(1).map(s=>fetchArt(s)));
  const i=atTime(priorTime);
  const wanted=i===0?openingReady:(shots[i].opening?openingReady:laterReady).then(()=>warmScene(i));
@@ -305,7 +311,7 @@ start.addEventListener('click',()=>openFilm(null));
 resumeStory.addEventListener('click',()=>{
  if(requested)return;
  const state=progressStore?.read();
- if(state?.active==='cabinet'){location.assign('../?cabinet=1&resume=1&v=audience');return;}
+ if(state?.active==='cabinet'){location.assign('../cabinet.html?cabinet=1&resume=1&v=audience');return;}
  if(state?.active==='walk'){location.assign('../corridor/?resume=1&v=progress');return;}
  if(state?.active==='quarters'){location.assign('../junior-room/?resume=1');return;}
  openFilm(state?.prologue);
