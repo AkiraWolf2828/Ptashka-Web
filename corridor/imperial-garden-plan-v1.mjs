@@ -13,7 +13,7 @@ export const pool=grounds.water.find(w=>w.id==='imperial-garden:pond');
 export const PAVILION={x:183,z:-338.5,r:4.15,n:4,yaw:Math.PI/4,big:true};
 export const GAZEBO={x:56.2,z:-348.85,r:2.99,n:8,yaw:Math.PI/8,big:false};
 export const SUMMER_GAZEBO={x:37.5,z:-294.95,r:3.26,n:6,yaw:Math.PI/6,big:false,summer:true};
-export const MOON={x:111,z:-374,angle:Math.PI/2};
+export const GROVE_OPENING={x:111,z:-374};
 export const BENCHES=[[87.4,-359.7,.1],[104.1,-317.4,Math.PI],[178.7,-333,Math.PI/2],[202.25,-322.5,Math.PI*.20]];
 export const STONES=[
  [88.7,-366.9,1.52,3.8,.56],[78,-367.7,1.24,2.50,-.22],[72,-365,1.56,2.96,1.7],
@@ -21,7 +21,7 @@ export const STONES=[
  [43.5,-347.6,1.36,2.70,-.34],[123.9,-315.1,.95,1.50,.22]
 ];
 const nearFeature=(x,z)=>[PAVILION,GAZEBO,SUMMER_GAZEBO].some(g=>D(x,z,g.x,g.z)<g.r+1.15)||
- D(x,z,MOON.x,MOON.z)<3.6||BENCHES.some(([a,b])=>D(x,z,a,b)<2.10)||
+ D(x,z,GROVE_OPENING.x,GROVE_OPENING.z)<3.6||BENCHES.some(([a,b])=>D(x,z,a,b)<2.10)||
  STONES.some(([a,b,r])=>D(x,z,a,b)<r+.85);
 const waterNear=(x,z,pad=0)=>nearBox(x,z,pool.b,pad);
 export const GARDEN_ROUTES=[
@@ -297,6 +297,68 @@ export function groundcoverPlan(stand){
    if(!canPlace(x,z,.35+size*.20)||!awayFromRoute(x,z,size*1.14+.24)||decorations(x,z,size*.49)||
       !farFromTrees(x,z,stand,.66+size*.29)||cover.slice(-225).some(([a,b,r])=>D(x,z,a,b)<.31+(r+size)*.185))continue;
    cover.push([x,z,size,a,kind,k]);
+  }
+ }
+ const herbBeds=[
+  ['hosta',30.5,-338.8,4.0,4.0,13],['hosta',47.1,-347.6,4.3,4.8,13],
+  ['hosta',87.5,-371.8,5.4,3.3,13],['hosta',114,-377,5.9,3.9,14],
+  ['hosta',181.5,-352.1,4.1,5.2,12],['hosta',218.7,-348,4.0,6.1,12],
+  ['iris',60.6,-355.9,3.8,4.1,13],['iris',69.5,-362.2,4,2.2,14],
+  ['iris',104.2,-357.6,5.7,2.4,15],['iris',128.0,-343.9,4.2,5.9,15],
+  ['iris',109.9,-315.6,5.7,2.5,15],['iris',194.8,-345,4.8,4.3,13],
+  ['redleaf',74.1,-298.6,9,3.8,8],['redleaf',213.2,-353,4.9,5.5,10],
+  ['redleaf',49,-307.2,8.0,3.8,9],['redleaf',135,-373.6,7.2,4.4,9]
+ ];
+ for(const [j,[kind,x,z,rx,rz,n]] of herbBeds.entries()){
+  let k=0;
+  for(let i=0;i<n*7&&k<n;i++){
+   const h=i*5+j*779+31025,a=hash(h)*Math.PI*2,r=Math.sqrt(hash(h+1));
+   const u=x+Math.cos(a)*rx*r,v=z+Math.sin(a)*rz*r,size=kind==='redleaf'?.64+hash(h+2)*.49:.43+hash(h+2)*.42;
+   if(clearingCore(u,v)||!canPlace(u,v,.35+size*.23)||!awayFromRoute(u,v,size*1.14+.24)||decorations(u,v,size*.45)||
+      !farFromTrees(u,v,stand,.61+size*.26)||cover.slice(-225).some(([a,b,r])=>D(u,v,a,b)<.39+(r+size)*.24))continue;
+   cover.push([u,v,size,a,kind,h]);k++;
+  }
+ }
+ // Second planting layer: broad, connected masses in remaining gaps,
+ // rather than random specimens in the centers of the nine glades.
+ const drifts=[
+  [29,-359,8.7,9.3,63,0],[34,-324,10.6,8.7,59,1],[26,-315,5.4,6.7,42,1],
+  [52,-304,9.4,5.8,56,1],[67,-295,8.9,3.8,45,2],[97,-296,8.1,3.4,47,1],
+  [101,-308,14,5.6,75,1],[135,-304,10.4,6.8,65,2],[153,-297,6.0,4.0,27,0],
+  [182,-296,11.3,4.3,62,1],[209,-296,9.1,4.0,59,2],[218,-317,6.5,6.0,43,1],
+  [214,-341,7.0,7.4,50,0],[217,-361,8.0,9.0,62,2],[217,-375,7.6,7.8,59,0],
+  [188,-383,9.8,4.0,31,0],[164,-382,11.4,4.1,39,0],[141,-378,13.3,7.6,70,2],
+  [108,-382,11,4.8,62,0],[83,-383,12,3.7,58,0],[55,-382,11.3,4.6,58,1],
+  [39,-375,7.9,6.3,45,0],[53,-361,10.2,5.6,49,0],[98,-364,6.2,4.5,44,1],
+  [140,-350,9.8,9.3,56,0],[177,-355,10.4,9.1,65,2],[194,-325,10.2,7.8,65,1],
+  [191.8,-357.6,6.5,4.0,41,0],[178.9,-361,6.6,4.0,37,2],[216,-343.1,4.5,4.8,36,1]
+ ];
+ const occupied=new Map(),cell=2.1;
+ const plantKey=(x,z)=>Math.floor(x/cell)+':'+Math.floor(z/cell);
+ const remember=p=>{const k=plantKey(p[0],p[1]);if(!occupied.has(k))occupied.set(k,[]);occupied.get(k).push(p);};
+ for(const p of cover)remember(p);
+ const mix=[
+  ['fern','hosta','shrub','spire','grass','shrub','hosta','shrub','fern','shrub'],
+  ['heath','flower','shrub','heath','redleaf','iris','flower','heath','shrub','flower'],
+  ['redleaf','heath','spire','flower','shrub','heath','redleaf','shrub','hosta','fern'],
+ ];
+ for(const [j,[x,z,rx,rz,n,style]] of drifts.entries()){
+  let placed=0;
+  for(let i=0;i<n*11&&placed<n;i++){
+   const h=i*8+j*1931+981007,a=hash(h)*Math.PI*2,t=Math.sqrt(hash(h+1));
+   const u=x+Math.cos(a)*rx*t,v=z+Math.sin(a)*rz*t;
+   const kind=mix[style][(i+j)%mix[style].length],broad=['shrub','heath','spire','redleaf'].includes(kind);
+   const size=broad?.49+hash(h+2)*.75:.34+hash(h+2)*.52;
+   if(clearingCore(u,v)||!canPlace(u,v,.31+size*.22)||!awayFromRoute(u,v,size*1.14+.24)
+      ||decorations(u,v,size*.42)||!farFromTrees(u,v,stand,.37+size*.31))continue;
+   const ix=Math.floor(u/cell),iz=Math.floor(v/cell);
+   let conflict=false;
+   for(let a=-1;a<=1&&!conflict;a++)for(let b=-1;b<=1&&!conflict;b++){
+    const q=occupied.get((ix+a)+':'+(iz+b))??[];
+    if(q.some(([x,z,r])=>D(x,z,u,v)<.35+(r+size)*(broad?.38:.23)))conflict=true;
+   }
+   if(conflict)continue;
+   const p=[u,v,size,a,kind,h];cover.push(p);remember(p);placed++;
   }
  }
  return cover;

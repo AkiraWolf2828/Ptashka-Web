@@ -1,10 +1,17 @@
 let galleryBark=null,bambooMat=null;
-export function buildVarietyWood(scene,finish,kind,x,z,H,seed,spread=1){
+export function buildVarietyWood(scene,finish,kind,x,z,H,seed,spread=1,form=null){
  const b=new Build(),leaf=new Build(),nodes=[],R=random(seed*131+31);
- const lay=(p,rx,h,lower=true)=>{
-  nodes.push({p:V(x+p.x*spread,p.y,z+p.z*spread),w:rx,h,phase:TAU*R(),lower});
+ const wind=TAU*((seed*.21051)%1),wx=Math.cos(wind),wz=Math.sin(wind);
+ const warp=p=>{
+  if(!form)return p;
+  const t=Math.max(0,Math.min(1,(p.y-H*.31)/(H*.62)));
+  return V(p.x*form[1]+wx*form[4]*t**1.65,p.y*form[3],p.z*form[2]+wz*form[4]*t**1.65);
  };
- const tubeB=(points,radii,t=0,palette=bark)=>tube(b,points,radii,6,seed+t,palette);
+ const lay=(raw,rx,h,lower=true)=>{
+  const p=warp(raw);
+  nodes.push({p:V(x+p.x*spread,p.y,z+p.z*spread),w:rx*(form?.[5]??1),h:h*(form?.[6]??1),phase:TAU*R(),lower});
+ };
+ const tubeB=(points,radii,t=0,palette=bark)=>tube(b,form?points.map(warp):points,radii,6,seed+t,palette);
  const palette=kind==='ginkgo'?[new Color('#7f6d54'),new Color('#78664f'),new Color('#82775d')]:
    kind==='magnolia'?[new Color('#867d6a'),new Color('#7e725e'),new Color('#8d806b')]:bark;
  const lerpV=(a,b,t)=>a.clone().lerp(b,t);
@@ -83,7 +90,7 @@ export function buildVarietyWood(scene,finish,kind,x,z,H,seed,spread=1){
  }else if(kind==='cypress'){
   // Dense upright sprays, organically narrowing around the leader.
   for(let i=0;i<8;i++){
-   const k=i/7, y=H*(.225+.101*i), w=1.19*(1-Math.pow(k,1.35)*.80), n=i>4?3:5;
+   const k=i/7, y=H*((form?.[10]===1?.26:.225)+.101*i), w=1.19*(1-Math.pow(k,form?.[10]===0?1.66:1.35)*.80), n=i>4?3:5;
    for(let j=0;j<n;j++){
     const a=seed*.4+i*GOLD+j*TAU/n,d=w*(.62+.23*R()),dx=Math.cos(a),dz=Math.sin(a);
     const o=V(lean*.53*k,y-.19,twist*k*.48), end=V(o.x+dx*d,y+.03+.26*R(),o.z+dz*d);
@@ -99,7 +106,7 @@ export function buildVarietyWood(scene,finish,kind,x,z,H,seed,spread=1){
   for(let j=0;j<10;j++){
    const a=j*GOLD+seed*.40+(R()-.5)*.24,k=j/9,dx=Math.cos(a),dz=Math.sin(a);
    const o=V(lean*.40*k,H*(.28+.46*k),twist*.31*k);
-   const r=(.85+.65*R())*(1-k*.46), end=V(o.x+dx*r,H*(.57+.32*k)+.43*R(),o.z+dz*r);
+   const r=(.85+.65*R())*(1-k*(form?.[10]===1?.61:.46)), end=V(o.x+dx*r,H*(.57+.32*k)+.43*R(),o.z+dz*r);
    const bend=lerpV(o,end,.52).add(V(dx*r*.13,-.09,dz*r*.13));
    tubeB([o,bend,lerpV(bend,end,.60),end],[.108-k*.051,.063,.034,.007],j,pal);
    for(const side of [-1,1]){
@@ -116,7 +123,7 @@ export function buildVarietyWood(scene,finish,kind,x,z,H,seed,spread=1){
   const pal=[new Color('#7f7868'),new Color('#837867'),new Color('#6d644f')];
   for(let j=0;j<7;j++){
    const a=seed*.62+j*TAU/7+(R()-.5)*.40,dx=Math.cos(a),dz=Math.sin(a), r=1.48+.65*R();
-   const y=H*(.56+.25*R()), o=V(lean*.18,H*(.25+.06*(j%3)),twist*.12);
+   const y=H*(.56+.25*R()), o=V(lean*.18,H*((form?.[10]===1?.35:.25)+.06*(j%3)),twist*.12);
    const bend=V(dx*r*.39,y-.53,dz*r*.39), end=V(dx*r,y,dz*r);
    tubeB([o,lerpV(o,bend,.45),bend,lerpV(bend,end,.54),end],[.143-j*.009,.091,.063,.038,.007],j,pal);
    for(const side of [-1,1]){

@@ -5,9 +5,10 @@ basis=(w/'planting-v1.mjs').read_text()
 trial=(Path('tools')/'build-layered-pine.py').read_text()
 a=trial.index('export function pineStudyScaffold')
 b=trial.index('\n"""',a)
-scaffold=trial[a:b].replace('root,finish,x,z,height,index){','root,finish,x,z,height,index,spread=1){')
+scaffold=trial[a:b].replace('root,finish,x,z,height,index){','root,finish,x,z,height,index,spread=1,formProfile=null){')
+scaffold=scaffold.replace('const form=Math.abs(index|0)%4','const form=(Math.abs(index|0)+(formProfile?.[10]??0))%4')
 scaffold=scaffold.replace('scale*(.88+.20*hash(key+18)),scale,scale*(.86+.21*hash(key+61))',
-                          'spread*scale*(.88+.20*hash(key+18)),scale,spread*scale*(.86+.21*hash(key+61))')
+                          'spread*scale*(.88+.20*hash(key+18))*(formProfile?.[1]??1),scale*(formProfile?.[3]??1),spread*scale*(.86+.21*hash(key+61))*(formProfile?.[2]??1)')
 (w/'planting-study-core.mjs').write_text(basis+'\n'+scaffold+'\n'+Path('tools/garden-structure.txt').read_text())
 s=(w/'walk.mjs').read_text()
 def sub(a,b):

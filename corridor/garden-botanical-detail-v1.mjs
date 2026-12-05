@@ -34,7 +34,7 @@ function plumPetal(){
  }
  return mesh(v,c);
 }
-export function attachGardenOrnament(root,finish,kind,nodes,seed){
+export function attachGardenOrnament(root,finish,kind,nodes,seed,form){
  const isMaple=kind==='maple';
  if(!leafMat){
   mapleGeo=blades();petalGeo=plumPetal();budGeo=new IcosahedronGeometry(1,1);
@@ -47,7 +47,14 @@ export function attachGardenOrnament(root,finish,kind,nodes,seed){
  const count=isMaple?33:23,group=new InstancedMesh(isMaple?mapleGeo:petalGeo,isMaple?leafMat:flowerMat,nodes.length*count);
  const buds=isMaple?null:new InstancedMesh(budGeo,new MeshStandardMaterial({color:'#e4b774',roughness:.89}),nodes.length*5);
  const colors=(isMaple?['#c95538','#984340','#d7653b','#b85234','#8d473c','#df7950']:
-   ['#ffd4c5','#f1a4a8','#fcdbc8','#ee879b','#f2c2bb']).map(s=>new Color(s));
+   ['#ffd4c5','#f1a4a8','#fcdbc8','#ee879b','#f2c2bb']).map(s=>{
+    const col=new Color(s);
+    if(form){
+     if(!isMaple&&form[10]===1)col.lerp(new Color('#fff1dc'),.53);
+     else col.offsetHSL(form[7],form[8],form[9]);
+    }
+    return col;
+   });
  const o=new Object3D(),q=new Object3D();
  for(const [j,l] of nodes.entries())for(let i=0;i<count;i++){
   const k=seed*2971+j*521+i*7,t=(i/count)*TAU*1.618+rand(k),r=.18+.82*Math.sqrt(rand(k+1));

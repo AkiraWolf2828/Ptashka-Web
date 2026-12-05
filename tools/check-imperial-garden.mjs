@@ -1,4 +1,5 @@
-import {GARDEN_ROUTES,groundcoverPlan,STONES,MOON,GAZEBO,PAVILION,nativeGardenTrees,pool,pathClearance,plantEnvelope,ROCK_PIECES,rockBlocks,gardenPavingField,SUMMER_GAZEBO,GARDEN_MONOLITHS,WALL_GARDENS,gardenTrailStyle} from '../corridor/imperial-garden-plan-v1.mjs';
+import {initTreeForms,treeSpecies,treeFormKey} from '../corridor/garden-tree-forms-v1.mjs';
+import {GARDEN_ROUTES,groundcoverPlan,STONES,GROVE_OPENING,GAZEBO,PAVILION,nativeGardenTrees,pool,pathClearance,plantEnvelope,ROCK_PIECES,rockBlocks,gardenPavingField,SUMMER_GAZEBO,GARDEN_MONOLITHS,WALL_GARDENS,gardenTrailStyle} from '../corridor/imperial-garden-plan-v1.mjs';
 import {gardenClear,gardenCurve} from '../corridor/imperial-garden-finish-v1.mjs';
 import {GARDEN_PLANTS,GARDEN_STATIONS} from '../corridor/garden-variety-v1.mjs';
 import {walkable} from '../corridor/layout-garden-study.mjs';
@@ -40,6 +41,7 @@ while(last!==reached.size){
 }
 if(reached.size!==GARDEN_ROUTES.length){console.log('DISCONNECTED', [...Array(axes.length).keys()].filter(i=>!reached.has(i)));bad++;}
 if(gardenPavingField(SUMMER_GAZEBO.x,SUMMER_GAZEBO.z)>=0||!gardenClear(SUMMER_GAZEBO.x,SUMMER_GAZEBO.z))bad++;
+if(!gardenClear(GROVE_OPENING.x,GROVE_OPENING.z-1.6)||!gardenClear(GROVE_OPENING.x,GROVE_OPENING.z+1.6)){console.log('GROVE OPENING BLOCKED');bad++;}
 for(const m of GARDEN_MONOLITHS){
  const n=m.positions.length/3,edge=new Map();
  let volume=0,base=Infinity;
@@ -61,6 +63,8 @@ for(const m of GARDEN_MONOLITHS){
 }
 console.log('CLOSED GROUNDED BOULDERS',GARDEN_MONOLITHS.length);
 const planted=groundcoverPlan(GARDEN_PLANTS);
+if(GARDEN_PLANTS.length+planted.length<2500){console.log('PLANTING COVERAGE BELOW TARGET');bad++;}
+console.log('COUNT OF PLANTED SPECIMENS AND GROUPS',GARDEN_PLANTS.length+planted.length);
 for(const g of WALL_GARDENS){
  const border=planted.filter(([x,z])=>Math.abs(1-Math.hypot((x-g.x)/g.rx,(z-g.z)/g.rz))<.32);
  if(border.length<17||gardenPavingField(g.x,g.z)<.60){
@@ -71,6 +75,14 @@ for(const [i,v] of GARDEN_STATIONS.slice(27,30).entries()){
  const x=v.x-Math.sin(v.yaw)*1.45,z=v.z-Math.cos(v.yaw)*1.45;
  if(gardenPavingField(x,z)>=0||gardenTrailStyle(x,z)[i]<.82){console.log('PAVING STYLE FAILED',i);bad++;}
 }
+const forms=initTreeForms(GARDEN_PLANTS);
+for(const k of treeSpecies){
+ const a=GARDEN_PLANTS.filter(([kind,x,z,,seed])=>kind===k&&forms.has(treeFormKey(kind,x,z,seed)));
+ const unique=new Set(a.map(([kind,x,z,,seed])=>forms.get(treeFormKey(kind,x,z,seed))[10]));
+ if(unique.size!==3){console.log('TREE FORM FAILED',k,unique.size);bad++;}
+}
+for(const k of ['iris','hosta','redleaf'])if(planted.filter(p=>p[4]===k).length<20){console.log('UNDERSTOREY FAILED',k);bad++;}
+console.log('TREE SPECIES WITH 3 DISTINCT FORMS',treeSpecies.length);
 console.log('WALL CLEARINGS',WALL_GARDENS.length,'GROUND STYLES',3);
 console.log('CONNECTED ROUTES',reached.size);
 console.log('ROUTE BAD',bad); if(process.argv.includes('--strict')&&bad)process.exitCode=1;

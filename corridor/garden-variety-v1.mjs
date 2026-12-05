@@ -2,6 +2,7 @@ import {Color,DoubleSide,Group,Mesh,MeshBasicMaterial,PlaneGeometry,SRGBColorSpa
 import {pineStudyScaffold,buildVarietyWood} from './planting-study-core.mjs';
 import {imperialPlantPlan} from './imperial-garden-plan-v1.mjs';
 import {attachGardenOrnament} from './garden-botanical-detail-v1.mjs';
+import {initTreeForms,treeFormKey} from './garden-tree-forms-v1.mjs';
 
 export const GARDEN_STATIONS=Object.freeze([
  {label:'Сосна и китайская туя',x:84.65,z:-309.40,yaw:-.018,pitch:.085},
@@ -19,7 +20,7 @@ export const GARDEN_STATIONS=Object.freeze([
  {label:'У воды • каменный мост',x:61.3,z:-338.5,yaw:-1.55,pitch:.017},
  {label:'Западный берег • беседка',x:53.0,z:-355.4,yaw:-2.68,pitch:.072},
  {label:'Каменный сад',x:94.5,z:-361.4,yaw:.812,pitch:.067},
- {label:'Роща • лунные ворота',x:119.2,z:-373.9,yaw:1.560,pitch:.038},
+ {label:'Открытая тропа в северной роще',x:119.2,z:-373.9,yaw:1.560,pitch:.038},
  {label:'Восточная аллея • павильон',x:174.1,z:-338.5,yaw:-1.55,pitch:.093},
  {label:'Северная роща',x:172,z:-382,yaw:-2.41,pitch:.062},
  {label:'Красный клён у дальней аллеи',x:180.8,z:-326.4,yaw:-1.55,pitch:.071},
@@ -33,7 +34,12 @@ export const GARDEN_STATIONS=Object.freeze([
  {label:'Полянка у южной стены',x:85.2,z:-297.05,yaw:1.765,pitch:-.16},
  {label:'Плиты у павильона',x:174.1,z:-338.5,yaw:-1.55,pitch:-.32},
  {label:'Каменная тропа у воды',x:97.22,z:-313.6,yaw:.006,pitch:-.34},
- {label:'Гравийная тропинка к беседке',x:44.75,z:-300.79,yaw:1.612,pitch:-.22}
+ {label:'Гравийная тропинка к беседке',x:44.75,z:-300.79,yaw:1.612,pitch:-.22},
+ {label:'Сосна • ярусная крона',x:192.46,z:-353.8,yaw:0.000,pitch:.10},
+ {label:'Сосна • высокая крона',x:178.87,z:-357.64,yaw:0.000,pitch:.115},
+ {label:'Сосна • изогнутая крона',x:215.96,z:-340.54,yaw:0.000,pitch:.112},
+ {label:'Хосты в тени западной рощи',x:32.0,z:-333.8,yaw:.77,pitch:-.41},
+ {label:'Ирисы у западного берега',x:61.0,z:-349.0,yaw:.355,pitch:-.31}
 ]);
 const APPROVED_PLANTS=[
  ['pine',87.5,-316.3,4.35,2],['pine',69.7,-317.8,4.05,3],
@@ -132,25 +138,26 @@ function cleanGinkgoMatte(m){
 }
 export function makeGardenVariety(scene,finish,root){
  const garden=new Group(),loader=new TextureLoader(),drawings=[],packs={};scene.add(garden);
- const vegetation={},mature={},canopies=[];
+ const vegetation={},mature={},canopies=[],forms=initTreeForms(GARDEN_PLANTS),formCounts={};
  for(const [kind,x,z,height,s,spread=1,landscape=false] of GARDEN_PLANTS){
   const local=[],treeRoot=new Group();garden.add(treeRoot);canopies.push({x,z,local,landscape,treeRoot,live:true});
-  const broad=spread>1;if(broad)mature[kind]=(mature[kind]||0)+1;
+  const broad=spread>1,form=forms.get(treeFormKey(kind,x,z,s));if(broad)mature[kind]=(mature[kind]||0)+1;
+  if(form){const q=formCounts[kind]??(formCounts[kind]=[0,0,0]);q[form[10]]++;}
   vegetation[kind]=(vegetation[kind]||0)+1;
   let nodes=[];
   if(kind==='pine'){
-   const t=pineStudyScaffold(treeRoot,finish,x,z,height,s,spread);
-   nodes=t.clusters.map((a,i)=>({p:a.p,w:(a.rx*(a.terminal?1.85:2.66)+a.rz*.48)*t.scale,
-                    h:(a.ry*.72+(a.terminal?.44:.75))*t.scale,phase:.71*i,lower:!a.terminal}));
+   const t=pineStudyScaffold(treeRoot,finish,x,z,height,s,spread,form);
+   nodes=t.clusters.map((a,i)=>({p:a.p,w:(a.rx*(a.terminal?1.85:2.66)+a.rz*.48)*t.scale*(form?.[5]??1),
+                    h:(a.ry*.72+(a.terminal?.44:.75))*t.scale*(form?.[6]??1),phase:.71*i,lower:!a.terminal}));
   }else if(kind==='peony'){
    for(let i=0;i<(landscape?3:5);i++){
     const a=GOLD*i+s*.32,r=.11+.29*Math.sqrt(i/5);
     nodes.push({p:new Vector3(x+Math.cos(a)*r,height*(.25+.065*i),z+Math.sin(a)*r),w:height*.78,h:height*.67,phase:a,lower:false});
    }
   }else{
-   nodes=buildVarietyWood(treeRoot,finish,kind,x,z,height,s,spread);
+   nodes=buildVarietyWood(treeRoot,finish,kind,x,z,height,s,spread,form);
   }
-  if(kind==='maple'||kind==='plum'){attachGardenOrnament(treeRoot,finish,kind,nodes,s);continue;}
+  if(kind==='maple'||kind==='plum'){attachGardenOrnament(treeRoot,finish,kind,nodes,s,form);continue;}
   if(broad){
    // Compact supporting layers between main branch pads. These stay
    // inside the broad silhouette and reuse the existing species atlases.
@@ -165,6 +172,7 @@ export function makeGardenVariety(scene,finish,root){
   }
   for(const [i,n] of nodes.entries()){
    const c=new Color(broad?matureTone[kind][(i+s)%3]:kind==='sophora'?(i%4===0?'#889d7a':i%4===1?'#6c836c':'#789077'):crownTone[kind][(i+s)%3]);
+   if(form)c.offsetHSL(form[7],form[8],form[9]);
    const m=new MeshBasicMaterial({color:c.clone(),alphaTest:kind==='peony'?.57:kind==='ginkgo'?.55:kind==='sophora'?.23:.27,toneMapped:false,side:DoubleSide});
    if(kind==='peony')cleanPeonyMatte(m);
    if(kind==='ginkgo')cleanGinkgoMatte(m);
@@ -184,7 +192,7 @@ export function makeGardenVariety(scene,finish,root){
   ['pine0','../pine-trial-v1/needles-0.webp'],['pine1','../pine-trial-v1/needles-1.webp'],
   ...['evergreen','flowers','ginkgo'].map(x=>[x,x+'.webp'])
  ].map(([k,url])=>loader.loadAsync('./textures/garden-variety-v1/'+url).then(t=>{t.colorSpace=SRGBColorSpace;t.anisotropy=4;packs[k]=t;})))
- .then(()=>{root.dataset.gardenVariety='ready';root.dataset.gardenPlants=JSON.stringify(vegetation);root.dataset.gardenMatureTrees=JSON.stringify(mature);root.dataset.gardenCrownLayers=JSON.stringify(drawings.reduce((m,a)=>(m[a.kind]=(m[a.kind]||0)+1,m),{}));return true;},()=>{root.dataset.gardenVariety='missing';return false;});
+ .then(()=>{root.dataset.gardenVariety='ready';root.dataset.gardenPlants=JSON.stringify(vegetation);root.dataset.gardenMatureTrees=JSON.stringify(mature);root.dataset.gardenTreeForms=JSON.stringify(formCounts);root.dataset.gardenCrownLayers=JSON.stringify(drawings.reduce((m,a)=>(m[a.kind]=(m[a.kind]||0)+1,m),{}));return true;},()=>{root.dataset.gardenVariety='missing';return false;});
  function tick(camera){
   if(!packs.pine0||!packs.pine1||!packs.flowers||!packs.evergreen||!packs.ginkgo)return;
   const x=camera.position.x,z=camera.position.z;
@@ -218,7 +226,7 @@ export function makeGardenVariety(scene,finish,root){
  }
  function nearLabel(x,z){
   let best=3.10,name=null;
-  for(const [kind,a,b] of GARDEN_PLANTS){const d=Math.hypot(a-x,b-z);if(d<best){best=d;name=names[kind];}}
+  for(const [kind,a,b,,seed] of GARDEN_PLANTS){const d=Math.hypot(a-x,b-z);if(d<best){best=d;const f=forms.get(treeFormKey(kind,a,b,seed));name=names[kind]+(f?' · '+f[0]:'');}}
   return name;
  }
  return {ready,tick,clear,nearLabel};
