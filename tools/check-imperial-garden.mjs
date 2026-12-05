@@ -1,4 +1,4 @@
-import {GARDEN_ROUTES,groundcoverPlan,STONES,MOON,GAZEBO,PAVILION,nativeGardenTrees,pool,pathClearance,plantEnvelope,ROCK_PIECES,rockBlocks} from '../corridor/imperial-garden-plan-v1.mjs';
+import {GARDEN_ROUTES,groundcoverPlan,STONES,MOON,GAZEBO,PAVILION,nativeGardenTrees,pool,pathClearance,plantEnvelope,ROCK_PIECES,rockBlocks,gardenPavingField,SUMMER_GAZEBO} from '../corridor/imperial-garden-plan-v1.mjs';
 import {gardenClear,gardenCurve} from '../corridor/imperial-garden-finish-v1.mjs';
 import {GARDEN_PLANTS,GARDEN_STATIONS} from '../corridor/garden-variety-v1.mjs';
 import {walkable} from '../corridor/layout-garden-study.mjs';
@@ -19,10 +19,26 @@ for(const r of ROCK_PIECES){
 }
 for(const {id,points} of GARDEN_ROUTES){
  const c=gardenCurve(points),n=Math.ceil(c.getLength()/.22);let misses=[];
- for(let i=0;i<=n;i++){const {x,z}=c.getPointAt(i/n);const q=check(x,z);if(q.includes(false))misses.push([i,x.toFixed(2),z.toFixed(2),q.map(Number).join('')]);}
+ for(let i=0;i<=n;i++){const {x,z}=c.getPointAt(i/n);const q=[...check(x,z),gardenPavingField(x,z)<-.16];if(q.includes(false))misses.push([i,x.toFixed(2),z.toFixed(2),q.map(Number).join('')]);}
  if(misses.length){bad+=misses.length;console.log(id,misses.length,misses.filter((m,j)=>j===0||j===misses.length-1||j%3===0));}
 }
 for(const [i,p] of GARDEN_STATIONS.entries()){
  const r=check(p.x,p.z);if(r.includes(false)){bad++;console.log('VIEW',i,p.label,r,p.x,p.z);}
 }
+const axes=GARDEN_ROUTES.map(({points})=>points.flatMap((p,i)=>{
+ if(i===points.length-1)return [p];
+ const q=points[i+1],n=Math.ceil(Math.hypot(p[0]-q[0],p[1]-q[1])/.55);
+ return Array.from({length:n},(_,j)=>[p[0]+(q[0]-p[0])*j/n,p[1]+(q[1]-p[1])*j/n]);
+}));
+const reached=new Set([0]);let last=0;
+while(last!==reached.size){
+ last=reached.size;
+ for(const i of [...reached])for(let j=0;j<axes.length;j++){
+  if(reached.has(j))continue;
+  if(axes[i].some(([x,z])=>axes[j].some(([a,b])=>Math.hypot(x-a,z-b)<1.70)))reached.add(j);
+ }
+}
+if(reached.size!==GARDEN_ROUTES.length){console.log('DISCONNECTED', [...Array(axes.length).keys()].filter(i=>!reached.has(i)));bad++;}
+if(gardenPavingField(SUMMER_GAZEBO.x,SUMMER_GAZEBO.z)>=0||!gardenClear(SUMMER_GAZEBO.x,SUMMER_GAZEBO.z))bad++;
+console.log('CONNECTED ROUTES',reached.size);
 console.log('ROUTE BAD',bad); if(process.argv.includes('--strict')&&bad)process.exitCode=1;

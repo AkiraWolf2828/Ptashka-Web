@@ -15,6 +15,8 @@ geo=(w/'layout.mjs').read_text().replace("from './grounds-v1.mjs';","from './gro
 (w/'layout-garden-study.mjs').write_text(geo)
 r=(w/'grounds-render-v1.mjs').read_text()
 r=r.replace("from './grounds-v1.mjs';","from './grounds-garden-study.mjs';")
+r=r.replace('const sortedPaving=pavingRuns(paved,[...openHoles,...grounds.formal.paving]);',
+            'const sortedPaving=pavingRuns(paved,[...openHoles,...grounds.formal.paving,grounds.courts.find(c=>c.id===\'imperial-garden\').b]);')
 r=r.replace(" for(const [i,r] of grounds.rockeries.entries()){"," for(const [i,r] of grounds.rockeries.entries()){\n  if(r.x>17&&r.x<227&&r.z> -388&&r.z< -289)continue;")
 r=r.replace(" for(const [i,t] of grounds.trees.entries()){"," for(const [i,t] of grounds.trees.entries()){\n  if(t.x>17&&t.x<227&&t.z> -388&&t.z< -289)continue;")
 a='const {x,z,a,b,w,pavilion,carved:etched,L,trimStart,trimEnd}=trimGallery(source,cornerKits);'
@@ -48,7 +50,7 @@ sub("  if(i%3===0&&w>2.65&&d>3.1)","  if(i%3===0&&w>2.65&&d>3.1&&!inImperialGard
 sub("import {makeGardenVariety,GARDEN_STATIONS} from './garden-variety-v1.mjs';","import {makeGardenVariety,GARDEN_STATIONS,GARDEN_PLANTS} from './garden-variety-v1.mjs';")
 sub("import {renderGrounds} from './grounds-render-v1.mjs';", "import {renderGrounds} from './grounds-render-garden-study.mjs';\nimport {composeImperialGarden,gardenClear} from './imperial-garden-finish-v1.mjs';\nimport {inImperialGarden} from './imperial-garden-plan-v1.mjs';")
 sub(" const finishPhase=finishPreview&&['day','dusk','night'].includes(finishQuery.get('light'))?finishQuery.get('light'):'day';"," const finishPhase=['day','dusk','night'].includes(finishQuery.get('light'))?finishQuery.get('light'):'day';")
-sub(" let botanyStation=entryView==='ginkgo'?3:entryView==='grove'?4:0;"," const areaViews={entry:10,flowers:11,bridge:12,gazebo:13,rocks:14,moon:15,pavilion:16,north:17,maple:18,plum:19};\n let botanyStation=entryView==='ginkgo'?3:entryView==='grove'?4:areaViews[entryView]??10;")
+sub(" let botanyStation=entryView==='ginkgo'?3:entryView==='grove'?4:0;"," const areaViews={entry:10,flowers:11,bridge:12,gazebo:13,rocks:14,moon:15,pavilion:16,north:17,maple:18,plum:19,summer:20,junction:21};\n let botanyStation=entryView==='ginkgo'?3:entryView==='grove'?4:areaViews[entryView]??10;")
 sub("  if(!botany.clear(x,z))return false;","  if(!botany.clear(x,z)||!gardenClear(x,z))return false;")
 sub("  if(!onWall&&!botany.clear(u,v))return false;","  if(!onWall&&(!botany.clear(u,v)||!gardenClear(u,v)))return false;")
 sub(" function tree(x,z,i,height=null,cypress=false){"," function tree(x,z,i,height=null,cypress=false){\n  if(inImperialGarden(x,z))return;")

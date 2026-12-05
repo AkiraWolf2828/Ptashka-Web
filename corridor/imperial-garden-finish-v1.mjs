@@ -1,6 +1,7 @@
 import {BufferGeometry,Float32BufferAttribute,Mesh,MeshStandardMaterial,DoubleSide,Color,
  IcosahedronGeometry,Vector3,CatmullRomCurve3,InstancedMesh,Object3D,CylinderGeometry,CanvasTexture,SRGBColorSpace,RepeatWrapping} from 'three';
-import {GARDEN_ROUTES,GAZEBO,PAVILION,MOON,BENCHES,STONES,pool,groundcoverPlan,inImperialGarden,ROCK_PIECES,rockBlocks} from './imperial-garden-plan-v1.mjs';
+import {GARDEN_ROUTES,GAZEBO,SUMMER_GAZEBO,PAVILION,MOON,BENCHES,STONES,pool,groundcoverPlan,inImperialGarden,ROCK_PIECES,rockBlocks} from './imperial-garden-plan-v1.mjs';
+import {makeGardenPaving} from './imperial-garden-paving-v1.mjs';
 
 const TAU=Math.PI*2;
 const rand=n=>{const h=Math.sin(n*17.163+.82)*43758.5453;return h-Math.floor(h);};
@@ -12,7 +13,7 @@ export function gardenClear(x,z){
  if(!inImperialGarden(x,z))return true;
  if(BENCHES.some(([a,b,r])=>{const c=Math.cos(r),s=Math.sin(r),u=x-a,v=z-b;return Math.abs(u*c-v*s)<1.30&&Math.abs(u*s+v*c)<.43;}))return false;
  if(rockBlocks(x,z))return false;
- for(const {x:a,z:b,n,r,yaw,big} of [PAVILION,GAZEBO]){
+ for(const {x:a,z:b,n,r,yaw,big} of [PAVILION,GAZEBO,SUMMER_GAZEBO]){
   if(Math.hypot(x-a,z-b)>r+.35)continue;
   const rad=r*(big?.73:.76);
   for(let i=0;i<n;i++){const t=yaw+i*TAU/n;if(Math.hypot(x-a-rad*Math.cos(t),z-b-rad*Math.sin(t))<.31)return false;}
@@ -40,20 +41,7 @@ export function composeImperialGarden({scene,block,box,cyl,surface,stone,wood,fi
   const d=Math.hypot(a-x,b-z);if(d>.002)box((x+a)/2,y,(z+b)/2,d,h,w,m,Math.atan2(z-b,a-x));
  };
  const spun=(x,z,u,v,a)=>[x+Math.cos(a)*u-Math.sin(a)*v,z+Math.sin(a)*u+Math.cos(a)*v];
- for(const [i,{points,w}] of GARDEN_ROUTES.entries()){
-  const curve=gardenCurve(points),num=Math.ceil(curve.getLength()/1.10),v=[],ix=[],colors=[];
-  for(let n=0;n<=num;n++){
-   const k=n/num,p=curve.getPointAt(k),d=curve.getTangentAt(k);
-   for(let j=0;j<=4;j++){
-    const u=j/2-1,off=u*w*(1+.05*Math.sin(n*.49+i)),edge=Math.abs(u),y=.013+i*.00013+(.006*(1-edge));
-    v.push(p.x-d.z*off,y,p.z+d.x*off);
-    const c=new Color(j%4===0?'#ada38b':'#c3b9a2').multiplyScalar(.92+.17*rand(i*541+n*7+j));
-    colors.push(c.r,c.g,c.b);
-    if(n&&j){const q=n*5+j,b=q-5;ix.push(b-1,b,q-1,b,q,q-1);}
-   }
-  }
-  place(geo(v,ix,colors),pebble);
- }
+ const paving=makeGardenPaving(scene,pebble,litDesktop);
  // View rails are broken at the existing bridge entrance; no new crossing.
  const {b,span}=pool;
  for(const q of [[b.x0,b.z0,b.x1,b.z0],[b.x0,b.z1,b.x1,b.z1],
@@ -174,16 +162,16 @@ export function composeImperialGarden({scene,block,box,cyl,surface,stone,wood,fi
   }
   cyl(x,peak+.05,z,.23,.23,copper);cyl(x,peak+.23,z,.12,.21,nightJade);
  }
- for(const o of [PAVILION,GAZEBO]){
-  const {x,z,n,yaw,r,big}=o,rad=r*(big?.73:.76),e=big?3.14:2.61;
+ for(const o of [PAVILION,GAZEBO,SUMMER_GAZEBO]){
+  const {x,z,n,yaw,r,big,summer}=o,rad=r*(big?.73:.76),e=big?3.14:summer?2.75:2.61;
   const ng=new CylinderGeometry(r*.87,r*.90,.17,n,1);ng.rotateY(Math.PI/2-yaw);
   const pl=place(ng,chalk);pl.position.set(x,-.074,z);
   for(let i=0;i<n;i++){
    const a=yaw+i*TAU/n,b=a+TAU/n,px=x+rad*Math.cos(a),pz=z+rad*Math.sin(a),
          u=x+rad*Math.cos(b),v=z+rad*Math.sin(b);
-   cyl(px,.17,pz,.235,.29,chalk);cyl(px,(e+.13)*.5,pz,.125,e-.16,red);
+   cyl(px,.17,pz,.235,.29,chalk);cyl(px,(e+.13)*.5,pz,.125,e-.16,summer?paint:red);
    cyl(px,e-.15,pz,.146,.11,nightJade);
-   slat(px,pz,u,v,e-.18,.21,.23,red);slat(px,pz,u,v,e-.06,.085,.29,paint);
+   slat(px,pz,u,v,e-.18,.21,.23,summer?timber:red);slat(px,pz,u,v,e-.06,.085,.29,paint);
    slat(px,pz,u,v,e-.31,.053,.18,copper);
    for(const s of [.14,.27,.39,.61,.73,.86]){
     const fx=px+(u-px)*s,fz=pz+(v-pz)*s;
@@ -292,5 +280,5 @@ export function composeImperialGarden({scene,block,box,cyl,surface,stone,wood,fi
  for(const rows of [shrub,blossoming,spire]){bucketsFor(rows,hedge,lush);bucketsFor(rows,leavesGeo,low);}
  bucketsFor(fern,geo(fernV,null),low);bucketsFor(grass,geo(blades,null),low);bucketsFor(flower,new IcosahedronGeometry(1,1),flora);
  return {paths:GARDEN_ROUTES.length,shrubs:patches.filter(row=>['shrub','heath','spire'].includes(row[4])).length,
-  grass:grass.length,ferns:fern.length,flowers:flower.length,stones:ROCK_PIECES.length,features:8};
+  grass:grass.length,ferns:fern.length,flowers:flower.length,stones:ROCK_PIECES.length,features:9,paving};
 }

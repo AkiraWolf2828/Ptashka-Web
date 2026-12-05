@@ -11,6 +11,7 @@ export const nativeGardenRocks=grounds.rockeries.filter(e=>inImperialGarden(e.x,
 export const pool=grounds.water.find(w=>w.id==='imperial-garden:pond');
 export const PAVILION={x:183,z:-338.5,r:4.15,n:4,yaw:Math.PI/4,big:true};
 export const GAZEBO={x:56.2,z:-348.85,r:2.99,n:8,yaw:Math.PI/8,big:false};
+export const SUMMER_GAZEBO={x:37.5,z:-294.95,r:3.26,n:6,yaw:Math.PI/6,big:false,summer:true};
 export const MOON={x:111,z:-374,angle:Math.PI/2};
 export const BENCHES=[[87.4,-359.7,.1],[104.1,-317.4,Math.PI],[178.7,-333,Math.PI/2],[202.25,-322.5,Math.PI*.20]];
 export const STONES=[
@@ -18,7 +19,7 @@ export const STONES=[
  [155,-347,1.4,2.15,1.14],[186.8,-357.1,1.13,2.42,.14],[184.8,-357.63,.93,1.87,.52],
  [43.5,-347.6,1.36,2.70,-.34],[123.9,-315.1,.95,1.50,.22]
 ];
-const nearFeature=(x,z)=>[PAVILION,GAZEBO].some(g=>D(x,z,g.x,g.z)<g.r+1.15)||
+const nearFeature=(x,z)=>[PAVILION,GAZEBO,SUMMER_GAZEBO].some(g=>D(x,z,g.x,g.z)<g.r+1.15)||
  D(x,z,MOON.x,MOON.z)<3.6||BENCHES.some(([a,b])=>D(x,z,a,b)<2.10)||
  STONES.some(([a,b,r])=>D(x,z,a,b)<r+.85);
 const waterNear=(x,z,pad=0)=>nearBox(x,z,pool.b,pad);
@@ -40,6 +41,7 @@ export const GARDEN_ROUTES=[
  {id:'north-east',w:1.10,points:[[183,-338.5],[180.1,-345.1],[176,-357.2],[172.9,-368.4],[175.4,-376.2],[172,-382],[162,-382]]},
  {id:'east-grove',w:1.05,points:[[207.9,-337],[207,-346.1],[203.6,-356.9],[199,-369.4],[197,-380.3],[189.1,-382],[172,-382]]},
  {id:'meadow-cross',w:1.12,points:[[160.3,-312.0],[170.8,-307.0],[182.3,-311.1],[191,-311.1]]},
+ {id:'summer-gazebo',w:1.02,points:[[29.0,-300.64],[31.8,-297.45],[35.0,-295.33],[37.5,-294.95],[40.6,-295.50],[43.0,-297.62],[44,-301]]},
 ];
 function distanceSegment(x,z,a,b){
  const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));
@@ -47,23 +49,54 @@ function distanceSegment(x,z,a,b){
 }
 export const gardenCurve=points=>new CatmullRomCurve3(points.map(([x,z])=>new Vector3(x,0,z)),false,'centripetal');
 const rawPath=(b)=>b.x1>17&&b.x0<227&&b.z1> -388&&b.z0< -289;
-const nativePaths=grounds.paths.filter(rawPath);
+const nativePaths=grounds.paths.filter(rawPath).map(b=>({
+ x0:Math.max(GARDEN_BOUNDS.x0,b.x0),x1:Math.min(GARDEN_BOUNDS.x1,b.x1),
+ z0:Math.max(GARDEN_BOUNDS.z0,b.z0),z1:Math.min(GARDEN_BOUNDS.z1,b.z1)
+}));
 const nativeDist=(x,z,b)=>Math.hypot(Math.max(b.x0-x,0,x-b.x1),Math.max(b.z0-z,0,z-b.z1));
 const cells=new Map(), pitch=8;
+export const PAVING_SPANS=[...nativePaths];
 const key=(x,z)=>Math.floor(x/pitch)+':'+Math.floor(z/pitch);
-for(const {w,points} of GARDEN_ROUTES){
- const c=gardenCurve(points),p=c.getSpacedPoints(Math.ceil(c.getLength()/.48)).map(q=>[q.x,q.z]);
+for(const [id,{w,points}] of GARDEN_ROUTES.entries()){
+ const c=gardenCurve(points),p=c.getSpacedPoints(Math.ceil(c.getLength()/.40)).map(q=>[q.x,q.z]);
  for(let j=1;j<p.length;j++){
-  const a=p[j-1],b=p[j],rec=[a,b,w*1.055],extent=8+w;
+  const a=p[j-1],b=p[j],rec=[a,b,w,id],extent=8+w;
+  PAVING_SPANS.push({x0:Math.min(a[0],b[0])-w-.58,x1:Math.max(a[0],b[0])+w+.58,
+                    z0:Math.min(a[1],b[1])-w-.58,z1:Math.max(a[1],b[1])+w+.58});
   for(let x=Math.floor((Math.min(a[0],b[0])-extent)/pitch);x<=Math.floor((Math.max(a[0],b[0])+extent)/pitch);x++)
    for(let z=Math.floor((Math.min(a[1],b[1])-extent)/pitch);z<=Math.floor((Math.max(a[1],b[1])+extent)/pitch);z++){
     const k=x+':'+z;if(!cells.has(k))cells.set(k,[]);cells.get(k).push(rec);
    }
  }
 }
+function rectField(x,z,b,r=0){
+ const w=(b.x1-b.x0)*.5,h=(b.z1-b.z0)*.5;
+ const qx=Math.abs(x-(b.x0+w))-w+r,qz=Math.abs(z-(b.z0+h))-h+r;
+ return Math.hypot(Math.max(qx,0),Math.max(qz,0))+Math.min(Math.max(qx,qz),0)-r;
+}
+const merge=(a,b,k)=>Math.min(a,b)-Math.max(0,k-Math.abs(a-b))**2/(4*k);
+function ribbons(x,z){
+ let d0=99,d1=99,id0=-1,id1=-1;
+ for(const [a,b,w,id] of cells.get(key(x,z))||[]){
+  const d=distanceSegment(x,z,a,b)-w;
+  if(id===id0){d0=Math.min(d,d0);}
+  else if(id===id1){
+   d1=Math.min(d,d1);
+   if(d1<d0){[d0,d1]=[d1,d0];[id0,id1]=[id1,id0];}
+  }else if(d<d0){d1=d0;id1=id0;d0=d;id0=id;}
+  else if(d<d1){d1=d;id1=id;}
+ }
+ return merge(d0,d1,.95);
+}
+export function gardenPavingField(x,z){
+ let native=99;
+ for(const b of nativePaths)native=Math.min(native,rectField(x,z,b,.23));
+ const ground=Math.max(rectField(x,z,GARDEN_BOUNDS),-rectField(x,z,pool.b));
+ const bridge=rectField(x,z,pool.span);
+ return Math.max(merge(ribbons(x,z),native,.78),Math.min(ground,bridge));
+}
 export function pathClearance(x,z){
- let d=99;
- for(const [a,b,w] of cells.get(key(x,z))||[])d=Math.min(d,distanceSegment(x,z,a,b)-w);
+ let d=gardenPavingField(x,z);
  for(const b of nativePaths)d=Math.min(d,nativeDist(x,z,b));
  return d;
 }
@@ -107,7 +140,7 @@ export const plantEnvelope=([kind,x,z,h,i,spread=1])=>
 const farFromTrees=(x,z,trees,pad)=>trees.every(t=>D(x,z,t[1],t[2])>pad);
 export function canPlace(x,z,margin=0){
  return inImperialGarden(x,z)&&groundsAt(x,z,true,false)&&!waterNear(x,z,margin)&&
- !nearFeature(x,z)&&[PAVILION,GAZEBO].every(g=>D(x,z,g.x,g.z)>g.r+.8+margin);
+ !nearFeature(x,z)&&[PAVILION,GAZEBO,SUMMER_GAZEBO].every(g=>D(x,z,g.x,g.z)>g.r+.8+margin);
 }
 const decorations=(x,z,pad)=>ROCK_PIECES.some(({x:a,z:b,a:r,b:t})=>D(x,z,a,b)<Math.max(t,r)+pad);
 function fits(row,positions,margin=.15){
@@ -141,7 +174,10 @@ const belts=[
  [28,149,-357,-296,['sophora','magnolia','pine','plum','crabapple','maple','cypress'],12],
  [96,156,-384,-344,['ginkgo','magnolia','cypress','maple','pine','ginkgo','plum'],13],
  [169,219,-384,-342,['pine','ginkgo','maple','cypress','plum','crabapple','pine'],14],
- [169,221,-336,-295,['magnolia','crabapple','sophora','plum','pine','maple','magnolia'],13]
+ [169,221,-336,-295,['magnolia','crabapple','sophora','plum','pine','maple','magnolia'],13],
+ [20,48,-332,-296,['maple','pine','magnolia','ginkgo','plum'],10],
+ [49,88,-303,-292,['crabapple','plum','maple','pine','cypress'],9],
+ [208,224,-372,-328,['pine','maple','magnolia','plum'],7]
 ];
 export function imperialPlantPlan(approved){
  const stand=positionPlants(approved);
@@ -193,6 +229,9 @@ export function groundcoverPlan(stand){
  [158,-332,9,9,34],[181,-351,10,7,33],[172,-376,9,7,34],[209,-376,11,8,36],
  [214,-344,7,12,35],[201,-308,10,7,33],[190,-317,9,8,27],[218,-303,6,7,26],
  [77,-294.4,11,4,27],[106,-301,10,7,32],[56,-319,11,8,28],[48,-331,7,8,27],
+ [25,-304.1,5.4,3.8,24],[27.5,-294.5,6.6,2.1,25],[46.9,-295.0,6.1,2.5,34],
+ [41.0,-309.4,8.5,4.7,30],[54,-304.0,12,4,29],[69.8,-296.1,12,3,33],
+ [214,-364,9.3,7.3,36],[218,-353,6.2,6.1,26],[28.5,-321,9.3,7.0,37],
  ];
  const cover=[];
  for(const [k,[x,z,rx,rz,n]] of patches.entries())for(let j=0;j<n*3;j++){
