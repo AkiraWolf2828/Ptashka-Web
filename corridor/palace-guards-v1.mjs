@@ -2,13 +2,15 @@ import {Color,Mesh,PlaneGeometry,MeshBasicMaterial,CanvasTexture,TextureLoader,S
 import {guardFrame,postProfile,profiles} from './guard-roster-v1.mjs';
 import {SHIN_HE_EYE_HEIGHT} from './character-scale-v1.mjs';
 import {normalGuardFrames,closeGuardFrames} from './guard-atlas-layout-v1.mjs';
+import {characterCloseArt,CHARACTER_DETAIL_IN,CHARACTER_DETAIL_OUT} from './character-art-v1.mjs';
 
 export function makePalaceGuards(scene,camera,main){
  const refs=new Map(),posts=[],keys=new Set(),loader=new TextureLoader();
  const closeButton=document.getElementById('escort-detail-toggle'), query=new URLSearchParams(location.search);
  const closeTrial=!!closeButton&&query.get('preview')==='guard-temple'&&query.get('detail')==='1';
  const closePages=new Map();
- let closeEnabled=closeTrial,frameTick=0;
+ const mobile=matchMedia('(any-pointer:coarse)').matches,room=mobile?3:4,nearLimit=mobile?2:3;
+ let closeEnabled=true,frameTick=0,downloads=0;
  if(closeTrial){
   closeButton.hidden=false;
   closeButton.onclick=()=>{
@@ -17,11 +19,21 @@ export function makePalaceGuards(scene,camera,main){
    closeButton.textContent=closeEnabled?'Детальный кадр':'Исходный кадр';
   };
  }
- function closePage(group){
-  let r=closePages.get(group);
+ function closePage(kit,group,needed){
+  const key=kit+':'+group, root=characterCloseArt[kit];
+  if(!root)return null;
+  let r=closePages.get(key);
   if(!r){
-   r={t:null,error:false,touched:frameTick};closePages.set(group,r);
-   read('./textures/escort-close-v1/'+group+'.webp').then(t=>r.t=t,()=>r.error=true);
+   if(downloads>=2)return null;
+   if(closePages.size>=room){
+    const old=[...closePages.entries()]
+     .filter(([k,p])=>!needed.has(k)&&!p.pending&&p.touched<frameTick-1)
+     .sort((a,b)=>a[1].touched-b[1].touched)[0];
+    if(!old)return null;
+    old[1].t?.dispose();closePages.delete(old[0]);
+   }
+   r={t:null,error:false,pending:true,touched:frameTick};closePages.set(key,r);downloads++;
+   read(root+group+'.webp').then(t=>r.t=t,()=>r.error=true).finally(()=>{r.pending=false;downloads--;});
   }
   r.touched=frameTick;return r;
  }
@@ -61,7 +73,7 @@ export function makePalaceGuards(scene,camera,main){
   const sprite=new Mesh(g,m);sprite.position.set(x,y+.012,z);sprite.visible=false;
   const shadow=new Mesh(shadowGeo,shadowMat);shadow.position.set(x,y+.028,z);shadow.rotation.y=heading;shadow.visible=false;
   scene.add(sprite,shadow);
-  posts.push({x,y,z,heading,kit,index,p,g,m,sprite,shadow,frame:-1,atlas:-1,detailPost:closeTrial&&key==='ancestral:principal'});
+  posts.push({x,y,z,heading,kit,index,p,g,m,sprite,shadow,frame:-1,atlas:-1,detailPost:closeTrial&&key==='ancestral:principal',high:false});
   return true;
  }
  function tick(sky=null){
@@ -69,10 +81,28 @@ export function makePalaceGuards(scene,camera,main){
   frameTick++;
   const reach=Math.min(camera.far,55);
   const forwardX=-Math.sin(camera.rotation.y),forwardZ=-Math.cos(camera.rotation.y);
+  // Prefer higher resolution for the nearest few visible characters. This
+  // caps decoded atlas memory even when many doors/gates have nearby posts.
+  const choices=[];
+  for(const a of posts){
+   if(!characterCloseArt[a.kit]||(closeTrial&&!closeEnabled&&a.detailPost))continue;
+   const dx=camera.position.x-a.x,dz=camera.position.z-a.z,d2=dx*dx+dz*dz;
+   const radius=a.high?CHARACTER_DETAIL_OUT:CHARACTER_DETAIL_IN;
+   if(d2>=radius*radius||Math.abs(camera.position.y-SHIN_HE_EYE_HEIGHT-a.y)>.75||(-dx*forwardX-dz*forwardZ)<-.12)continue;
+   const f=guardFrame(a.heading-Math.atan2(dx,dz),a.frame),group=closeGuardFrames[f].page;
+   choices.push({a,d2,f,group,key:a.kit+':'+group,tex:null});
+  }
+  choices.sort((a,b)=>a.d2-b.d2);choices.length=Math.min(choices.length,nearLimit);
+  const needed=new Set(choices.map(c=>c.key)),selected=new Map();
+  for(const c of choices){c.tex=closePage(c.a.kit,c.group,needed);selected.set(c.a,c);}
+  // Warm the next page only once the on-screen requests are served.
+  for(const c of choices)if(c.tex?.t&&c.f%4===0)closePage(c.a.kit,(c.group+7)%8,needed);
+  else if(c.tex?.t&&c.f%4===3)closePage(c.a.kit,(c.group+1)%8,needed);
+  const highKinds=new Set();
   for(const a of posts){
    const dx=camera.position.x-a.x,dz=camera.position.z-a.z,dy=camera.position.y-SHIN_HE_EYE_HEIGHT-a.y;
    const d2=dx*dx+dz*dz;
-   if(d2>=reach*reach||Math.abs(dy)>4.4||(-dx*forwardX-dz*forwardZ)<-2.0){a.sprite.visible=false;a.shadow.visible=false;continue;}
+   if(d2>=reach*reach||Math.abs(dy)>4.4||(-dx*forwardX-dz*forwardZ)<-2.0){a.sprite.visible=false;a.shadow.visible=false;a.high=false;continue;}
    near++;
    if(near<=35&&d2<625){for(let j=0;j<3;j++)page(a.kit,j);}
    const az=Math.atan2(dx,dz),f=guardFrame(a.heading-az,a.frame);
@@ -80,12 +110,12 @@ export function makePalaceGuards(scene,camera,main){
    const i=layout.page;
    let r=page(a.kit,i);
    if(r.error){r=page('boundary',i);failed++;}
-   if(!r.t){a.sprite.visible=false;a.shadow.visible=false;continue;}
-   if(a.detailPost&&closeEnabled&&d2<2.55*2.55){
-    const closeLayout=closeGuardFrames[f],group=closeLayout.page,hi=closePage(group);
-    if(hi.t){r=hi;layout=closeLayout;detailVisible=true;}
-    if(!hi.error&&f%4===0)closePage((group+7)%8);
-    if(!hi.error&&f%4===3)closePage((group+1)%8);
+   if(!r.t){a.sprite.visible=false;a.shadow.visible=false;a.high=false;continue;}
+   const close=selected.get(a);
+   a.high=!!close?.tex?.t;
+   if(a.high){
+    r=close.tex;layout=closeGuardFrames[f];highKinds.add(a.kit);
+    if(a.detailPost)detailVisible=true;
    }
    a.sprite.rotation.y=az;a.sprite.visible=true;a.shadow.visible=true;display++;
    if(d2<range){range=d2;nearest=a.kit+'-'+a.index+':'+f;}
@@ -101,15 +131,8 @@ export function makePalaceGuards(scene,camera,main){
    // A scene-wide tint factors lighting separately from illustrated pigments.
    a.m.color.setRGB(...a.p.shade.map((v,j)=>MathUtils.clamp(v*k[j],0,1.4)));
   }
-  if(closeTrial){
-   main.dataset.guardDetail=detailVisible?'high':'base';
-   const old=[...closePages.entries()].filter(([,p])=>p.t||p.error).sort((a,b)=>a[1].touched-b[1].touched);
-   while(old.length>3){
-    const [key,p]=old.shift();
-    if(posts.some(a=>a.m.map===p.t))continue;
-    p.t?.dispose();closePages.delete(key);
-   }
-  }
+  if(closeTrial)main.dataset.guardDetail=detailVisible?'high':'base';
+  main.dataset.guardDetailKinds=[...highKinds].join(',');
   main.dataset.guardVisible=String(display);main.dataset.guardNearest=nearest||'';
   main.dataset.guardFailed=String(failed);
  }
