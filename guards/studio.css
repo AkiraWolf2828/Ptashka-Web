@@ -1,0 +1,12 @@
+*{box-sizing:border-box}html{color-scheme:dark}body{margin:0;background:#191511;color:#eadac2;font:1rem/1.35 system-ui}
+#studio{min-height:100svh;display:grid;grid-template-columns:minmax(0,1.9fr) minmax(17rem,1fr);grid-template-rows:auto minmax(420px,1fr) auto;max-width:1260px;margin:auto;padding:20px;gap:14px}
+header,footer{grid-column:1/-1}header p{font-size:.71rem;letter-spacing:.23em;color:#d9b17c;margin:0 0 7px}h1{font:400 clamp(2rem,4vw,3rem)/1 Georgia,serif;margin:0}
+#stage{min-height:470px;position:relative;background:#322820;border:1px solid #5b4534;overflow:hidden;border-radius:.7rem;isolation:isolate}canvas{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+#view-actions{position:absolute;bottom:.65rem;left:.65rem;right:.65rem;display:flex;flex-wrap:wrap;gap:.45rem;pointer-events:none}#view-actions button{pointer-events:auto}
+#status{position:absolute;top:.35rem;left:1rem;right:1rem;pointer-events:none;color:#f0d7b6}
+button,a{font:inherit}button{border:1px solid #755a40;border-radius:6px;min-height:40px;padding:.44rem .68rem;background:#231b16f0;color:#eadac2;cursor:pointer}button:focus-visible,a:focus-visible{outline:2px solid #f3c99e;outline-offset:3px}button:hover,button[aria-pressed=true]{border-color:#d4a36f;background:#3b2b20}
+#variants{display:grid;gap:.5rem}#variants button{text-align:left;font-size:.95rem;display:flex;align-items:center;gap:.7rem}.swatch{display:inline-block;width:1.04rem;height:1.04rem;border-radius:50%;border:1px solid #ad8b75}.plum{background:#5b3644}.navy{background:#30394a}
+aside{background:#261d18;padding:1rem;border:1px solid #4f3a2f;border-radius:.7rem}.copy h2{font:400 1.65rem Georgia;margin:1.1rem 0 .45rem}.copy p{color:#e1cbb0}.copy #download{color:#f2c991;text-underline-offset:4px}.hint,footer{color:#bfa892;font-size:.86rem}
+@media(max-width:740px){#studio{padding:10px;display:flex;flex-direction:column;gap:10px}#stage{height:60svh;min-height:360px}.copy{padding-top:.2rem}#variants{grid-template-columns:repeat(2,minmax(0,1fr))}#variants button,#view-actions button{font-size:.84rem;min-height:44px}}
+
+footer a{color:#dec39d;text-underline-offset:3px}

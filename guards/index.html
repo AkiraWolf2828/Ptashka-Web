@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#191511"><title>Пташка · Дворцовая стража</title>
+<link rel="stylesheet" href="studio.css?v=1"><script defer src="studio.js?v=2"></script>
+</head>
+<body><main id="studio">
+<header><p>ПТАШКА · МАСТЕРСКАЯ ПЕРСОНАЖЕЙ</p><h1>Дворцовая стража</h1></header>
+<div id="stage">
+ <canvas id="view" aria-label="Объёмная модель стражника"></canvas>
+ <p id="status" role="status">Загружаю модель…</p>
+ <div id="view-actions" aria-label="Ракурс">
+  <button type="button" data-view="front">Спереди</button>
+  <button type="button" data-view="back">Со спины</button>
+  <button type="button" data-view="detail">Лицо и ворот</button>
+ </div>
+</div>
+<aside aria-label="Модели">
+ <div role="group" id="variants" aria-label="Пост">
+  <button type="button" data-model="plum" aria-pressed="true"><i class="swatch plum"></i>Женское крыло</button>
+  <button type="button" data-model="navy" aria-pressed="false"><i class="swatch navy"></i>У кабинета Ка Мина</button>
+ </div>
+ <div class="copy">
+  <h2 id="model-name">Страж женского крыла</h2>
+  <p id="about">Сливовый халат, приглушённый нефрит на вороте и манжетах, чёрная тканевая шапка.</p>
+  <p class="hint">Проведи по модели, чтобы повернуть её. Колесо или щипок приближают.</p>
+  <a id="download" href="guard-plum.glb" download>Скачать модель GLB</a>
+ </div>
+</aside>
+<footer>Два образца формы. Отдельная сцена, не меняет игру и сохранения. <a href="credits.txt">Сведения о моделях</a></footer>
+</main></body></html>
