@@ -4,7 +4,7 @@ import {pineStudyScaffold,buildVarietyWood} from './planting-study-core.mjs';
 export const GARDEN_STATIONS=Object.freeze([
  {label:'Сосны и цветы у пруда',x:96.35,z:-306.98,yaw:0,pitch:.055},
  {label:'Магнолии и цветущие яблони',x:96.35,z:-309.45,yaw:-.018,pitch:.055},
- {label:'Плакучая софора и бамбук',x:114.00,z:-309.50,yaw:.25,pitch:.055}
+ {label:'Плакучая софора и бамбук',x:114.00,z:-308.32,yaw:.38,pitch:.092}
 ]);
 const PLANTS=[
  ['pine',87.5,-316.3,4.35,2],['pine',69.7,-317.8,4.05,3],
@@ -65,7 +65,7 @@ export function makeGardenVariety(scene,finish,root){
    nodes=buildVarietyWood(garden,finish,kind,x,z,height,s);
   }
   for(const [i,n] of nodes.entries()){
-   const c=new Color(kind==='ginkgo'?'#f0ebc9':kind==='sophora'?'#dce4c5':kind==='cypress'?'#d9e3dd':'#f0ebdd');
+   const c=new Color(kind==='ginkgo'?'#f0ebc9':kind==='sophora'?(i%4===0?'#889d7a':i%4===1?'#6c836c':'#789077'):kind==='cypress'?'#d9e3dd':'#f0ebdd');
    const m=new MeshBasicMaterial({color:c.clone(),alphaTest:kind==='sophora'?.23:.27,toneMapped:false,side:DoubleSide});
    const mesh=new Mesh(bowed(n.w,n.h),m);mesh.position.copy(n.p);mesh.rotation.order='YXZ';mesh.visible=false;
    garden.add(mesh);
@@ -103,7 +103,7 @@ export function makeGardenVariety(scene,finish,root){
   }
  }
  function clear(x,z){
-  return PLANTS.every(([kind,a,b])=>kind==='peony'||Math.hypot(a-x,b-z)>(kind==='bamboo'?.31:.37));
+  return PLANTS.every(([kind,a,b])=>kind==='peony'||Math.hypot(a-x,b-z)>(kind==='bamboo'?.31:kind==='sophora'?.55:.37));
  }
  function nearLabel(x,z){
   let best=3.10,name=null;

@@ -40,13 +40,47 @@ export function buildVarietyWood(scene,finish,kind,x,z,H,seed){
   return nodes;
  }
  const lean=(R()-.52)*.85,twist=(R()-.48)*.53;
- const stem=[V(0,-.046,0),V(.09*lean,H*.22,.08*twist),V(lean*.53,H*.53,-twist*.48),V(lean,H*.79,twist*.77),V(lean*.83,H*.94,twist)];
- tubeB(stem,[.20,.172,.12,.064,.019],0,palette);
+ const sophora=kind==='sophora';
+ const stem=sophora?
+  [V(0,-.045,0),V(-.15,H*.145,.085),V(.04,H*.32,.16),V(.26,H*.52,-.04),V(.14,H*.75,-.16)]:
+  [V(0,-.046,0),V(.09*lean,H*.22,.08*twist),V(lean*.53,H*.53,-twist*.48),V(lean,H*.79,twist*.77),V(lean*.83,H*.94,twist)];
+ const oldBark=sophora?[new Color('#605248'),new Color('#4b423b'),new Color('#695a49')]:palette;
+ tubeB(stem,sophora?[.40,.325,.302,.173,.035]:[.20,.172,.12,.064,.019],0,oldBark);
  for(let i=0;i<5;i++){
-  const a=i*1.26+seed*.42,e=.39+.34*R(),t=V(Math.cos(a)*e,-.026,Math.sin(a)*e);
-  tubeB([V(0,.19,0),lerpV(stem[0],t,.47).add(V(0,.05,0)),t],[.116,.061,.009],i,palette);
+  const a=i*1.26+seed*.42,e=(sophora?.71:.39)+.34*R(),t=V(Math.cos(a)*e,-.026,Math.sin(a)*e);
+  tubeB([V(0,.19,0),lerpV(stem[0],t,.47).add(V(0,.05,0)),t],sophora?[.24,.104,.015]:[.116,.061,.009],i,oldBark);
  }
- if(kind==='cypress'){
+ if(sophora){
+  // The head is a low, broad, asymmetric dome. Pendulous shoots start
+  // over the bent scaffold, not from a single tuft at the top.
+  for(let i=0;i<8;i++){
+   const a=seed*.61+i*TAU/8+(R()-.5)*.24,dx=Math.cos(a),dz=Math.sin(a);
+   const r=H*(.51+.105*R()), lift=.751+.127*R()-.034*dx;
+   const o=stem[i%3===0?1:2];
+   const p=(u,v)=>V(dx*r*u+.14*Math.sin(i+u*5),H*v,dz*r*u-.12*Math.sin(i+u*4));
+   const elbow=p(.37,lift-.24),arch=p(.71,lift-.106),tip=p(1,lift-.235);
+   tubeB([o,p(.16,lift-.38),elbow,arch,tip],[.165+.044*R(),.128,.087,.033,.004],i,oldBark);
+   for(const side of [-1,1]){
+    const u=.61+R()*.12,shoulder=p(u,lift-.101);
+    const bend=shoulder.clone().add(V(-dz*.56*side,.06,dx*.56*side));
+    const fall=tip.clone().add(V(-dz*.53*side,-.58-R()*.44,dx*.53*side));
+    tubeB([elbow,shoulder,bend,fall],[.073,.056,.034,.005],i+side,oldBark);
+    lay(p(u,lift+.012),1.6+R()*.40,H*(.32+.045*R()),true);
+    lay(fall.clone().add(V(0,-H*(.105+.065*R()),0)),1.21+R()*.46,H*(.50+.14*R()),false);
+   }
+   lay(p(.41,lift+.062),1.74+R()*.38,H*.305,true);
+   lay(tip.clone().add(V(0,-.24-R()*.21,0)),1.39+R()*.29,H*(.47+.06*R()),false);
+  }
+  for(let i=0;i<8;i++){
+   const a=seed*.61+(i+.50)*TAU/8, r=H*(.31+.075*Math.sin(i*GOLD+seed));
+   lay(V(Math.cos(a)*r,H*(.60+.044*Math.sin(i+seed)),Math.sin(a)*r),
+       1.52+R()*.33,H*(.42+.065*R()),false);
+  }
+  for(let i=0;i<7;i++){
+   const a=i*GOLD+seed*.275, r=.53+.93*R();
+   lay(V(Math.cos(a)*r,H*(.88+.06*R())-.12*r,Math.sin(a)*r),1.59+R()*.70,H*(.30+.055*R()),i<4);
+  }
+ }else if(kind==='cypress'){
   for(let i=0;i<8;i++){
    const y=H*(.37+.074*i),w=(1.03-i*.097),n=i>4?2:3;
    for(let j=0;j<n;j++){
@@ -58,24 +92,24 @@ export function buildVarietyWood(scene,finish,kind,x,z,H,seed){
   }
   lay(V(lean,H*.95,.08),1.04,1.27,false);
  }else{
-  const arch=kind==='sophora',ginkgo=kind==='ginkgo',mag=kind==='magnolia';
-  const n=arch?7:ginkgo?8:7,baseRadius=arch?2.16:ginkgo?1.88:mag?1.76:2.22;
+  const ginkgo=kind==='ginkgo',mag=kind==='magnolia';
+  const n=ginkgo?8:7,baseRadius=ginkgo?1.88:mag?1.76:2.22;
   for(let j=0;j<n;j++){
    const a=seed*.58+j*GOLD+(R()-.5)*.51,k=Math.floor(j*.49)%3+1;
    const o=stem[k],r=baseRadius*(.65+.37*R())*(1-j*.034),dx=Math.cos(a),dz=Math.sin(a);
-   const y=H*(arch?.74+.16*R():.57+.32*(j/n)+.105*R());
-   const mid=V(o.x+dx*r*.58,Math.max(o.y+.15,y-(arch?.08:.29)),o.z+dz*r*.55);
+   const y=H*(.57+.32*(j/n)+.105*R());
+   const mid=V(o.x+dx*r*.58,Math.max(o.y+.15,y-.29),o.z+dz*r*.55);
    const end=V(o.x+dx*r,y,o.z+dz*r);
    tubeB([o,lerpV(o,mid,.44).add(V(0,.10,0)),mid,end],[.12-j*.007,.071,.040,.008],j,palette);
    for(let k=0;k<2;k++){
     const a2=a+(k===0?-.92:.73),b=lerpV(mid,end,.24+k*.33),rr=.29+.42*R();
     const tip=b.clone().add(V(Math.cos(a2)*rr,.16+.15*R(),Math.sin(a2)*rr));
     tubeB([b,lerpV(b,tip,.61),tip],[.031,.016,.005],j+k,palette);
-    lay(tip.clone().add(V(0,arch?-.48:.13,0)),(mag?1.27:1.55)+R()*.42,arch?1.71+R()*.44:mag?1.22:1.25,arch===false&&k===1);
+    lay(tip.clone().add(V(0,.13,0)),(mag?1.27:1.55)+R()*.42,mag?1.22:1.25,k===1);
    }
-   lay(end.clone().add(V(0,arch?-.61:.16,0)),1.54+R()*.49,arch?2.27:1.31,!arch);
+   lay(end.clone().add(V(0,.16,0)),1.54+R()*.49,1.31,true);
   }
-  if(!arch)lay(stem.at(-1),ginkgo?1.91:1.54,1.32,true);
+  lay(stem.at(-1),ginkgo?1.91:1.54,1.32,true);
  }
  if(!galleryBark){
   galleryBark=new MeshStandardMaterial({map:barkTexture(),vertexColors:true,roughness:.97});finish.register('plain',[galleryBark]);
