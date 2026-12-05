@@ -15,7 +15,7 @@ sub("import {makePalacePlanting} from './planting-v1.mjs';","import {makePalaceP
 sub(" const items=[];const independent=[],planting=makePalacePlanting(scene,finish,litDesktop);",""" const items=[];const independent=[],planting=makePalacePlanting(scene,finish,litDesktop);
  const botany=makeGardenVariety(scene,finish,main),nextBotany=$('garden-next'),botanyLabel=$('garden-plant');
  let botanyStation=0;
- botany.ready.then(ok=>{ $('garden-status').textContent=ok?'Императорский сад • новые посадки':'Рисованная зелень не загрузилась'; });""")
+ botany.ready.then(ok=>{ $('garden-status').textContent=ok?GARDEN_STATIONS[botanyStation].label:'Рисованная зелень не загрузилась'; });""")
 sub(" function travelClear(x,z){"," function travelClear(x,z){\n  if(!botany.clear(x,z))return false;")
 sub(" const cleanLanding=(u,v,onWall)=>{"," const cleanLanding=(u,v,onWall)=>{\n  if(!onWall&&!botany.clear(u,v))return false;")
 sub(" const patioPreview=plantingPreview||finishPreview||guardPreview||query.get('preview')==='patrol'||query.get('preview')==='ring'||query.get('preview')==='umen'||query.get('preview')==='ladies'||query.get('preview')==='service'||query.get('preview')==='carving'||query.get('preview')==='formal'||query.get('preview')==='palace';"," const patioPreview=true;")

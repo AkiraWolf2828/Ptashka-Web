@@ -9,7 +9,7 @@ export function buildVarietyWood(scene,finish,kind,x,z,H,seed){
    kind==='magnolia'?[new Color('#867d6a'),new Color('#7e725e'),new Color('#8d806b')]:bark;
  const lerpV=(a,b,t)=>a.clone().lerp(b,t);
  if(kind==='bamboo'){
-  const stalk=[new Color('#83925d'),new Color('#596d51'),new Color('#9a9d64')];
+  const stalk=[new Color('#667b47'),new Color('#40583b'),new Color('#828b48')];
   for(let i=0;i<11;i++){
    const a=i*GOLD+seed*.68,d=.19+.56*R(),v=Math.cos(a)*d,u=Math.sin(a)*d,g=H*(.74+.34*R()),sway=.38+R()*.38;
    const pts=[V(v,-.01,u),V(v+Math.cos(a)*.045,g*.38,u+Math.sin(a)*.062),
@@ -81,35 +81,77 @@ export function buildVarietyWood(scene,finish,kind,x,z,H,seed){
    lay(V(Math.cos(a)*r,H*(.88+.06*R())-.12*r,Math.sin(a)*r),1.59+R()*.70,H*(.30+.055*R()),i<4);
   }
  }else if(kind==='cypress'){
+  // Dense upright sprays, organically narrowing around the leader.
   for(let i=0;i<8;i++){
-   const y=H*(.37+.074*i),w=(1.03-i*.097),n=i>4?2:3;
+   const k=i/7, y=H*(.225+.101*i), w=1.19*(1-Math.pow(k,1.35)*.80), n=i>4?3:5;
    for(let j=0;j<n;j++){
-    const a=seed*.4+i*GOLD+j*TAU/n,d=w*(.56+.25*R());
-    const p=V(lean*i*.13+Math.cos(a)*d,y+R()*.18,Math.sin(a)*d);
-    tubeB([V(lean*i*.13,y-.16,0),lerpV(V(lean*i*.13,y-.16,0),p,.61),p],[.081-i*.005,.035,.006],i+j,palette);
-    lay(p,1.10+w*.70,1.00+w*.35,i<5);
+    const a=seed*.4+i*GOLD+j*TAU/n,d=w*(.62+.23*R()),dx=Math.cos(a),dz=Math.sin(a);
+    const o=V(lean*.53*k,y-.19,twist*k*.48), end=V(o.x+dx*d,y+.03+.26*R(),o.z+dz*d);
+    const rise=V(end.x+dx*.13,end.y+.26+.22*R(),end.z+dz*.13);
+    tubeB([o,lerpV(o,end,.54).add(V(0,-.09,0)),end,rise],[.075-i*.006,.045,.02,.004],i+j,palette);
+    lay(rise,.69+w*.69,.88+w*.68,i<5&&j%2===0);
    }
   }
-  lay(V(lean,H*.95,.08),1.04,1.27,false);
+  lay(V(lean*.80,H*.965,twist),.76,1.01,true);
+ }else if(kind==='ginkgo'){
+  // Fan-leaf clusters in ascending tiers, with a continuous young crown.
+  const pal=[new Color('#716354'),new Color('#837665'),new Color('#666050')];
+  for(let j=0;j<10;j++){
+   const a=j*GOLD+seed*.40+(R()-.5)*.24,k=j/9,dx=Math.cos(a),dz=Math.sin(a);
+   const o=V(lean*.40*k,H*(.28+.46*k),twist*.31*k);
+   const r=(.85+.65*R())*(1-k*.46), end=V(o.x+dx*r,H*(.57+.32*k)+.43*R(),o.z+dz*r);
+   const bend=lerpV(o,end,.52).add(V(dx*r*.13,-.09,dz*r*.13));
+   tubeB([o,bend,lerpV(bend,end,.60),end],[.108-k*.051,.063,.034,.007],j,pal);
+   for(const side of [-1,1]){
+    const q=lerpV(bend,end,side>0?.68:.39);
+    const tip=q.clone().add(V(-dz*.40*side+dx*.23,.21+.23*R(),dx*.40*side+dz*.23));
+    tubeB([q,lerpV(q,tip,.45),tip],[.036,.016,.004],j+side,pal);
+    lay(tip,1.12+.40*R(),.99+.37*R(),side>0&&j<7);
+   }
+   lay(end.clone().add(V(0,.15,0)),1.29+.37*R(),1.14+.24*R(),j%2===0);
+  }
+  lay(stem.at(-1),1.35,1.16,true);
+ }else if(kind==='magnolia'){
+  // A rounded crown on a low fork; the creamy flowers sit on outer tips.
+  const pal=[new Color('#7f7868'),new Color('#837867'),new Color('#6d644f')];
+  for(let j=0;j<7;j++){
+   const a=seed*.62+j*TAU/7+(R()-.5)*.40,dx=Math.cos(a),dz=Math.sin(a), r=1.48+.65*R();
+   const y=H*(.56+.25*R()), o=V(lean*.18,H*(.25+.06*(j%3)),twist*.12);
+   const bend=V(dx*r*.39,y-.53,dz*r*.39), end=V(dx*r,y,dz*r);
+   tubeB([o,lerpV(o,bend,.45),bend,lerpV(bend,end,.54),end],[.143-j*.009,.091,.063,.038,.007],j,pal);
+   for(const side of [-1,1]){
+    const q=lerpV(bend,end,side>0?.65:.40),d=.38+.25*R();
+    const tip=q.clone().add(V(-dz*d*side+dx*.16,.16+.49*R(),dx*d*side+dz*.16));
+    tubeB([q,lerpV(q,tip,.55),tip],[.037,.021,.004],j+side,pal);
+    lay(tip,1.18+.43*R(),1.10+.35*R(),side<0);
+   }
+   lay(end.clone().add(V(0,.12,0)),1.48+.43*R(),1.19+.23*R(),true);
+  }
+  for(let j=0;j<4;j++){
+   const a=j*GOLD+seed*.14;
+   lay(V(Math.cos(a)*.69,H*(.83+.08*R()),Math.sin(a)*.69),1.55+.41*R(),1.20+.22*R(),j%2===0);
+  }
  }else{
-  const ginkgo=kind==='ginkgo',mag=kind==='magnolia';
-  const n=ginkgo?8:7,baseRadius=ginkgo?1.88:mag?1.76:2.22;
-  for(let j=0;j<n;j++){
-   const a=seed*.58+j*GOLD+(R()-.5)*.51,k=Math.floor(j*.49)%3+1;
-   const o=stem[k],r=baseRadius*(.65+.37*R())*(1-j*.034),dx=Math.cos(a),dz=Math.sin(a);
-   const y=H*(.57+.32*(j/n)+.105*R());
-   const mid=V(o.x+dx*r*.58,Math.max(o.y+.15,y-.29),o.z+dz*r*.55);
-   const end=V(o.x+dx*r,y,o.z+dz*r);
-   tubeB([o,lerpV(o,mid,.44).add(V(0,.10,0)),mid,end],[.12-j*.007,.071,.040,.008],j,palette);
-   for(let k=0;k<2;k++){
-    const a2=a+(k===0?-.92:.73),b=lerpV(mid,end,.24+k*.33),rr=.29+.42*R();
-    const tip=b.clone().add(V(Math.cos(a2)*rr,.16+.15*R(),Math.sin(a2)*rr));
-    tubeB([b,lerpV(b,tip,.61),tip],[.031,.016,.005],j+k,palette);
-    lay(tip.clone().add(V(0,.13,0)),(mag?1.27:1.55)+R()*.42,mag?1.22:1.25,k===1);
+  // Crabapple: uneven fanning limbs and clusters at different levels.
+  const pal=[new Color('#645544'),new Color('#726353'),new Color('#655548')];
+  for(let j=0;j<8;j++){
+   const a=seed*.52+j*GOLD+(R()-.5)*.58,dx=Math.cos(a),dz=Math.sin(a);
+   const r=(1.03+.67*R())*(j%3===0?1.26:1), y=H*(.51+.33*R());
+   const o=V(lean*.18,H*(.23+.055*(j%4)),twist*.12),bend=V(dx*r*.42,y-.27,dz*r*.42);
+   const end=V(dx*r,y,dz*r);
+   tubeB([o,lerpV(o,bend,.51).add(V(-dz*.10,-.1,dx*.10)),bend,lerpV(bend,end,.60),end],[.136-j*.007,.097,.061,.033,.005],j,pal);
+   for(const side of [-1,1]){
+    const q=lerpV(bend,end,side>0?.63:.36),r2=.38+.48*R();
+    const tip=q.clone().add(V(-dz*r2*side+dx*.23,.02+.45*R(),dx*r2*side+dz*.23));
+    tubeB([q,lerpV(q,tip,.49).add(V(0,-.11,0)),tip],[.037,.023,.004],j+side,pal);
+    lay(tip,1.15+.40*R(),.88+.39*R(),side>0);
    }
-   lay(end.clone().add(V(0,.16,0)),1.54+R()*.49,1.31,true);
+   lay(end.clone().add(V(0,.11,0)),1.37+.54*R(),.97+.16*R(),j%2===0);
   }
-  lay(stem.at(-1),ginkgo?1.91:1.54,1.32,true);
+  for(let j=0;j<5;j++){
+   const a=j*GOLD+seed*.18;
+   lay(V(Math.cos(a)*.78,H*(.73+.16*R()),Math.sin(a)*.78),1.30+.54*R(),1.01+.30*R(),j%2===0);
+  }
  }
  if(!galleryBark){
   galleryBark=new MeshStandardMaterial({map:barkTexture(),vertexColors:true,roughness:.97});finish.register('plain',[galleryBark]);
