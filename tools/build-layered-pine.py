@@ -13,9 +13,19 @@ export function pineStudyScaffold(root,finish,x,z,height,index){
  t.scale.set(scale*(.88+.20*hash(key+18)),scale,scale*(.86+.21*hash(key+61)));t.updateMatrix();
  stem.setMatrixAt(0,t.matrix);stem.instanceMatrix.needsUpdate=true;stem.computeBoundingSphere();
  stem.castShadow=true;stem.receiveShadow=true;root.add(stem);
- const clusters=planPine(seed).caps.filter((a,i)=>i%4===1||i%4===3||i===36)
-   .map(a=>({...a,p:a.p.clone().applyMatrix4(t.matrix)}));
- return {clusters,scale};
+ const design=planPine(seed);
+ // Retain the original crowns at their anchors and fill every structural
+ // branch tip. This includes the secondary forks that the old odd-only
+ // sampling skipped. Nothing is added at the trunk and root shoulders.
+ const crowns=design.caps.filter((a,i)=>i%4===1||i%4===3||i===36)
+   .map(a=>({...a,p:a.p.clone(),terminal:false}));
+ const tips=design.arms.map(a=>{
+   const main=a.pts.length===4,p=a.pts.at(-1),direction=p.clone().sub(a.pts.at(-2)).normalize();
+   return {p:p.clone().addScaledVector(direction,.035).add(V(0,.044,0)),
+    tip:p.clone(),rx:main?.48:.35,ry:main?.25:.19,rz:main?.42:.31,terminal:true};
+ });
+ const clusters=[...crowns,...tips].map(a=>({...a,p:a.p.applyMatrix4(t.matrix),tip:a.tip?.applyMatrix4(t.matrix)}));
+ return {clusters,scale,terminals:tips.length};
 }
 """
 (w/'planting-study-core.mjs').write_text(p)
@@ -44,6 +54,7 @@ b=a+"""
  pineStudy.ready.then(ok=>{
   main.dataset.pineTrial=ok?'ready':'fallback';
   main.dataset.pineLayers=String(pineStudy.layers);
+  main.dataset.pineTips=String(pineStudy.terminals);
   if(ok){compareButton.disabled=false;switchPine(true);studyHelp.hidden=true;}
   else studyHelp.textContent='Рисованные слои не загрузились. Оставлена прежняя сосна.';
  });"""

@@ -26,15 +26,17 @@ export function makeLayeredPine(scene,finish,root){
  const trunk=pineStudyScaffold(group,finish,STUDY.x,STUDY.z,STUDY.height,STUDY.index);
  // Drawings are anchored as individual boughs, offset in world depth.
  // The lower plane on each major bough is fixed and prevents paper-thin
- // overhead views. The strongest 19 positions follow the original scaffold.
+ // overhead views. Both the largest pads and the small terminal sprays
+ // follow the original scaffold footprint.
  for(const node of trunk.clusters){
   const n=points.length,pigment=new Color(n%3===0?'#e4e6d3':n%3===1?'#f4efd6':'#efeedc');
   const mat=new MeshBasicMaterial({color:pigment.clone(),toneMapped:false,alphaTest:.29,side:DoubleSide});
   const under=mat.clone();
-  const w=(node.rx*2.26+node.rz*.49)*trunk.scale,h=(node.ry*.69+.63)*trunk.scale;
+  const w=(node.terminal?node.rx*1.74+node.rz*.37:node.rx*2.88+node.rz*.54)*trunk.scale;
+  const h=(node.terminal?node.ry*.73+.37:node.ry*1.01+.72)*trunk.scale;
   const front=new Mesh(surface(w,h),mat);front.position.copy(node.p);front.receiveShadow=true;group.add(front);
   const bottom=new Mesh(surface(w*.88,h*.94),under);bottom.position.copy(node.p).add(new Vector3(0,-h*.19,0));
-  bottom.rotation.set(-1.28,n*.26,-.13*Math.sin(n));bottom.receiveShadow=true;group.add(bottom);
+  bottom.rotation.order='YXZ';bottom.rotation.set(-1.25,n*.26,-.10*Math.sin(n));bottom.receiveShadow=true;group.add(bottom);
   points.push({front,bottom,mat,under,pigment,n,uvFront:front.geometry.attributes.uv.array.slice(),uvBottom:bottom.geometry.attributes.uv.array.slice(),frame:-1});
  }
  const ready=Promise.all([0,1].map(n=>loader.loadAsync('./textures/pine-trial-v1/needles-'+n+'.webp').then(t=>{
@@ -68,5 +70,5 @@ export function makeLayeredPine(scene,finish,root){
    a.frame=f;
   }
  }
- return {group,ready,tick,layers:points.length};
+ return {group,ready,tick,layers:points.length,terminals:trunk.terminals};
 }
