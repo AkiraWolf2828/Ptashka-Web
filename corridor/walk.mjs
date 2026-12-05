@@ -1,3 +1,4 @@
+import {galleryCover,legacyCovered} from './gallery-cover-v1.mjs';
 import {recoverResidential} from './residential-blocks-v1.mjs';
 import {safeRitualPoint} from './formal-v1.mjs';
 import {makeLadiesGalleryStyle} from './ladies-gallery-v1.mjs';
@@ -747,11 +748,13 @@ function start(){
   overlay(tree.x,.019,tree.z,2.14,shadow,false,.67,.34);
  }
 
- const streetLamp=makeStreetLantern({block,surface,stone,wood});
- function lanternStand(x,z){
-  streetLamp(x,z);
-  overlay(x,.028,z,3.63,glow,true,.77);
+ const streetModel=makeStreetLantern({block,surface,stone,wood});
+ const legacyCanopies=[],legacyStands=[],inGallery=galleryCover(grounds.galleries);
+ function streetLamp(x,z,elevation=0){
+  if(elevation<3&&(inGallery(x,z,.22)||legacyCovered(legacyCanopies,x,z)))return false;
+  streetModel(x,z,elevation);return true;
  }
+ function lanternStand(x,z){legacyStands.push([x,z]);}
  for(const [x,z] of innerYard.posts)lanternStand(x,z);
  const R=residencePlan.bounds,rx=R.x1+.19,rn=R.z0-.18,rs=R.z1+.18;
  // Covered connection deliberately turns away from the public axis.
@@ -788,6 +791,7 @@ function start(){
  // Draw the union once at each height, so adjoining legs of the passage do
  // not put coplanar floors or ceiling panels over each other at the turn.
  function layerUnion(areas,y,depth,mat){
+  if(y>3)legacyCanopies.push(...areas);
   const cuts=axis=>Array.from(new Set(areas.flatMap(a=>[a[axis+'0'],a[axis+'1']]))).sort((a,b)=>a-b);
   const xs=cuts('x'),zs=cuts('z');
   for(let i=1;i<xs.length;i++)for(let j=1;j<zs.length;j++){
@@ -1267,6 +1271,7 @@ function start(){
   // One continuous range and one roof, not a row of freestanding suites.
   const rangeX=(G.x0+G.x1)*.5,rangeW=G.x1-G.x0;
   const sharedZ=(O.z0+B.z0)*.5,sharedD=B.z0-O.z0;
+  legacyCanopies.push({x0:G.x0-.40,x1:G.x1+.40,z0:O.z0-.26,z1:B.z0+.26});
   passageWall(G.x0,O.z0,G.x1,O.z0,true);
   passageWall(G.x0,O.z0,G.x0,G.z0,true);
   passageWall(G.x1,O.z0,G.x1,G.z0,true);
@@ -1301,6 +1306,7 @@ function start(){
   for(const [x,z] of p.lamps)lanternStand(x,z);
   for(const [x,z] of p.pillars)column(x,z,3.54);
   const a=p.hall;
+  legacyCanopies.push({x0:a.x-a.w/2-.48,x1:a.x+a.w/2+.48,z0:a.z-a.d/2-.09,z1:a.z+a.d/2+.09});
   ladiesStyle.segment(a.x-a.w/2+.19,a.z,a.x+a.w/2-.19,a.z,a.d*.5-.28,4.045,{blush:true});
   groundPaving.push({x0:a.x-a.w/2,x1:a.x+a.w/2,z0:a.z-a.d/2,z1:a.z+a.d/2});
   for(const sign of [-1,1]){
@@ -1325,6 +1331,7 @@ function start(){
   boxArea(apron,-.197,.19,localSkirt);
  }
  makeShinHall();makeShinYard();makeWaitingCourt();
+ for(const [x,z] of legacyStands)if(streetLamp(x,z))overlay(x,.028,z,3.63,glow,true,.77);
  flushPaving();
  flushWallSkirts();
  const legacyItemCount=items.length;

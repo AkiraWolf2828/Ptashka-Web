@@ -1,3 +1,4 @@
+import {galleryRunRoof,galleryCornerRoof} from './gallery-roof-v1.mjs';
 import {grounds,sceneBox} from './grounds-v1.mjs';
 import {galleryJunctions,trimGallery} from './gallery-junction-v1.mjs';
 import {pavingRuns} from './paving-v1.mjs';
@@ -328,20 +329,15 @@ export function renderGrounds(d){
   if(royal)for(let j=0;j<4;j++)box(x,base+.105+(j*.198),z+d/2+1.4-j*.26,Math.min(w*.31,23),.24+j*.15,.36,limestone);
  }
  const cornerKits=galleryJunctions(grounds.galleries);
- for(const {x,z,r,carved,arms} of cornerKits.values()){
-  const y=3.54,m=carved?bracket:tile,v=[],idx=[];
-  const sides=[[-r,-r,-r,r],[-r,r,r,r],[r,r,r,-r],[r,-r,-r,-r]];
-  for(const [i,[a,b,c,d]] of sides.entries()){
-   const seam=(arms[i]+.075)*.44/r;
-   for(const [k,h] of [[-1,0],[-seam,.354],[0,.68],[seam,.354]]){
-    const t=(k+1)/2;
-    v.push(x+a+(c-a)*t,y+(arms[i]?h:0),z+b+(d-b)*t);
-   }
-   if(!arms[i])span(x+a,z+b,x+c,z+d,.12,.16,y-.05,eave);
-  }
-  v.push(x,y+.685,z);
-  for(let i=0;i<16;i++)idx.push(i,(i+1)%16,16);
-  meshPaving(v,idx,m);
+ // One solid scaled roof per run plus one solid joint at each turn.
+ // No thin one-sided triangles or mismatched stacked sloping boxes.
+ const drawGalleryRoof=(faces,mat)=>{
+  for(const [name,face] of Object.entries(faces))if(face.idx.length)
+   meshPaving(face.v,face.idx,name==='top'?mat:name==='fascia'?eave:innerCeil,face.uv);
+ };
+ for(const corner of cornerKits.values()){
+  const {x,z,r,carved,arms}=corner;
+  drawGalleryRoof(galleryCornerRoof(corner),carved?bracket:tile);
   box(x,3.43,z,2*r,.16,2*r,innerCeil);
   if(carved)ladiesStyle.corner(x,z,r,arms);
   for(const [sx,ix] of [[-1,0],[1,2]])for(const [sz,iz] of [[-1,3],[1,1]]){
@@ -353,26 +349,18 @@ export function renderGrounds(d){
  }
  for(const source of grounds.galleries){
   const {x,z,a,b,w,pavilion,carved:etched,L,trimStart,trimEnd}=trimGallery(source,cornerKits);
-  if(L<((trimStart||trimEnd)? .56 : 2.2))continue;
+  if(L<.56)continue;
   const angle=Math.atan2(z-b,a-x),mx=(a+x)/2,mz=(b+z)/2;
-  const q=(Number(trimStart)-Number(trimEnd))*.409,c=Math.cos(angle),s=Math.sin(angle);
-  const roofLength=L-(Number(trimStart)+Number(trimEnd))*.818;
-  if(roofLength>.1)roof(mx+q*c,mz-q*s,roofLength,pavilion?5.3:w*2+.15,3.54,pavilion?1.14:.68,etched?bracket:tile,angle);
-  else{
-   const v=[],idx=[],r=w+.745,k=(w+.075)*.44;
-   for(const [u,h] of [[-r,0],[-k,.354],[0,.68],[k,.354],[r,0]]){
-    const shiftX=s*u,shiftZ=c*u;
-    v.push(x+shiftX,3.54+h,z+shiftZ,a+shiftX,3.54+h,b+shiftZ);
-   }
-   for(let i=0;i<8;i+=2)idx.push(i,i+2,i+1,i+1,i+2,i+3);
-   meshPaving(v,idx,etched?bracket:tile);
-  }
+  drawGalleryRoof(galleryRunRoof({...source,x,z,a,b,L,trimStart,trimEnd}),etched?bracket:tile);
   box(mx,3.43,mz,L+(trimStart||trimEnd?0:.04),.16,w*2+.37,innerCeil,angle);
   if(etched)ladiesStyle.segment(x,z,a,b,w,3.35,{blush:(x%2)>1});
   for(const s of [-1,1]){
    const off=(w+.11)*s;
    box(mx+Math.sin(angle)*off,3.31,mz+Math.cos(angle)*off,L+(trimStart||trimEnd?0:.23),.17,.22,post,angle);
   }
+  // A tiny terminal link is part of the overhead span, not a second
+  // free-standing portico with doubled columns or a hanging lamp.
+  if(L<2.1)continue;
   const N=Math.max(1,Math.ceil(L/(pavilion?2.8:5.7)));
   for(let i=0;i<=N;i++){
    const u=(i+.07)/(N+.14);
