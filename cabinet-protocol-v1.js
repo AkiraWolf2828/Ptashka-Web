@@ -98,7 +98,23 @@ window.PTASHKA_PROTOCOL=(()=>{
   function pick(text,action,minor=false){
    const b=document.createElement('button');b.type='button';b.textContent=text;
    if(minor)b.className='protocol-quiet';
-   b.onclick=action;choices.append(b);
+   // Handle touchend itself: after a stage drag Chromium can omit the
+   // synthesized click. Prevent a second, retargeted click after repaint.
+   let start=null;
+   b.addEventListener('touchstart',e=>{
+    if(e.touches.length!==1){start=null;return;}
+    const t=e.changedTouches[0];start={id:t.identifier,x:t.clientX,y:t.clientY};
+   },{passive:true});
+   b.addEventListener('touchcancel',()=>{start=null;});
+   b.addEventListener('touchend',e=>{
+    const p=start,t=e.changedTouches[0];start=null;
+    if(!p||!t||t.identifier!==p.id||Math.hypot(t.clientX-p.x,t.clientY-p.y)>11||
+       !b.contains(document.elementFromPoint(t.clientX,t.clientY)))return;
+    if(e.cancelable)e.preventDefault();
+    action();
+   },{passive:false});
+   b.onclick=action;
+   choices.append(b);
   }
   function paint(){
    const a=state();stage.dataset.audiencePhase=a.phase;paintGaze();
@@ -129,6 +145,8 @@ window.PTASHKA_PROTOCOL=(()=>{
   }
   stage.addEventListener('pointerdown',e=>{
    if(e.button!==0||drag||state().phase==='released')return;
+   suppress=0;
+   if(e.target.closest?.('#panel,button,input,summary'))return;
    const g=state().gaze;drag={id:e.pointerId,x:e.clientX,y:e.clientY,gx:g.x,gy:g.y,moved:false};
   });
   stage.addEventListener('pointermove',e=>{

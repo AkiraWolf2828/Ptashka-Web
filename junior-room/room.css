@@ -118,3 +118,8 @@ body{background:#100b09}
  .panel button:not(#close-action){min-height:40px;padding:5px 8px}
  .hint{max-width:57vw}.status{font-size:.72rem}
 }
+
+/* Keep the physical cup target clear of the action card in wide views. */
+@media(min-aspect-ratio:1001/1000){
+ #junior-scene[data-pose=table] .panel{left:auto;right:max(10px,env(safe-area-inset-right));transform:none;width:min(420px,43vw)}
+}

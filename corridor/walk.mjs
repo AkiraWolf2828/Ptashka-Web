@@ -1367,7 +1367,10 @@ function start(){
  for(let j=0;j<items.length;j++){
   const it=items[j];
   it.newGround=j>=legacyItemCount;
-  const cell=!it.newGround?'original':Math.floor(it.x/68)+','+Math.floor(it.z/68);
+  const width=it.newGround?68:32;
+  // Bound legacy geometry too: a view of one room must not draw the full wing.
+  // Keep the layer in the key: the old transforms use a different Euler order.
+  const cell=(it.newGround?'grounds:':'original:')+Math.floor(it.x/width)+','+Math.floor(it.z/width);
   const k=it.g.id+'-'+it.m.id+'-'+cell;
   if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(it);
  }

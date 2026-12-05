@@ -31,16 +31,20 @@ export function bridgeAt(links,x,z){
 }
 export function ritualExterior(id,b,kit,out){
  const d=details[id];if(!d)return false;
- const {track,edge,gate,hall,lawn,trees,rockeries,lanterns,keypoints}=kit;
+ const {track,edge,gate,hall,lawn,trees,rockeries,lanterns,keypoints,exits}=kit;
  const x=(b.x0+b.x1)*.5,z=(b.z0+b.z1)*.5,depth=b.z1-b.z0,w=b.x1-b.x0;
- const split=b.z0+depth*.615,fx=b.z0+depth*.49;
+ const split=b.z0+depth*.615,fx=b.z0+depth*.49,west=id==='ancestral'?Math.max(x-w*.36,291.5):x-w*.36;
  out.ritual.push({id,b,x,z,split,...d});
  hall(id+':principal',rect(x-w*.305,b.z0+4.4,x+w*.305,b.z0+Math.min(18,depth*.252)),'royal','s',true);
  for(const k of [-1,1]){
-  const X=x+k*w*.31,gx=x+k*w*.40;
+  const X=x+k*w*.31,gx=k<0?west:x+w*.36;
   hall(id+':wing:'+k,rect(X-3.1,b.z1-depth*.24,X+3.1,b.z1-3.4),'ritual','n',false);
-  track([[gx,b.z0+depth*.41],[gx,b.z1-11.2]],1.73,'ceremony',true);
-  track([[gx,fx],[x,fx]],1.38,'ceremony');
+  // Align the passage to the actual opening in the division wall. The
+  // covered segments end either side of the gate canopy instead of through it.
+  track([[gx,b.z0+depth*.41],[gx,split-3.3]],1.25,'ceremony',true);
+  track([[gx,split-3.3],[gx,split+3.3]],1.23,'ceremony');
+  track([[gx,split+3.3],[gx,b.z1-depth*.24-1.6]],1.25,'ceremony',true);
+  track([[gx,fx],[x,fx]],1.29,'ceremony');
   lanterns.push([x+k*5.1,split+3.46],[x+k*5.1,split-5.3]);
   if(id!=='ancestral'){
    const gx=x+k*w*.215;
@@ -51,12 +55,16 @@ export function ritualExterior(id,b,kit,out){
    const p={x:x+k*6.6,z:fx-2.4,r:.66};out.ritualObjects.push({...p,kind:'bronze'});
   }
  }
- {const west=id==='ancestral'?Math.max(x-w*.36,291.5):x-w*.36;
- edge(b.x0,split,b.x1,split,[{at:x,half:1.43},{at:west,half:1.43},{at:x+w*.36,half:1.43}],2.24,.46);
+ {edge(b.x0,split,b.x1,split,[{at:x,half:1.43},{at:west,half:1.43},{at:x+w*.36,half:1.43}],2.24,.46);
  for(const [a,k] of [[x,'axis'],[west,'west'],[x+w*.36,'east']])gate(id+':inner:'+k,d.back,a,split,'z',1,false);}
  track([[x,b.z0+depth*.274],[x,b.z1]],2.62,'ceremony');
- const at=b.z1-Math.min(11,depth*.25);
- track([[b.x0,at],[x,at],[b.x1,at]],1.46,'ceremony');
+ const at=b.z1-(id==='ancestral'?5:Math.min(11,depth*.25));
+ const bypass=b.z1-1.56;
+ for(const k of [-1,1]){
+  if(!exits.includes(k<0?'w':'e'))continue;
+  const e=k<0?b.x0:b.x1,side=e-k*2.15;
+  track([[e,at],[side,at],[side,bypass],[x,bypass]],1.13,'ceremony');
+ }
  keypoints.push({id:id+':ritual-front',x,z:split+7},{id:id+':ritual-back',x,z:fx-3.1});
  return true;
 }

@@ -94,7 +94,7 @@ function district(id,label,r,exits='sn',style='residence'){
   fitService(id,b,{hall,track,galleries,lawn,trees,lanterns,keypoints},service,serviceProps);
   return b;
  }
- if(ritualExterior(id,b,{track,edge,gate,hall,lawn,trees,rockeries,lanterns,keypoints},formal))return b;
+ if(ritualExterior(id,b,{track,edge,gate,hall,lawn,trees,rockeries,lanterns,keypoints,exits},formal))return b;
  keypoints.push({id,x,z:b.z1-4});
  if(style==='garden')return b;
  if(style==='plaza')return b;
@@ -166,7 +166,7 @@ for(const [id,name,y,w,d] of [
 }
 formal.links=formalTerraces(terraces,162);
 formal.paving.push(box(265,478,517,819));
-for(const [x,z,id] of [[107,298,'west-promenade'],[216,298,'east-promenade']]){
+for(const [x,z,id] of [[100,298,'west-promenade'],[224,298,'east-promenade']]){
  track([[x,295],[x,124]],2.15,'ceremony',true);
  keypoints.push({id,x,z});
 }
@@ -218,9 +218,9 @@ const yardList=[
 ];
 for(const v of yardList)district(...v);
 const formalWalks=[
- [[46,272],[46,309],[162,309],[286,309],[286,270]],
- [[322.5,149],[322.5,111],[318,111],[318,10],[352,10],[352,-4]],
- [[252,-4],[226,-4],[226,25],[169,25]],
+ [[46,272],[49,272],[49,309],[162,309],[282,309],[282,270],[286,270]],
+ [[322.5,149],[322.5,111],[318,111],[318,10],[352.8,10],[352.8,-4],[352,-4]],
+ [[252,-4],[248,-4],[248,25],[169,25]],
  [[216,124],[252,124],[252,112],[286,112]]
 ];
 for(const line of formalWalks)track(line,1.81,'ceremony');

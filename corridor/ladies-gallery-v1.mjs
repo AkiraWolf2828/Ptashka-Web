@@ -135,5 +135,18 @@ export function makeLadiesGalleryStyle({box,block,cyl,surface,wood,stone,boxG}){
   box(x,h-.16,z,.31,.167,.35,teal);
   box(x,h-.035,z,.39,.085,.42,carved);
  }
- return {segment,column};
+ function corner(x,z,r,arms,ceiling=3.35){
+  const reach=Math.min(r-.21,1.56),length=2*reach;
+  box(x,ceiling-.032,z,length,.053,length,glazed[0]);
+  for(const [i,[dx,dz,angle]] of [[-1,0,Math.PI/2],[0,1,0],[1,0,Math.PI/2],[0,-1,0]].entries()){
+   box(x+dx*reach,ceiling-.084,z+dz*reach,length+.07,.08,.105,carved,angle);
+   if(!arms[i]){
+    box(x+dx*(r-.22),ceiling-.18,z+dz*(r-.22),2*r-.43,.22,.11,scroll,angle);
+    for(const k of [-1,0,1]){
+     block(x+dx*(r-.25)+dz*k*.67,ceiling-.37,z+dz*(r-.25)-dx*k*.67,.61,.151,.48,carved,angle,openwork);
+    }
+   }
+  }
+ }
+ return {segment,column,corner};
 }
