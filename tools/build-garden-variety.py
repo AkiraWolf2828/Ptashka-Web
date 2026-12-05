@@ -14,7 +14,7 @@ def sub(a,b):
 sub("import {makePalacePlanting} from './planting-v1.mjs';","import {makePalacePlanting} from './planting-study-core.mjs';\nimport {makeGardenVariety,GARDEN_STATIONS} from './garden-variety-v1.mjs';")
 sub(" const items=[];const independent=[],planting=makePalacePlanting(scene,finish,litDesktop);",""" const items=[];const independent=[],planting=makePalacePlanting(scene,finish,litDesktop);
  const botany=makeGardenVariety(scene,finish,main),nextBotany=$('garden-next'),botanyLabel=$('garden-plant');
- let botanyStation=0;
+ let botanyStation=new URLSearchParams(location.search).get('view')==='ginkgo'?3:0;
  botany.ready.then(ok=>{ $('garden-status').textContent=ok?GARDEN_STATIONS[botanyStation].label:'Рисованная зелень не загрузилась'; });""")
 sub(" function travelClear(x,z){"," function travelClear(x,z){\n  if(!botany.clear(x,z))return false;")
 sub(" const cleanLanding=(u,v,onWall)=>{"," const cleanLanding=(u,v,onWall)=>{\n  if(!onWall&&!botany.clear(u,v))return false;")

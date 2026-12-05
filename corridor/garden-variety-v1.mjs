@@ -72,6 +72,26 @@ function cleanPeonyMatte(m){
  };
  m.customProgramCacheKey=()=> 'peony-matte-v1';
 }
+// Pale backing is visible through overlapping ginkgo cards when the
+// cream-colored antialias fringe survives the cutout. Treat this
+// separately from peonies, preserving the opaque golden leaf pigments.
+function cleanGinkgoMatte(m){
+ m.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+   #ifdef USE_MAP
+    vec4 leafSample=texture2D(map,vMapUv);
+    float yellowPeak=max(leafSample.r,leafSample.g);
+    float blueRatio=leafSample.b/max(yellowPeak,0.001);
+    float paper=smoothstep(0.48,0.72,blueRatio)*smoothstep(0.43,0.73,yellowPeak);
+    float cutout=paper*(1.0-smoothstep(0.87,0.99,leafSample.a));
+    leafSample.a*=1.0-0.44*cutout;
+    leafSample.rgb*=mix(vec3(1.0),vec3(0.75,0.79,0.52),cutout);
+    diffuseColor*=leafSample;
+   #endif
+  `);
+ };
+ m.customProgramCacheKey=()=> 'ginkgo-matte-v1';
+}
 export function makeGardenVariety(scene,finish,root){
  const garden=new Group(),loader=new TextureLoader(),drawings=[],packs={};scene.add(garden);
  const vegetation={};
@@ -92,8 +112,9 @@ export function makeGardenVariety(scene,finish,root){
   }
   for(const [i,n] of nodes.entries()){
    const c=new Color(kind==='sophora'?(i%4===0?'#889d7a':i%4===1?'#6c836c':'#789077'):crownTone[kind][(i+s)%3]);
-   const m=new MeshBasicMaterial({color:c.clone(),alphaTest:kind==='peony'?.57:kind==='sophora'?.23:.27,toneMapped:false,side:DoubleSide});
+   const m=new MeshBasicMaterial({color:c.clone(),alphaTest:kind==='peony'?.57:kind==='ginkgo'?.55:kind==='sophora'?.23:.27,toneMapped:false,side:DoubleSide});
    if(kind==='peony')cleanPeonyMatte(m);
+   if(kind==='ginkgo')cleanGinkgoMatte(m);
    const mesh=new Mesh(bowed(n.w,n.h),m);mesh.position.copy(n.p);mesh.rotation.order='YXZ';mesh.visible=false;
    garden.add(mesh);
    let underneath=null,uv2=null;
