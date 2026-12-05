@@ -2,7 +2,7 @@ import {grounds,sceneBox} from './grounds-v1.mjs';
 import {pavingRuns} from './paving-v1.mjs';
 
 export function renderGrounds(d){
- const {box,block,cyl,meshPaving,surface,stone,wood,meadowMap,waterMap,boxG,sphere,shutGate,guardModel,red,plinth,pavingMat,scene,addGardenPondLife,fullTrees,rockShape}=d;
+ const {box,block,cyl,meshPaving,surface,stone,wood,meadowMap,waterMap,boxG,sphere,shutGate,door,guardModel,red,plinth,pavingMat,scene,addGardenPondLife,fullTrees,rockShape}=d;
  const earth=surface('#8a8167',meadowMap,1,0,{emissive:'#5c5941',emissiveIntensity:.23});
  const grass=surface('#899a70',meadowMap,1,0,{emissive:'#485438',emissiveIntensity:.30});
  const paving=pavingMat;
@@ -54,7 +54,7 @@ export function renderGrounds(d){
    }
   }
  }
- for(const r of grounds.walls)wall(r);
+ for(const r of grounds.walls)if(!r.umen)wall(r);
  // Frame the unaltered old wings with walls interrupted at the four real
  // connectors. The masks in the collision model are never silent barriers.
  const reserved=grounds.reserves, xs=[...new Set(reserved.flatMap(a=>[a.x0,a.x1]))].sort((a,b)=>a-b),zs=[...new Set(reserved.flatMap(a=>[a.z0,a.z1]))].sort((a,b)=>a-b);
@@ -285,7 +285,115 @@ export function renderGrounds(d){
    }
   }
  }
+ const U=grounds.umen;
+ const gateBrick=surface('#894535',stone,.89,0,{emissive:'#532219',emissiveIntensity:.23});
+ const archStone=surface('#98816a',stone,.93,0,{emissive:'#33261b',emissiveIntensity:.13});
+ const vermilion=surface('#9e4b36',wood,.78,0,{emissive:'#57251a',emissiveIntensity:.21});
+ const bronzeTrim=surface('#c59756',wood,.69);
+ for(const r of grounds.walls.filter(r=>r.umen)){
+  span(r.x,r.z,r.a,r.b,8.52,r.d,0,gateBrick);
+  span(r.x,r.z,r.a,r.b,.64,r.d+.30,-.025,foot);
+  span(r.x,r.z,r.a,r.b,.115,r.d+.32,.62,limestone);
+  span(r.x,r.z,r.a,r.b,.34,r.d+.40,8.43,cap);
+ }
+ for(const g of U.portals){
+  const front=g.axis==='z',d=front?U.base.d:U.wing.d;
+  const R=1.43,y0=3.54,N=18;
+  // Cut the rounded silhouette into the depth of the passage and
+  // face it with separate radial stone blocks at both ends.
+  const v=[],idx=[],uv=[];
+  const point=(u,y,z)=>[g.x+(front?u:z),y,g.z+(front?z:u)];
+  const quad=(p,rev,down=false)=>{
+   const n=v.length/3;
+   for(const a of p){v.push(...a);uv.push((a[front?0:2])/4.24,(down?a[front?2:0]:a[1])/4.24);}
+   idx.push(...(rev?[n,n+2,n+1,n+1,n+2,n+3]:[n,n+1,n+2,n+1,n+3,n+2]));
+  };
+  for(let i=0;i<N;i++){
+   const a=-R*Math.cos(Math.PI*i/N),b=-R*Math.cos(Math.PI*(i+1)/N);
+   const ha=y0+Math.sqrt(Math.max(0,R*R-a*a)),hb=y0+Math.sqrt(Math.max(0,R*R-b*b)),t=d*.5;
+   for(const s of [-1,1])quad([point(a,ha,s*t),point(b,hb,s*t),point(a,8.77,s*t),point(b,8.77,s*t)],(s<0)===front);
+   quad([point(a,ha,-t),point(b,hb,-t),point(a,ha,t),point(b,hb,t)],!front,true);
+  }
+  meshPaving(v,idx,gateBrick,uv);
+  for(const s of [-1,1]){
+   const plane=s*(d*.5+.011);
+   for(const q of [-1,1]){
+    const x=g.x+(front?q*1.57:plane),z=g.z+(front?plane:q*1.57);
+    box(x,1.80,z,front?.28:.28,3.54,front?.23:.33,archStone);
+    box(x,3.51,z,.39,.19,.39,limestone);
+   }
+   for(let i=0;i<15;i++){
+    const a=(i+.5)*Math.PI/15,r=R+.16,u=r*Math.cos(a),y=y0+r*Math.sin(a);
+    const x=g.x+(front?u:plane),z=g.z+(front?plane:u);
+    block(x,y,z,.312,.329,.205,i===7?limestone:archStone,front?0:-Math.PI/2,boxG,0,a);
+   }
+   const z=g.z+(front?plane*1.027:0),x=g.x+(front?0:plane*1.03);
+   for(const off of [-2.4,2.4]){
+    box(x+(front?off:0),3.49,z+(front?0:off),.35,.48,.35,paper);
+    box(x+(front?off:0),3.77,z+(front?0:off),.46,.079,.46,eave);
+   }
+  }
+  door([g.x,g.z,front?0:Math.PI/2],{outer:true,open:true});
+ }
+ // Three front portals beneath a long central hall; roofed wings look
+ // onto the approach, with an open, uninterrupted walk along the crest.
+ function galleryHall(x,z,w,d,y,angle=0,main=false){
+  const at=(u,v)=>[x+Math.cos(angle)*u+Math.sin(angle)*v,z-Math.sin(angle)*u+Math.cos(angle)*v];
+  const count=main?11:5,h=main?5.3:3.85;
+  box(x,y+.10,z,w+.70,.21,d+.55,foot,angle);
+  box(x,y+h+.035,z,w+.57,.21,d+.52,innerCeil,angle);
+  for(const side of [-1,1])for(let i=0;i<=count;i++){
+   const u=(i/count-.5)*w,[a,b]=at(u,side*d*.44);
+   cyl(a,y+h*.50,b,main?.21:.16,h,vermilion);
+   box(a,y+.17,b,.66,.29,.66,limestone,angle);
+   const v=side*d*.453;
+   if(i===0)for(const [ht,mat] of [[h-.22,bracket],[h+.105,bronzeTrim],[h+.28,eave]]){
+    const [j,k]=at(0,v);box(j,y+ht,k,w+.47,.135,.32,mat,angle);
+   }
+   for(const off of [-.22,.22]){
+    const [j,k]=at(u+off,side*(d*.45+.09));box(j,y+h-.38,k,.185,.34,.52,bracket,angle);
+   }
+   if((i%2===1&&i!==count)||(!main&&i===2)){
+    const [j,k]=at(u+.77,side*d*.44);box(j,y+h-1.11,k,.32,.49,.32,paper,angle);
+    box(j,y+h-.815,k,.37,.09,.38,eave,angle);
+   }
+  }
+  roof(x,z,w,d,y+h+.31,main?2.36:1.55,roofGold,angle,true);
+  if(main){
+   box(x,y+h+1.66,z,w*.82,1.68,d*.66,panel,angle);
+   roof(x,z,w*.88,d*.73,y+h+2.42,2.19,roofGold,angle,true);
+   const [a,b]=at(0,d*.47);
+   box(a,y+h-.52,b,4,.83,.31,bracket,angle);
+   box(a,y+h-.52,b+.17,3.44,.52,.06,bronzeTrim,angle);
+  }
+ }
+ galleryHall(162,521,48.8,12.42,8.79,0,true);
+ for(const x of [122,202]){
+  galleryHall(x,528,19.5,6.45,8.77,Math.PI/2);
+  galleryHall(x,543,12.1,10.48,8.77,0);
+  roof(x,543,10.2,8.8,14.4,1.8,roofGold,Math.PI/2,true);
+ }
+ // Limestone apron along the bank, with rail breaks only where people
+ // actually cross the moat and the five Inner Golden Water bridges.
+ const A=U.apron;
+ for(const [x,z,a,b] of [[A.x0,529,A.x0,A.z1],[A.x1,529,A.x1,A.z1],
+  [A.x0,A.z1,159.55,A.z1],[164.45,A.z1,A.x1,A.z1]])
+  span(x,z,a,b,.56,.47,-.29,foot);
+ for(const z of [442.3,460.7]){
+  let from=124;
+  for(const x of U.bridgeXs){
+   const gap=x===162?4.04:3.10;
+   if(x-gap>from)railEdge(from,z,x-gap,z,.015);
+   from=x+gap;
+  }
+  railEdge(from,z,200,z,.015);
+ }
+ for(const z of [473,484,495,505])for(const x of [132.2,191.8]){
+  box(x,.15,z,.55,.27,.54,limestone);cyl(x,1.28,z,.086,2.25,vermilion);
+  box(x,2.42,z,.39,.56,.38,paper);box(x,2.76,z,.59,.11,.58,tile);
+ }
  for(const g of grounds.gates){
+  if(g.monument==='umen')continue;
   const angle=g.axis==='x'?Math.PI/2:0;
   shutGate(g.x,g.z,angle,g.connected,{id:g.id,label:g.label,requires:g.requires||[]});
   if(g.id==='taihe-gate'||g.id==='inner-gate'){
@@ -358,15 +466,24 @@ export function renderGrounds(d){
   }
   span(x,z,a,b,.095,.24,.68,limestone);
  }
- for(const {b,axis,overMoat} of grounds.bridges){
+ for(const {b,axis,overMoat,id} of grounds.bridges){
   const x=(b.x0+b.x1)/2,z=(b.z0+b.z1)/2,w=b.x1-b.x0,d=b.z1-b.z0;
   box(x,-.17,z,w,.36,d,foot);tiles([b],[],.023,paving);
   for(const s of [-1,1]){
    if(axis==='z'){
     const u=x+s*(w*.5-.14);
-    span(u,b.z0,u,b.z1,.12,.17,.57,limestone);
-    const N=overMoat?Math.ceil(d/2.5):7;
-    for(let i=0;i<N;i++)box(u,.287,b.z0+(i+.5)*d/N,.22,.58,.22,limestone);
+    const ceremonial=id.startsWith('golden-water-');
+    span(u,b.z0,u,b.z1,ceremonial?.145:.12,ceremonial?.24:.17,.57,limestone);
+    if(ceremonial)span(u,b.z0,u,b.z1,.16,.28,.05,archStone);
+    const N=overMoat?Math.ceil(d/2.5):ceremonial?11:7;
+    for(let i=0;i<N;i++){
+     const z=b.z0+(i+.5)*d/N;
+     box(u,.287,z,ceremonial?.26:.22,.58,ceremonial?.24:.22,limestone);
+     if(ceremonial){
+      box(u,.695,z,.30,.15,.29,limestone);
+      if(i===0||i===N-1){box(u,.52,z,.39,1.05,.40,foot);cyl(u,1.10,z,.18,.20,limestone);}
+     }
+    }
    }else{
     const v=z+s*(d*.5-.13);
     span(b.x0,v,b.x1,v,.12,.17,.57,limestone);

@@ -129,9 +129,9 @@ function start(){
  const pavingMat=surface('#c6c1b6',pavingMap,.94);
  const bridgeMat=surface('#bcb7aa',pavingMap,.92);
  const groundPaving=[],pavingHoles=[];
- function meshPaving(v,idx,mat=pavingMat){
-  const g=new BufferGeometry(),uv=[];
-  for(let i=0;i<v.length;i+=3)uv.push(v[i]/4.24,-v[i+2]/4.24);
+ function meshPaving(v,idx,mat=pavingMat,customUV=null){
+  const g=new BufferGeometry(),uv=customUV||[];
+  if(!customUV)for(let i=0;i<v.length;i+=3)uv.push(v[i]/4.24,-v[i+2]/4.24);
   g.setIndex(idx);g.setAttribute('position',new Float32BufferAttribute(v,3));
   g.setAttribute('uv',new Float32BufferAttribute(uv,2));g.computeVertexNormals();
   const mesh=new Mesh(g,mat);mesh.receiveShadow=litDesktop;scene.add(mesh);
@@ -1325,7 +1325,7 @@ function start(){
  flushWallSkirts();
  const legacyItemCount=items.length;
  const fullTrees=[];
- const fullPondLife=renderGrounds({box,block,cyl,meshPaving,surface,stone,wood,meadowMap,waterMap,boxG,sphere,shutGate,guardModel,red,plinth,pavingMat,scene,addGardenPondLife,fullTrees,rockShape});
+ const fullPondLife=renderGrounds({box,block,cyl,meshPaving,surface,stone,wood,meadowMap,waterMap,boxG,sphere,shutGate,door,guardModel,red,plinth,pavingMat,scene,addGardenPondLife,fullTrees,rockShape});
 
 
  const leaf=['#2e3b2b','#3e543c','#4d6448','#344e46','#67714e','#263d36'].map(c=>surface(c,null,1));const twig=new IcosahedronGeometry(1,1),treeBark=beam.clone();
@@ -1395,9 +1395,10 @@ function start(){
  scene.updateMatrixWorld(true);
  let {x,z,yaw}=palace.route.spawn,pitch=-.037,upper=false,joyX=0,joyY=0,last=0,look=null,stickId=null,near=false,hintTime=0;
  const progress=window.PTASHKA_PROGRESS,query=new URLSearchParams(location.search),saved=progress?.read();
- const patioPreview=query.get('preview')==='patrol'||query.get('preview')==='ring';
+ const patioPreview=query.get('preview')==='patrol'||query.get('preview')==='ring'||query.get('preview')==='umen';
  if(patioPreview){x=208;z=-394.5;yaw=0;}
  if(query.get('preview')==='ring'){x=20;z=491;yaw=Math.PI;}
+ if(query.get('preview')==='umen'){x=162;z=567;yaw=0;}
  if(!patioPreview&&query.get('start')==='umen'){x=162;z=514;yaw=0;}
  if(!patioPreview&&query.get('from')!=='cabinet'&&(query.get('resume')==='1'||saved?.active==='walk')){
   const w=saved?.walk;

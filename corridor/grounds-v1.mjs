@@ -1,3 +1,4 @@
+import {umen} from './umen-v1.mjs';
 import {patrol,patrolSite,patrolHeight} from './patrol-v1.mjs';
 // Orthogonal, continuous first-person plan. Authored in the map's metre grid;
 // the conversion preserves the original cabinet/wings and all saved positions.
@@ -224,7 +225,8 @@ road([[581,417],[607,417],[607,475]],2.25,'cross',true);
 const river=box(42,875,711,892);
 water.push({id:'bridges',b:river});
 for(const px of [362,376.5,391,405.5,420]){
- const b=box(px-2.8,872,px+2.8,895);
+ const half=px===391?3.72:2.8;
+ const b=box(px-half,872,px+half,895);
  bridges.push({id:'golden-water-'+px,b,axis:'z'});paths.push(b);
 }
 road([[31,870],[721,870]],2.6,'riverbank');
@@ -233,21 +235,43 @@ for(const [id,p,q,axis] of [['north-gate',391,7,'z'],['south-gate',391,953,'z'],
  const [x,z]=toWorld([p,q]);
  const g=gate(id,{'north-gate':'Северные ворота','south-gate':'Южные ворота Умэнь','west-gate':'Западные ворота','east-gate':'Восточные ворота'}[id],x,z,axis,id==='south-gate'||id==='east-gate'?-1:1,true);
  g.perimeter=true;
+ if(id==='south-gate')Object.assign(g,umen.fronts[1],{monument:'umen'});
  keypoints.push({id,x:x+(axis==='x'?(id==='west-gate'?4:-4):0),z:z+(axis==='z'?(id==='north-gate'?4:-4):0)});
 }
 edge(-222,-425,517,-425,[{at:162,half:1.43}],8.7,4.2);
-edge(-222,521,517,521,[{at:162,half:1.43}],8.7,4.2);
+edge(-222,521,umen.base.x0,521,[],8.7,4.2);
+edge(umen.base.x1,521,517,521,[],8.7,4.2);
+function umenEdge(...args){
+ const start=walls.length;edge(...args);
+ for(const w of walls.slice(start))w.umen=true;
+}
+umenEdge(umen.base.x0,521,umen.base.x1,521,umen.fronts.map(p=>({at:p.x,half:1.43})),8.77,umen.base.d);
+for(const p of umen.side)umenEdge(p.x,umen.wing.z0,p.x,umen.wing.z1,[{at:p.z,half:1.43}],8.77,umen.wing.d);
+for(const p of [...umen.fronts.filter(o=>o.id!=='south-gate'),...umen.side]){
+ const g=gate(p.id,p.label,p.x,p.z,p.axis,p.axis==='x'?(p.x<162?-1:1):-1,true);
+ g.monument='umen';
+ keypoints.push({id:p.id,x:p.x,z:p.axis==='z'?p.z-8:p.z});
+}
+paths.push(umen.apron,umen.inner,...umen.bridgeLandings);
+for(const x of umen.bridgeXs){
+ track([[x,429],[x,443]],1.35,'ceremonial');
+ track([[x,460],[x,475]],1.35,'ceremonial');
+ for(const k of [-1,1])lanterns.push([x+k*3.14,439.3],[x+k*3.14,463.6]);
+}
+courts.push({id:'umen-court',b:umen.inner,style:'plaza'},{id:'umen-approach',b:umen.apron,style:'plaza'});
+labels['umen-court']='Двор между Умэнь и мостами Золотой воды';
+labels['umen-approach']='Перед воротами Умэнь';
 edge(-222,-425,-222,521,[{at:183,half:1.43}],8.7,4.2);
 edge(517,-425,517,521,[{at:183,half:1.43}],8.7,4.2);
 for(const [x,z] of [[-216,-419],[511,-419],[-216,515],[511,515]])hall('wall-tower',rect(x-7,z-7,x+7,z+7),'tower','s',false);
-for(const [x,z,a,b] of [[-229,-484,524,-432],[-229,529,524,581],[-281,-484,-229,581],[524,-484,576,581]]) water.push({id:'moat',b:rect(x,z,a,b)});
+for(const [x,z,a,b] of [[-229,-484,524,-432],[-229,529,109,581],[109,550,215,581],[215,529,524,581],[-281,-484,-229,581],[524,-484,576,581]]) water.push({id:'moat',b:rect(x,z,a,b)});
 // The bank and causeways are a single walkable ring, not four isolated spawn points.
 const exterior=rect(-305,-508,600,605);
 const outerWalk=[[-292,-495],[587,-495],[587,592],[-292,592],[-292,-495]];
 track(outerWalk,2.25,'embankment');
 for(const [id,x,z,a,b,across] of [
  ['north',162,-425,162,-495,rect(159.7,-487,164.3,-429.5)],
- ['south',162,521,162,592,rect(159.7,526.5,164.3,584)],
+ ['south',162,521,162,592,rect(159.7,548.2,164.3,584)],
  ['west',-222,183,-292,183,rect(-284,180.7,-226.5,185.3)],
  ['east',517,183,587,183,rect(521.5,180.7,579,185.3)]
 ]){
@@ -328,7 +352,7 @@ export function groundsAt(x,z,brief=false,layer){
  const wall=Math.min(x+222,517-x,z+425,521-z)<16;
  const outside=x<-222||x>517||z<-425||z>521;
  const id=court?.id??(outside?'embankment':nearGate?.id.includes('-gate')?nearGate.id:z>467&&Math.abs(x-162)<58?'south-gate':wall?'north-wall':x>286&&z<-105&&z>-272?'east-avenue':'grounds');
- return {id,zone:zoneFor(id==='east-avenue'?'east-palaces':id),label:labels[id]??nearGate?.label??(id==='east-avenue'?'Длинная восточная улица':connector?'Крытая галерея':'Дворцовый проход'),surface:pathsAt(x,z).some(b=>contains(b,x,z))||court?.style==='plaza'?'stone':'grass'};
+ return {id,zone:id.startsWith('umen-')?'south-gate':zoneFor(id==='east-avenue'?'east-palaces':id),label:labels[id]??nearGate?.label??(id==='east-avenue'?'Длинная восточная улица':connector?'Крытая галерея':'Дворцовый проход'),surface:pathsAt(x,z).some(b=>contains(b,x,z))||court?.style==='plaza'?'stone':'grass'};
 }
 export function groundsElevation(x,z,layer){
  const upper=layer===false?null:patrolHeight(x,z);if(upper!==null)return upper;
@@ -341,4 +365,4 @@ export function groundsElevation(x,z,layer){
  }
  return 0;
 }
-export const grounds={patrol,terraces,rockeries,reserves,thresholds,playable,borderWater,outerWalk,paths,courts,lawns,water,bridges,walls:collisionWalls,gates,halls,doors,trees,lanterns,galleries,branches,keypoints,labels};
+export const grounds={umen,patrol,terraces,rockeries,reserves,thresholds,playable,borderWater,outerWalk,paths,courts,lawns,water,bridges,walls:collisionWalls,gates,halls,doors,trees,lanterns,galleries,branches,keypoints,labels};
