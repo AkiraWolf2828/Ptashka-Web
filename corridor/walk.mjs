@@ -1,3 +1,4 @@
+import {destinations,walkingSpeed} from './fast-travel-v1.mjs';
 import {makePalaceGuards} from './palace-guards-v1.mjs';
 import {postKit} from './guard-roster-v1.mjs';
 import {galleryCover,legacyCovered} from './gallery-cover-v1.mjs';
@@ -1446,11 +1447,11 @@ function start(){
  const EYE_HEIGHT=1.67;
  const keys=new Set(), fwdV=new Vector2(), desired=new Vector2(), velocity=new Vector2(), target=new Vector2();
  const hint=()=>$('controls').classList.add('faded');
- const moveKeys=['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
+ const moveKeys=['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'];
  function goCabinet(){if(near){storeWalk();location.assign(palace.portals.cabinetDoor.href);}}
  addEventListener('pagehide',()=>storeWalk());
  addEventListener('keydown',e=>{
-  if(guide.open||e.altKey||e.ctrlKey||e.metaKey)return;
+  if(guide.open||traveling||window.PTPalaceMap?.isOpen||e.altKey||e.ctrlKey||e.metaKey)return;
   if(e.code==='KeyE'&&!e.repeat)goCabinet();
   if(moveKeys.includes(e.code)){e.preventDefault();keys.add(e.code);hint();}
  });
@@ -1509,18 +1510,50 @@ function start(){
   main.dataset.routeDoors=JSON.stringify(routeDoors.map(d=>[d.gate.id,+d.open.toFixed(3),d.guards.length,d.access]));
   if(message!==label.textContent){label.textContent=message;label.hidden=!message;}
  }
+ function markPosition(){
+  main.dataset.position=[x,z,yaw].map(v=>v.toFixed(3)).join(',');
+  main.dataset.eyeHeight=camera.position.y.toFixed(3);
+  main.dataset.walkLayer=upper?'wall':'ground';
+ }
+ let traveling=false;
+ const cleanLanding=(u,v,onWall)=>{
+  const y=terrainElevation(u,v,onWall);
+  if(postVolumes.some(([a,h,b])=>Math.abs(h-y)<.55&&Math.hypot(u-a,v-b)<.57))return false;
+  return onWall||!routeDoors.some(({gate:g})=>Math.hypot(u-g.x,v-g.z)<.65);
+ };
+ const jumps=destinations(window.PT_PALACE_PLAN?.zones||[],cleanLanding);
+ const screen=$('travel-veil'),announce=$('travel-message');
+ window.PTFastTravel=Object.freeze({
+  options:region=>jumps.filter(j=>j.region===region).map(({id,label,x,z})=>({id,label,x,z})),
+  async go(region,id){
+   const jump=jumps.find(j=>j.region===region&&j.id===id);
+   if(!jump||traveling||!walkable(jump.x,jump.z,jump.wall)||!cleanLanding(jump.x,jump.z,jump.wall))return false;
+   traveling=true;hideInput();announce.textContent='';
+   try{
+    screen?.classList.add('crossing');
+    if(!reduced)await new Promise(r=>setTimeout(r,150));
+    x=jump.x;z=jump.z;yaw=jump.yaw;pitch=-.037;upper=jump.wall;last=0;
+    camera.position.set(x,EYE_HEIGHT+terrainElevation(x,z,upper),z);camera.rotation.set(pitch,yaw,0,'YXZ');
+    tickRouteDoors(x,z,0,true);ui();markPosition();storeWalk(true);
+    main.dataset.arrived=jump.id;announce.textContent='Вы здесь: '+jump.label;
+    if(!reduced)await new Promise(r=>setTimeout(r,90));
+    return true;
+   }finally{traveling=false;screen?.classList.remove('crossing');}
+  }
+ });
+ main.dataset.travelDestinations=String(jumps.length);
  // Stable coordinates are available for continuation and automated traversal tests.
  function frame(t){
   requestAnimationFrame(frame);
   if(document.hidden){last=0;return;}
   const dt=last?Math.min((t-last)/1000,.12):0;last=t;
-  if(!guide.open){
+  if(!guide.open&&!traveling&&!window.PTPalaceMap?.isOpen){
    yaw+=(Number(keys.has('ArrowLeft'))-Number(keys.has('ArrowRight')))*dt*1.68;
    const f=Number(keys.has('KeyW')||keys.has('ArrowUp'))-Number(keys.has('KeyS')||keys.has('ArrowDown'))-joyY;
    const s=Number(keys.has('KeyD'))-Number(keys.has('KeyA'))+joyX;
    desired.set(s,f);if(desired.lengthSq()>1)desired.normalize();
    fwdV.set(-Math.sin(yaw),-Math.cos(yaw));
-   target.set(fwdV.x*desired.y+Math.cos(yaw)*desired.x,fwdV.y*desired.y-Math.sin(yaw)*desired.x).multiplyScalar(3);
+   target.set(fwdV.x*desired.y+Math.cos(yaw)*desired.x,fwdV.y*desired.y-Math.sin(yaw)*desired.x).multiplyScalar(walkingSpeed(keys.has('ShiftLeft')||keys.has('ShiftRight'),Math.hypot(joyX,joyY)));
    // Integrate small time slices for smooth acceleration and consistent wall
    // collision at lower frame rates. Walking never changes eye height or tilt.
    tickRouteDoors(x,z,dt);
@@ -1533,9 +1566,7 @@ function start(){
    }
    camera.position.set(x,EYE_HEIGHT+terrainElevation(x,z,upper),z);camera.rotation.set(pitch,yaw,0,'YXZ');
    if(t>hintTime){hintTime=t+90;ui();
-    main.dataset.position=[x,z,yaw].map(v=>v.toFixed(3)).join(',');
-    main.dataset.eyeHeight=camera.position.y.toFixed(3);
-    main.dataset.walkLayer=upper?'wall':'ground';
+    markPosition();
     if(!walkClaimed&&nextSave===0){
      storeWalk(true);nextSave=t+800;
      if(walkClaimed&&query.get('from')==='cabinet'){const url=new URL(location.href);url.searchParams.delete('from');history.replaceState(null,'',url);}

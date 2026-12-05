@@ -4,21 +4,23 @@
 <meta name="theme-color" content="#161513"><title>Пташка · Императорский дворец</title>
 <link rel="stylesheet" href="walk.css?v=1">
 <link rel="stylesheet" href="../palace/map-v1.css">
-<script defer src="../palace/data-v1.js?v=gallery-roofs"></script><script defer src="../palace/map-v1.js?v=pretexture-fixes"></script>
+<link rel="stylesheet" href="fast-travel-v1.css?v=1">
+<script defer src="../palace/data-v1.js?v=gallery-roofs"></script><script defer src="../palace/map-travel-v1.js?v=1"></script>
 <style>.enter-quarters{position:absolute;z-index:5;left:50%;bottom:max(15.7%,72px);transform:translateX(-50%);white-space:nowrap;touch-action:manipulation;background:#2c1e16ee;color:#f8deb4;border:1px solid #bf9664;border-radius:8px;padding:10px 12px;min-height:44px;font:650 13px system-ui;cursor:pointer}.enter-quarters small{margin-left:4px}.enter-quarters:focus-visible{outline:2px solid #f5cd91;outline-offset:3px}.enter-quarters:not([hidden])~#help{z-index:6}#walk:has(.enter-quarters:not([hidden])) #portal{visibility:hidden}@media(pointer:coarse){.enter-quarters small{display:none}}</style>
 </head><body>
 <main id="walk" aria-label="Императорский дворец. Свободное перемещение от первого лица">
  <canvas id="view" aria-label="Вид от первого лица"></canvas>
  <div class="vignette" aria-hidden="true"></div>
+ <div id="travel-veil" aria-hidden="true"></div><p id="travel-message" class="travel-sr" role="status"></p>
  <header><span>ПТАШКА</span><strong id="place">Императорский дворец</strong></header>
- <p id="controls"><span class="desktop">WASD или стрелки · тяни сцену, чтобы оглядеться</span><span class="touch">Слева движение · справа обзор</span></p>
+ <p id="controls"><span class="desktop">WASD или стрелки · Shift для быстрого шага</span><span class="touch">Стик до упора для быстрого шага</span></p>
  <div id="stick" class="touch" aria-hidden="true"><div class="ring"><i></i></div></div>
  <p id="portal" hidden aria-live="polite"></p>
  <button id="enter" type="button" hidden>Войти в кабинет <small>E</small></button>
  <button id="enter-quarters" type="button" class="enter-quarters" hidden>Войти в покои Шин Хе <small>E</small></button>
  <button id="help" type="button" aria-label="Управление" title="Управление">?</button>
- <dialog id="guide"><button id="close" type="button" aria-label="Закрыть">×</button><h2>Императорский дворец</h2><p>На компьютере: W/S или ↑/↓ для ходьбы, A/D для шага вбок, ←/→ для поворота. Перетаскивание сцены меняет направление взгляда.</p><p>На телефоне: удерживай круг слева для ходьбы, веди пальцем по сцене справа, чтобы оглядеться.</p><p>Карта показывает, где ты находишься. Из Южного двора можно пройти к парадной площади, от покоев Шин Хе — через двор сопровождения к восточным резиденциям по длинной улице или второму садовому переходу. Через любые из четырёх внешних ворот можно выйти на набережную и вернуться через другие ворота. Западная служебная дорога связывает кухни, мастерские и караульные дворы. Белокаменные террасы соединяют три зала Внешнего двора. На дозорный ход ведут восемь лестниц по периметру. Над воротами можно пройти по стене, а под ними по-прежнему выйти к мостам.</p></dialog>
+ <dialog id="guide"><button id="close" type="button" aria-label="Закрыть">×</button><h2>Императорский дворец</h2><p>На компьютере: W/S или ↑/↓ для ходьбы, A/D для шага вбок, ←/→ для поворота. Зажми Shift во время ходьбы для быстрого шага. Перетаскивание сцены меняет направление взгляда.</p><p>На телефоне: удерживай круг слева для ходьбы, отведи его до упора для быстрого шага, веди пальцем по сцене справа, чтобы оглядеться.</p><p>Карта показывает, где ты находишься. Выбери область и нажми «Перейти». В тестовом режиме доступны все районы с первого визита. Из Южного двора можно пройти к парадной площади, от покоев Шин Хе — через двор сопровождения к восточным резиденциям по длинной улице или второму садовому переходу. Через любые из четырёх внешних ворот можно выйти на набережную и вернуться через другие ворота. Западная служебная дорога связывает кухни, мастерские и караульные дворы. Белокаменные террасы соединяют три зала Внешнего двора. На дозорный ход ведут восемь лестниц по периметру. Над воротами можно пройти по стене, а под ними по-прежнему выйти к мостам.</p></dialog>
  <div id="unsupported" hidden><h1>Галерея не загрузилась</h1><p>Для прогулки нужен WebGL. Можно вернуться в кабинет.</p><a href="../?cabinet=1&from=corridor">Вернуться в кабинет</a></div>
  <noscript><div class="noscript"><a href="../?cabinet=1&from=corridor">Для прогулки нужен JavaScript. Вернуться в кабинет</a></div></noscript>
-</main><script defer src="../progress-v1.js?v=room-scene"></script><script defer src="quarters-portal-v1.js?v=2"></script><script defer src="walk-guards-v1.js?v=1"></script>
+</main><script defer src="../progress-v1.js?v=room-scene"></script><script defer src="quarters-portal-v1.js?v=2"></script><script defer src="walk-travel-v1.js?v=1"></script>
 </body></html>
