@@ -5,7 +5,7 @@ import {pavingRuns} from './paving-v1.mjs';
 import {BufferGeometry,DoubleSide,Float32BufferAttribute} from 'three';
 
 export function renderGrounds(d){
- const {box,block,cyl,meshPaving,surface,stone,wood,meadowMap,waterMap,boxG,sphere,shutGate,door,streetLamp,galleryLamp,ladiesStyle,guardModel,red,plinth,pavingMat,scene,addGardenPondLife,fullTrees,rockShape,finish}=d;
+ const {box,block,cyl,meshPaving,surface,stone,wood,meadowMap,waterMap,boxG,sphere,shutGate,door,streetLamp,galleryLamp,ladiesStyle,guardModel,red,plinth,pavingMat,scene,addGardenPondLife,fullTrees,rockShape,finish,planting}=d;
  const earth=surface('#8a8167',meadowMap,1,0,{emissive:'#5c5941',emissiveIntensity:.23});
  const grass=surface('#899a70',meadowMap,1,0,{emissive:'#485438',emissiveIntensity:.30});
  const paving=pavingMat;
@@ -556,11 +556,20 @@ export function renderGrounds(d){
     }
    }
   }else if(kind==='peony'||kind==='pavilion'){
-   for(let i=0;i<10;i++){
-    const a=2.399*i,r=.45+.21*i,px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r*.67;
-    block(px,.24,pz,.47,.45,.39,gardenLeaf,a,rockShape);
-    blossom(px,pz,.52+(i%3)*.07,.23);
+   for(let i=0;i<9;i++){
+    const a=2.399*i,r=.38+.21*i,px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r*.67;
+    if(planting){
+     planting.record('shrub',px,pz,.73+(i%3)*.12,3*n+i);
+     planting.record('flower',px,pz,.91+(i%3)*.09,n+i);
+    }else{
+     block(px,.24,pz,.47,.45,.39,gardenLeaf,a,rockShape);
+     blossom(px,pz,.52+(i%3)*.07,.23);
+    }
    }
+  }
+  if(kind==='bamboo'&&planting)for(const side of [-1,1]){
+   planting.record('grass',x+side*1.12,z+.66,.94,n+(side>0?1:0));
+   planting.record('shrub',x+side*.76,z-.83,.65,n+(side>0?3:2));
   }
   if(kind!=='pond')for(const s of [-1,1]){
    const u=x+s*2.85,v=z+1.93;

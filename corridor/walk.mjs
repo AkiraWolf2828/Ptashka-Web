@@ -14,6 +14,7 @@ import {recoverLadiesPoint} from './ladies-v1.mjs';
 import {recoverServicePoint} from './service-v1.mjs';
 import {grounds,groundsAt,sceneBox} from './grounds-v1.mjs';
 import {makePalaceFinish} from './palace-finish-v1.mjs';
+import {makePalacePlanting} from './planting-v1.mjs';
 import {renderGrounds} from './grounds-render-v1.mjs';
 import {
  WebGLRenderer,Scene,PerspectiveCamera,FogExp2,Color,Vector2,Vector3,Group,Mesh,InstancedMesh,Object3D,
@@ -206,7 +207,7 @@ function start(){
  const silk=surface('#843a2b',null,.88),coverSilk=surface('#813d42',wood,.88),agedBrass=surface('#af8852',null,.62,.18);const darkRoof=surface('#343e46',null,.83), edgeRoof=surface('#6e6445',null,.79);
  const boxG=new BoxGeometry(1,1,1),cylG=new CylinderGeometry(1,1,1,16),sphere=new SphereGeometry(1,16,10),plane=new PlaneGeometry(1,1);
  const hexTop=new CylinderGeometry(.226,.315,1,6),hexBase=new CylinderGeometry(.245,.224,1,6),hexPaper=new CylinderGeometry(.208,.177,.455,6);
- const items=[];const independent=[],treeParts=[],treeBranches=[],treeInstances=[];
+ const items=[];const independent=[],planting=makePalacePlanting(scene,finish,litDesktop);
  function block(x,y,z,w,h,d,m,rot=0,g=boxG,rx=0,rz=0){
   items.push({x,y,z,w,h,d,m,rot,g,rx,rz});
  }
@@ -1335,7 +1336,7 @@ function start(){
  flushWallSkirts();
  const legacyItemCount=items.length;
  const fullTrees=[];
- const fullPondLife=renderGrounds({box,block,cyl,meshPaving,surface,stone,wood,meadowMap,waterMap,boxG,sphere,shutGate,door,streetLamp,galleryLamp,ladiesStyle,guardModel,red,plinth,pavingMat,scene,addGardenPondLife,fullTrees,rockShape,finish});
+ const fullPondLife=renderGrounds({box,block,cyl,meshPaving,surface,stone,wood,meadowMap,waterMap,boxG,sphere,shutGate,door,streetLamp,galleryLamp,ladiesStyle,guardModel,red,plinth,pavingMat,scene,addGardenPondLife,fullTrees,rockShape,finish,planting});
  for(const a of grounds.patrol.segments){
   const posts=[a.lo+34, a.hi-37, a.lo+(a.hi-a.lo)*.36, a.lo+(a.hi-a.lo)*.67];
   for(const [i,t] of posts.entries()){
@@ -1346,21 +1347,37 @@ function start(){
  palaceGuards.mount();
 
 
- const leaf=['#2e3b2b','#3e543c','#4d6448','#344e46','#67714e','#263d36'].map(c=>surface(c,null,1));const twig=new IcosahedronGeometry(1,1),treeBark=beam.clone();
- function tree(x,z,i){
-  treeParts.push([x,z,i]);cyl(x,1.20,z,.115,2.64,treeBark);
-  for(let k=0;k<6;k++){
-   const a=k*2.39+i;const ex=x+Math.cos(a)*(.75+.43*seed(k+10)),ez=z+Math.sin(a)*(.59+.45*seed(k+117)),ey=2.42+seed(k+1)*1.25;
-   const start=new Vector3(x,1.66+seed(k+35)*.7,z),end=new Vector3(ex,ey,ez),diff=end.clone().sub(start);
-   const branch=new Mesh(cylG,beam);branch.position.copy(start.clone().addScaledVector(diff,.5));branch.scale.set(.047,diff.length(),.047);branch.quaternion.setFromUnitVectors(new Vector3(0,1,0),diff.normalize());scene.add(branch);treeBranches.push(branch);
-   for(let j=0;j<20;j++){
-    const ang=j*2.39,rr=.22+seed(j+k*37+i*9)*.58;
-    const fx=ex+Math.sin(ang)*rr,fz=ez+Math.cos(ang)*rr,fy=ey+seed(j+72+k*59)*.62-.29;
-    block(fx,fy,fz,.22+seed(j+52)*.28,.16+seed(j+73)*.20,.26+seed(j+624)*.16,leaf[(i+k+j)%leaf.length],ang,twig);
-   }
-  }
+ const plantedTreeKeys=new Set();
+ function tree(x,z,i,height=null,cypress=false){
+  const key=x.toFixed(2)+','+z.toFixed(2);if(plantedTreeKeys.has(key))return;
+  plantedTreeKeys.add(key);planting.record(cypress?'cypress':'pine',x,z,height??3.72+(i%3)*.22,i);
  }
- tree(92.11,-73.72,1);tree(92.04,-79.24,2);tree(5.54,4.9,0);tree(5.67,-3.0,1);for(const t of [...innerYard.trees,...residencePlan.trees,...northResidence.trees,...gardenPlan.trees,...eastGardenPlan.trees,...imperialWing.courts.flatMap(c=>c.trees),...shinWing.trees,...waitingCourt.trees])tree(t.x,t.z,t.variant);
+ tree(92.11,-73.72,1);tree(92.04,-79.24,2,4.14,true);tree(5.54,4.9,0);tree(5.67,-3.0,1);
+ for(const t of [...innerYard.trees,...residencePlan.trees,...northResidence.trees,...gardenPlan.trees,
+  ...eastGardenPlan.trees,...imperialWing.courts.flatMap(c=>c.trees),...shinWing.trees,...waitingCourt.trees]){
+  tree(t.x,t.z,t.variant??0);
+ }
+ for(const [x,z,height,i] of fullTrees){
+  const ceremonial=z>170&&x>62&&x<264,upperGarden=z<-278&&x>14&&x<230;
+  tree(x,z,i,height,(ceremonial||upperGarden)?i%3!==0:i%7===1);
+ }
+ const greenspace=[...grounds.lawns,...innerYard.lawns,...shinWing.lawns,...waitingCourt.lawns];
+ for(const [i,r] of greenspace.entries()){
+  const w=r.x1-r.x0,d=r.z1-r.z0;if(w<1||d<1)continue;
+  const n=Math.max(2,Math.min(14,Math.ceil(w*d/95)));
+  for(let j=0;j<n;j++){
+   const h=i*197+j*13,u=.14+.72*seed(h+142),v=.10+.80*seed(h+575);
+   const x=r.x0+w*u,z=r.z0+d*v;
+   planting.record('grass',x,z,.60+.61*seed(h+386),h);
+  }
+  // Ground foliage is low and can be crossed; existing walk geometry is unchanged.
+  if(i%3===0&&w>2.65&&d>3.1)
+   planting.record('shrub',r.x0+w*.17,r.z0+d*.75,.90+i%5*.055,i);
+ }
+ main.dataset.planting=JSON.stringify(planting.mount());
+ main.dataset.treeMode='fixed-3d';
+ finishTex();
+ planting.ready.then(ok=>{main.dataset.treeDetail=ok?'ready':'fallback';if(litDesktop)renderer.shadowMap.needsUpdate=true;});
  for(const [x,z] of [[5.49,-3],[5.54,4.9]]){
   box(x,-.11,z,1.88,.18,1.63,plinth);box(x,-.016,z,1.60,.07,1.35,verdigris);
  }
@@ -1379,7 +1396,7 @@ function start(){
   paving:[pavingMat,bridgeMat,courtFloor],stone:[white,plinth,under,floorEdge,paleStone,stoneBead,carvedStone,borderStone,bankRock,blackRock,ladiesStyle.finish?.stone],
   plaster:[plaster],lacquer:[red,redLit,carved,ladiesStyle.finish?.red],
   timber:[mahogany,beam,timber,ladiesStyle.finish?.wood],coolWood:[teal,blue,verdigris,ladiesStyle.finish?.cool],slate:[darkRoof,edgeRoof],
-  grass:[lawnMaterial,courtyardMoss],plain:[...leaf,treeBark,ladiesStyle.finish?.paint]
+  grass:[lawnMaterial,courtyardMoss],plain:[ladiesStyle.finish?.paint]
  };
  for(const [kind,mats] of Object.entries(family))finish.register(kind,mats.flat().filter(Boolean));
  // Low cost geometry: group identical surfaces into batches instead of hundreds
@@ -1401,30 +1418,14 @@ function start(){
   bucket.forEach((v,i)=>{temp.position.set(v.x,v.y,v.z);temp.rotation.set(v.rx,v.rot,v.rz,bucket[0].newGround?'YXZ':'XYZ');temp.scale.set(v.w,v.h,v.d);temp.updateMatrix();m.setMatrixAt(i,temp.matrix);});
   m.instanceMatrix.needsUpdate=true;m.computeBoundingSphere();scene.add(m);
   if(litDesktop){m.castShadow=m.material!==courtFloor&&m.material!==under&&m.material!==pavingMat;m.receiveShadow=true;}
-  if(leaf.includes(m.material)||m.material===treeBark)treeInstances.push(m);
  }
- const evergreens=[];let pineMaterial=null;
- textureLoader.load('textures/pine.webp',tex=>{
-   tex.colorSpace=SRGBColorSpace;tex.anisotropy=Math.min(5,renderer.capabilities.getMaxAnisotropy());
-   const mat=new MeshBasicMaterial({map:tex,color:'#b7bcc5',transparent:false,alphaTest:.47,side:DoubleSide,toneMapped:false});pineMaterial=mat;
-   for(const [x,z,i] of treeParts){
-    const height=3.63+(i%3)*.22,ratio=tex.image.width/tex.image.height;
-    const planeTree=new Mesh(plane,mat);planeTree.position.set(x,height*.5-.045,z);planeTree.scale.set(height*ratio*(i%2?-1:1),height,1);
-    scene.add(planeTree);evergreens.push(planeTree);
-   }
-   for(const [x,z,height,i] of fullTrees){
-    const t=new Mesh(plane,mat);t.position.set(x,height*.5-.053,z);t.scale.set(height*(tex.image.width/tex.image.height)*(i%2?-1:1),height,1);
-    scene.add(t);evergreens.push(t);
-   }
-   for(const m of [...treeInstances,...treeBranches])m.visible=false;
-   finishTex();
- },undefined,()=>{});
  mountDoorBatches();
  scene.updateMatrixWorld(true);
  let {x,z,yaw}=palace.route.spawn,pitch=-.037,upper=false,joyX=0,joyY=0,last=0,look=null,stickId=null,near=false,hintTime=0;
  const progress=window.PTASHKA_PROGRESS,query=new URLSearchParams(location.search),saved=progress?.read();
  const guardPreview=query.get('preview')?.startsWith('guard-');
- const patioPreview=finishPreview||guardPreview||query.get('preview')==='patrol'||query.get('preview')==='ring'||query.get('preview')==='umen'||query.get('preview')==='ladies'||query.get('preview')==='service'||query.get('preview')==='carving'||query.get('preview')==='formal'||query.get('preview')==='palace';
+ const plantingPreview=query.get('preview')==='planting';
+ const patioPreview=plantingPreview||finishPreview||guardPreview||query.get('preview')==='patrol'||query.get('preview')==='ring'||query.get('preview')==='umen'||query.get('preview')==='ladies'||query.get('preview')==='service'||query.get('preview')==='carving'||query.get('preview')==='formal'||query.get('preview')==='palace';
  if(patioPreview){x=208;z=-394.5;yaw=0;}
  if(guardPreview){
   const guardStarts={
@@ -1449,6 +1450,7 @@ function start(){
  if(query.get('preview')==='carving'){x=297;z=-128;yaw=0;pitch=.12;}
  if(query.get('preview')==='palace'){x=162;z=311;yaw=0;pitch=.035;}
  if(query.get('preview')==='formal'){x=162;z=311;yaw=0;pitch=.035;}
+ if(plantingPreview){x=247.34;z=-94.89;yaw=.819;pitch=.11;}
  if(finishPreview){
   const starts={
    room:[249.36,-97.45,0,.03],
@@ -1612,7 +1614,7 @@ function start(){
     }else if(t>=nextSave){nextSave=t+800;storeWalk();}
    }
   }
-  for(const tree of evergreens)tree.rotation.y=Math.atan2(camera.position.x-tree.position.x,camera.position.z-tree.position.z);
+  planting.tick(x,z,camera.far);
   for(const [mesh,phase,halo] of independent){
    const f=reduced?0:Math.sin(t*.0029+phase)*.010+Math.sin(t*.0057+phase)*.005;
    if(halo){mesh.quaternion.copy(camera.quaternion);mesh.material.opacity=.24+f;}
@@ -1623,12 +1625,10 @@ function start(){
   for(const pond of fullPondLife)pond(pondTime,x,z);
   if(!reduced){waterMap.offset.x=(t*.000007)%1;waterMap.offset.y=(t*.000011)%1;}
   finish.update(x,z);
-  if(pineMaterial&&pineTint!==finish.plantColor()){pineTint=finish.plantColor();pineMaterial.color.set(pineTint);}
   palaceGuards.tick(finish.tone);
   renderer.render(scene,camera);
  }
  view.addEventListener('webglcontextlost',event=>{event.preventDefault();hideInput();$('unsupported').hidden=false;},{once:true});
- let pineTint=null;
  const legacyGarden=[innerYard.bounds,gardenPlan.bounds,eastGardenPlan.bounds].filter(Boolean).map(b=>({b,style:'garden'}));
  const extra=[...legacyGarden,{b:shinWing.court,style:'ladies'},{b:shinWing.gallery,style:'ladies'},{b:waitingCourt.bounds,style:'residence'}];
  finish.start({bounds:sceneBox,grounds,legacyCover:legacyCanopies,extra,lamps:finishLamps},{hemi,ambient,moon,interior,warm,outdoor});
