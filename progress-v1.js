@@ -41,5 +41,22 @@ window.PTASHKA_PROGRESS=(()=>{
    localStorage.setItem(key,JSON.stringify(writing));return true;
   }catch{return false;}
  }
+ function showMenuOnRefresh(){
+  const script=document.currentScript;
+  if(!script?.src||!/^https?:$/.test(location.protocol))return;
+  if(performance.getEntriesByType?.('navigation')?.[0]?.type!=='reload')return;
+  const home=new URL('.',script.src),url=new URL(location.href);
+  if(!url.pathname.startsWith(home.pathname))return;
+  const path=url.pathname.slice(home.pathname.length).replace(/index\.html$/,'');
+  const sections={'cabinet.html':'cabinet','corridor/':'walk','junior-room/':'quarters','lady-hall/':'ladyHall'};
+  const stage=sections[path];
+  if(!stage||read().active!==stage)return;
+  // Direct route/cinematic previews keep their own reload behavior.
+  const q=url.searchParams;
+  if(q.has('preview')||q.get('morning-visit')==='preview'||q.get('first-night')==='preview'||
+    q.get('imperial-report')==='preview'||q.get('from')==='escort-preview')return;
+  location.replace(home);
+ }
+ showMenuOnRefresh();
  return Object.freeze({key,read,save});
 })();
