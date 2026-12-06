@@ -50,10 +50,14 @@
  let leaving=false,inScene=false,reading=false;
  function save(claim=false){if(leaving)return;if(real){store.save('ladyHall',record,{claim});return;}try{sessionStorage.setItem(previewKey,JSON.stringify(record));}catch{}}
  function render(){
-  $('hall-summary').textContent=record.done?'Шин Хе покинула церемониальный зал.':'Двери зала открыты. Внутри уже подали чай.';
+  reading=record.done&&!inScene;
+  if(reading)$('hall-objects').removeAttribute('hidden');
+  else $('hall-objects').setAttribute('hidden','');
+  $('hall-summary').textContent=reading?'Нажми на предмет, чтобы рассмотреть его.':'Двери зала открыты. Внутри уже подали чай.';
   $('hall-start').hidden=real&&record.done;$('hall-start').textContent=record.done?'Пересмотреть сцену':'Войти на поклон';
   $('hall-exit').setAttribute('aria-disabled',String(inScene));
-  $('hall-look').hidden=!record.done||reading;
+  $('hall-reset').hidden=!reading||!selected;
+  frame();
  }
  const cv=window.PT_FIRST_NIGHT.create({
   extra:{audience},titles:{audience:'Утренний поклон'},finishLabels:{audience:'Завершить поклон'},
@@ -61,7 +65,7 @@
  });
  function begin(){
   if(inScene||(real&&record.done))return;
-  if(record.done){record={version:1,revision:2,beat:0,done:false};leaveView();}
+  if(record.done){record={version:1,revision:2,beat:0,done:false};resetCamera();}
   inScene=true;save(true);render();cv.start('audience',record.beat,true);
  }
  const canvas=$('hall-canvas'),spots=[...canvas.querySelectorAll('[data-hall-spot]')];
@@ -84,15 +88,11 @@
   frame();
  }
  function leaveView(){
-  reading=false;$('hall-objects').setAttribute('hidden','');$('hall-reset').hidden=true;
+  const target=selected;
   resetCamera();render();
+  if(target)target.focus({preventScroll:true});
  }
  $('hall-start').onclick=begin;
- $('hall-look').onclick=()=>{
-  reading=true;$('hall-objects').removeAttribute('hidden');$('hall-reset').hidden=false;$('hall-look').hidden=true;
-  resetCamera();
-  $('hall-summary').textContent=viewW<895?'Проведи по залу в сторону и нажми на предмет.':'Наведи курсор на столик, окно или место Леди целомудрия.';
- };
  const tableText='На каждом столике свой чай и несколько десертов. Чаепитие здесь было обычным утренним делом.';
  const places={
   table:[115,365,1.45,tableText],
@@ -105,7 +105,7 @@
   selected=spot;
   const [x,y,k,description]=places[spot.dataset.hallSpot];
   centerX=x;centerY=y;zoom=k;
-  spot.dataset.active='true';frame();
+  spot.dataset.active='true';$('hall-reset').hidden=false;frame();
   $('hall-summary').textContent=description;$('hall-reset').focus({preventScroll:true});
   for(const item of spots){item.setAttribute('tabindex','-1');}
  }
@@ -135,7 +135,7 @@
   if(moved)setTimeout(()=>{mayClick=true;},40);
  }
  for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,finishDrag);
- addEventListener('keydown',e=>{if(!reading||inScene)return;if(e.key==='Escape'){e.preventDefault();leaveView();}else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();pan(e.key==='ArrowLeft'?-1:1);}});
+ addEventListener('keydown',e=>{if(!reading||inScene)return;if(e.key==='Escape'&&selected){e.preventDefault();leaveView();}else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();pan(e.key==='ArrowLeft'?-1:1);}});
  $('hall-reset').onclick=leaveView;
  const courtyardUrl=real?'../corridor/?resume=1&from=hall&v=hall-fronts-46':'../corridor/?morning-visit=preview&from=hall&v=hall-fronts-46';
  $('hall-exit').href=courtyardUrl;
@@ -152,7 +152,6 @@
  addEventListener('pagehide',()=>save());document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
  render();
  if(real&&!record.done)begin();
- else if(real){save(true);$('hall-summary').textContent='Ты снова в зале Леди целомудрия.';}
- else if(explorePreview)$('hall-look').click();
- else cv.prefetch('audience');
+ else if(real)save(true);
+ else if(!explorePreview)cv.prefetch('audience');
 })();

@@ -55,7 +55,8 @@ const URL_BASE=process.env.PT_TEST_BASE||'http://127.0.0.1:19091';
    if(i<order.length-1)await use('Далее');
   }
   assert.equal(assets.size,20);await use('Завершить поклон');assert.equal((await save()).ladyHall.done,true);
-  await use('Осмотреть зал');
+  assert.equal(await page.locator('#hall-look').count(),0);
+  await page.locator('#hall-objects').waitFor({state:'visible'});
   const table=page.getByRole('button',{name:'Чайный столик',exact:true});await table.focus();
   const tapPoint=await page.locator('#hall-canvas').evaluate(el=>{const p=el.createSVGPoint();p.x=101;p.y=350;const v=p.matrixTransform(el.getScreenCTM());return {x:v.x,y:v.y};});
   if(view.hasTouch)await page.touchscreen.tap(tapPoint.x,tapPoint.y);else await page.mouse.click(tapPoint.x,tapPoint.y);assert.match(await page.locator('#hall-summary').textContent(),/десертов/);
