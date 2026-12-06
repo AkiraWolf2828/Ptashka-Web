@@ -28,14 +28,20 @@
  const count=n=>Number.isSafeInteger(n)&&n>=0?Math.min(n,9999):0;
  // Preserve a saved morning beat by meaning when loading the original cut.
  const oldWakeBeats=[0,1,2,3,4,5,10,15,16,20];
- const nightBeat=savedNight?.phase==='wake'&&savedNight.wakeRevision!==2
-  ?(oldWakeBeats[count(savedNight.beat)]??0):count(savedNight?.beat);
+ const WAKE_REVISION=3;
+ let nightBeat=count(savedNight?.beat);
+ if(savedNight?.phase==='wake'&&savedNight.wakeRevision!==WAKE_REVISION){
+  if(savedNight.wakeRevision!==2)nightBeat=oldWakeBeats[nightBeat]??0;
+  // Resume from the same narrative point after inserting the examination shot.
+  // An old abdomen close-up resumes at the new preceding reaction.
+  if(nightBeat>=14)nightBeat++;
+ }
 
  let state={
   version:1,pose:poses.includes(initial?.pose)?initial.pose:'entry',
   outfit:Object.hasOwn(outfits,initial?.outfit)?initial.outfit:'black',tea:initial?.tea==='empty'?'empty':'full',
   servings:count(initial?.servings),rests:count(initial?.rests),groomed:initial?.groomed===true,
-  ...(chapter?{firstNight:{phase:savedNight?.phase||(morningPreview?'complete':reportPreview?'report':'dress'),beat:nightBeat,fed:morningPreview||reportPreview||savedNight?.fed===true,wakeRevision:2,reportSeen:morningPreview||savedNight?.reportSeen===true}}:{})
+  ...(chapter?{firstNight:{phase:savedNight?.phase||(morningPreview?'complete':reportPreview?'report':'dress'),beat:nightBeat,fed:morningPreview||reportPreview||savedNight?.fed===true,wakeRevision:WAKE_REVISION,reportSeen:morningPreview||savedNight?.reportSeen===true}}:{})
  
  };
  if(chapter&&!savedNight)state={...state,pose:'entry',outfit:morningPreview||reportPreview?'night':'black',tea:'full'};
