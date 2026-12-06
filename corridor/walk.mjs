@@ -25,7 +25,7 @@ import {
 } from 'three';
 import {palace,walkable,step,courtyardAt,courtyardElevation,residenceAt,northResidenceAt,gardenAt,eastGardenAt,sideGalleryAt,imperialAt,shinWingAt,terrainElevation} from './layout.mjs';
 import {imperialWing,imperialLabels} from './imperial-wing-v1.mjs';
-import {shinWing,waitingCourt,juniorSaveFallback,approachGate,gateMotion} from './shin-wing-v1.mjs';
+import {shinWing,waitingCourt,shinEastScreen,juniorSaveFallback,approachGate,gateMotion} from './shin-wing-v1.mjs';
 import {doorSpec,doorAccess} from './door-access-v1.mjs';
 import {DOOR_FRAME,LEAF_SEAL} from './door-seal-v1.mjs';
 import {sideGalleryPlan} from './side-gallery-v1.mjs';
@@ -1230,7 +1230,7 @@ function start(){
   for(const r of route.arms)skirt.push({x0:r.x0-11.1,x1:r.x1+11.1,z0:r.z0-9.4,z1:r.z1+9.4});
   layerUnion(skirt,-.188,.164,localSkirt);
   wallZ(-30.63,120.4,232.3);wallZ(-10.35,120.4,234.0);
-  wallX(234.0,-81.4,-30.6);wallX(255.12,-80.4,-30.4);
+  wallX(234.0,-81.4,-30.6);wallX(shinEastScreen.x,shinEastScreen.z0,shinEastScreen.z1);
   wallX(120.41,-29.6,-24.8);wallZ(-41.12,97.32,114.3);
   distantHall(132.03,-33.95,9.12,4.85);distantHall(154.7,-34.86,12.5,5.1);
   distantHall(187.14,-34.7,11.8,5.0);distantHall(218.83,-7.42,12.1,4.9);

@@ -1,3 +1,4 @@
+import {GALLERY_END_EAVE} from './gallery-junction-v1.mjs';
 import {galleryOverhang} from './gallery-cover-v1.mjs';
 
 const THICK=.16,Y=3.54;
@@ -17,7 +18,7 @@ const mapPlane=([x,y,z])=>[x/2.5,-z/2.5];
 export function galleryRunRoof(r){
  const outer=profile(r),d={top:newFace(),underside:newFace(),fascia:newFace()};
  const dx=(r.a-r.x)/r.L,dz=(r.b-r.z)/r.L,x=r.x,z=r.z;
- const t0=r.trimStart?0:-.78,t1=r.L+(r.trimEnd?0:.78);
+ const t0=r.trimStart?0:-GALLERY_END_EAVE,t1=r.L+(r.trimEnd?0:GALLERY_END_EAVE);
  const pos=(t,q,h,drop=0)=>[x+dx*t-dz*q,Y+h-drop,z+dz*t+dx*q];
  let len=0;
  for(let i=1;i<outer.length;i++){

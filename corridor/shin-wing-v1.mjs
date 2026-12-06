@@ -12,6 +12,7 @@ const formerRoom=rect(241.37,257.24,-112.24,-103.98);
 const gallery=rect(240.94,258.05,-107.08,-103.98);
 const room=rect(252.56,257.86,-112.33,-107.08);
 const courtyardEntry=249.34,threshold=254.48;
+export const shinEastScreen=Object.freeze({x:255.12,z0:-80.4,z1:-30.4,d:.23});
 const adjacentRooms=[
  {id:'juniorRoomWest',x:243.68,bounds:rect(241.13,246.43,-112.33,-107.08)},
  {id:'juniorRoomMiddle',x:249.40,bounds:rect(246.43,252.56,-112.33,-107.08)}

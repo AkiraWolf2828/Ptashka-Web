@@ -4,6 +4,8 @@ import {serviceCourts,fitService,identifyService} from './service-v1.mjs';
 import {ladiesCourt,identifyLadies} from './ladies-v1.mjs';
 import {umen} from './umen-v1.mjs';
 import {patrol,patrolSite,patrolHeight} from './patrol-v1.mjs';
+import {shinEastScreen} from './shin-wing-v1.mjs';
+import {GALLERY_END_EAVE} from './gallery-junction-v1.mjs';
 // Orthogonal, continuous first-person plan. Authored in the map's metre grid;
 // the conversion preserves the original cabinet/wings and all saved positions.
 export const origin=[229,432], worldBox={x0:-229,x1:524,z0:-432,z1:529};
@@ -266,6 +268,11 @@ road([[521,169],[521,154],[454,154],[454,118.25],[455.9,118.25]],1.78,'garden',t
 for(const q of ladies.filter(a=>a.wing==='east-palaces'))
  track([[q.wx,q.backZ],[q.wx<292?234:347,q.backZ]],1.32,'residence');
 road([[521,338],[521,357],[475,357]],2.1,'cross',true);
+// This walk reaches the service boundary, but its low canopy must end on
+// the far side of the screen wall. Its old end at x=246 projected through
+// the wall and under the higher painted escort gallery at x=244.7.
+const eastBranchCover=galleries.at(-1);
+eastBranchCover.a=shinEastScreen.x+shinEastScreen.d/2+.065+GALLERY_END_EAVE;
 road([[516,171],[516,265]],1.25,'ladies',true);
 // Split the roof at the physical T junction with the garden passage.
 road([[526,273],[526,291.5],[526,335]],1.25,'ladies',true);

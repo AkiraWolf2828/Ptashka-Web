@@ -1,3 +1,4 @@
+export const GALLERY_END_EAVE=.78;
 const key=(x,z)=>x.toFixed(3)+','+z.toFixed(3);
 export const galleryEndKey=key;
 export function galleryJunctions(galleries){
