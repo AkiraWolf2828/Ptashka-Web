@@ -7,7 +7,7 @@ import sys
 import hashlib
 import numpy as np
 from scipy import ndimage as ndi
-from PIL import Image, ImageFilter
+from PIL import Image, ImageFilter, ImageOps
 
 def split(image, count, cols=8):
     a=np.asarray(image.convert('RGBA'))
@@ -77,6 +77,29 @@ if __name__=='__main__':
     role,src,*extras=sys.argv[1:]
     root=Path(__file__).resolve().parents[1]/'corridor'/'story'
     im=Image.open(src)
+    if role=='min-close':
+        assert len(extras)==3, 'Four 4×2 turn sheets in directional order are required'
+        inputs=[im,*[Image.open(path) for path in extras]]
+        # The approved third production sheet was drawn facing the wrong
+        # side. Correct the direction of its seven independent rear views
+        # as a unit (their images aren't reused from the opposite bank).
+        groups=[split(img,8,cols=4) for img in inputs]
+        groups[2][1:]=[ImageOps.mirror(v) for v in groups[2][1:]]
+        close=[align(v,384,896,24,880) for group in groups for v in group]
+        close_root=root/'min-min-close-v1'
+        close_root.mkdir(exist_ok=True)
+        for group in range(4):
+            high=Image.new('RGBA',(1536,1792))
+            for j,frame in enumerate(close[group*8:(group+1)*8]):
+                high.alpha_composite(frame,(384*(j%4),896*(j//4)))
+            path=close_root/f'{group}.webp'
+            high.save(path,method=6,quality=85,exact=False)
+            print(path.name,high.size,path.stat().st_size)
+        small=[v.resize((192,448),Image.Resampling.LANCZOS) for v in close]
+        dest=root/'min-min-fan-v2.webp'
+        atlas(small,192,448).save(dest,method=6,quality=83,exact=False)
+        print(dest.name,32,dest.stat().st_size)
+        sys.exit(0)
     if role=='min':
         w,h=192,448
         old=Image.open(root/'min-min-fan-v1.webp')

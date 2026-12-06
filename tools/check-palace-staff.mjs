@@ -8,6 +8,13 @@ import {courtIslandClear} from '../corridor/court-islands-v1.mjs';
 
 assert.equal(STAFF_YAW_VIEWS,32);
 assert.equal(new Set(Array.from({length:32},(_,i)=>staffDirections(i*Math.PI/16,0).frame)).size,32);
+for(let i=0;i<320;i++){
+ const f=staffDirections(i*Math.PI/160,0);
+ assert.equal(f.a,f.b);assert.equal(f.t,0);
+}
+const step=Math.PI/16;
+assert.equal(staffDirections(step*.51,0,0).frame,0); // preserve outline near a boundary
+assert.equal(staffDirections(step*.60,0,0).frame,1);
 const rank=PALACE_STAFF_RANK.JUNIOR;
 for(const role of ['maid','attendant','worker','guard']){
  const p=staffPose(0),call=(distance,t,seen=true)=>approachStaff(p,{dt:.06,t,distance,playerBearing:1.55,rank,role,seen});

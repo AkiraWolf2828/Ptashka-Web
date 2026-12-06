@@ -1,4 +1,4 @@
-import {CanvasTexture,Color,DoubleSide,Mesh,MeshBasicMaterial,PlaneGeometry,SRGBColorSpace,TextureLoader,Vector4} from 'three';
+import {CanvasTexture,Color,DoubleSide,LinearFilter,Mesh,MeshBasicMaterial,PlaneGeometry,SRGBColorSpace,TextureLoader,Vector4} from 'three';
 import {PALACE_STAFF_RANK,STAFF_YAW_VIEWS,approachStaff,staffDirections,staffPose} from './staff-etiquette-v1.mjs';
 import {SHIN_HE_EYE_HEIGHT} from './character-scale-v1.mjs';
 import {siteStaff} from './palace-staff-sites-v1.mjs';
@@ -26,32 +26,29 @@ export function makePalaceStaff(scene,camera,main,{walkable,guardClear,groundCle
   const a={map:null,err:false};textures.set(role,a);
   loader.load('story/staff-'+roles[role].art+'-fan-v1.webp',map=>{
    if(map.image.width!==STAFF_LAYOUT.cols*STAFF_LAYOUT.w||map.image.height!==STAFF_LAYOUT.rows*STAFF_LAYOUT.h){map.dispose();a.err=true;return;}
-   map.colorSpace=SRGBColorSpace;map.anisotropy=4;a.map=map;
+   map.colorSpace=SRGBColorSpace;map.anisotropy=4;map.minFilter=LinearFilter;map.generateMipmaps=false;a.map=map;
   },undefined,()=>{a.err=true;});return a;
  }
  function bodyMaterial(){
   const o=new MeshBasicMaterial({alphaTest:.26,side:DoubleSide,toneMapped:false,color:new Color(1,1,1)});
-  const a={value:new Vector4(...rect(0))},b={value:new Vector4(...rect(0))},mix={value:0},bow={value:0};
+  const frame={value:new Vector4(...rect(0))},bow={value:0};
   o.onBeforeCompile=shader=>{
-   Object.assign(shader.uniforms,{staffA:a,staffB:b,staffMix:mix,staffBow:bow});
+   Object.assign(shader.uniforms,{staffFrame:frame,staffBow:bow});
    shader.vertexShader='uniform float staffBow;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
      #include <begin_vertex>
      float upper=smoothstep(.57, .95, uv.y);
      transformed.y -= staffBow * upper * upper;
      transformed.z += staffBow * .44 * upper;
    `);
-   shader.fragmentShader='uniform vec4 staffA, staffB; uniform float staffMix;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+   shader.fragmentShader='uniform vec4 staffFrame;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
     #ifdef USE_MAP
-     vec4 a1=texture2D(map,staffA.xy+vMapUv*staffA.zw);
-     vec4 b1=texture2D(map,staffB.xy+vMapUv*staffB.zw);
-     float qa=mix(a1.a,b1.a,staffMix);
-     diffuseColor*=vec4(mix(a1.rgb*a1.a,b1.rgb*b1.a,staffMix)/max(qa,.0001),qa);
+     diffuseColor*=texture2D(map,staffFrame.xy+vMapUv*staffFrame.zw);
     #endif
    `);
   };
-  o.customProgramCacheKey=()=> 'court-staff32-greet';
-  let lastA=-1,lastB=-1;
-  return {o,set(f,nod){if(f.a!==lastA){a.value.set(...rect(f.a));lastA=f.a;}if(f.b!==lastB){b.value.set(...rect(f.b));lastB=f.b;}mix.value=f.t;bow.value=nod;}};
+  o.customProgramCacheKey=()=> 'court-staff32-greet-single-frame';
+  let last=-1;
+  return {o,set(f,nod){if(f.frame!==last){frame.value.set(...rect(f.frame));last=f.frame;}bow.value=nod;}};
  }
  function mount(){
   const candidate=(x,z)=>walkable(x,z,false)&&guardClear(x,z,false)&&groundClear(x,z)&&Math.abs(terrain(x,z,false))<.37;
@@ -67,7 +64,7 @@ export function makePalaceStaff(scene,camera,main,{walkable,guardClear,groundCle
    stats[p.role]=(stats[p.role]||0)+1;
   }
   main.dataset.staffPosts=JSON.stringify(stats);main.dataset.staffAngles=String(STAFF_YAW_VIEWS);
-  main.dataset.staffRank=rank;
+  main.dataset.staffRank=rank;main.dataset.staffFramePolicy='single';
  }
  function canSee(x,z,u,v,d){
   if(d<1.38)return true;
@@ -86,7 +83,7 @@ export function makePalaceStaff(scene,camera,main,{walkable,guardClear,groundCle
    ready++;
    const az=Math.atan2(dx,dz),seen=d<4.7&&canSee(x,z,a.x,a.z,d);
    const look=approachStaff(a.state,{dt,t,distance:d,playerBearing:az,seen,reduced,rank,role:a.role});
-   const f=staffDirections(look.yaw,az);
+   const f=staffDirections(look.yaw,az,a.frame);a.frame=f.frame;
    if(look.event){
     main.dataset.staffGreeting=a.id;main.dataset.staffGreets=String(++selectCount);
     // Future dialogue can subscribe to this visual event without altering

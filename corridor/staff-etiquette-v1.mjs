@@ -1,15 +1,11 @@
+import {singleCharacterFrame} from './character-art-v1.mjs';
 export const STAFF_YAW_VIEWS=32;
 export const PALACE_STAFF_RANK=Object.freeze({JUNIOR:'junior-concubine',SENIOR:'senior-consort',EMPRESS:'empress'});
 const cap=(v,l,h)=>Math.max(l,Math.min(v,h));
 const wrap=v=>Math.atan2(Math.sin(v),Math.cos(v));
-const TAU=Math.PI*2;
-export const staffDirections=(heading,bearing)=>{
- const f=((heading-bearing)*STAFF_YAW_VIEWS/TAU%STAFF_YAW_VIEWS+STAFF_YAW_VIEWS)%STAFF_YAW_VIEWS;
- const i=Math.floor(f),p=f-i;
- if(p<.34)return {a:i,b:i,t:0,frame:i};
- const k=(i+1)%STAFF_YAW_VIEWS;
- if(p>.66)return {a:k,b:k,t:0,frame:k};
- const q=(p-.34)/.32;return {a:i,b:k,t:q*q*(3-2*q),frame:p<.50?i:k};
+export const staffDirections=(heading,bearing,last=-1)=>{
+ const frame=singleCharacterFrame(heading-bearing,last,STAFF_YAW_VIEWS);
+ return {a:frame,b:frame,t:0,frame};
 };
 export function staffCourtesy(rank,role){
  const junior=rank===PALACE_STAFF_RANK.JUNIOR;

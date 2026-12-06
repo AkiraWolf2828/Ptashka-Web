@@ -1,4 +1,4 @@
-import {Color,Mesh,PlaneGeometry,MeshBasicMaterial,CanvasTexture,TextureLoader,SRGBColorSpace,MathUtils} from 'three';
+import {Color,Mesh,PlaneGeometry,MeshBasicMaterial,CanvasTexture,LinearFilter,TextureLoader,SRGBColorSpace,MathUtils} from 'three';
 import {guardFrame,postProfile,profiles} from './guard-roster-v1.mjs';
 import {approachStaff,staffPose} from './staff-etiquette-v1.mjs';
 import {SHIN_HE_EYE_HEIGHT} from './character-scale-v1.mjs';
@@ -46,7 +46,7 @@ export function makePalaceGuards(scene,camera,main){
  const shadowTex=new CanvasTexture(shadowCanvas);shadowTex.colorSpace=SRGBColorSpace;
  const shadowGeo=new PlaneGeometry(.80,.56).rotateX(-Math.PI/2);
  const shadowMat=new MeshBasicMaterial({map:shadowTex,transparent:true,opacity:.77,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,toneMapped:false});
- const read=url=>loader.loadAsync(url).then(t=>{t.colorSpace=SRGBColorSpace;return t});
+ const read=url=>loader.loadAsync(url).then(t=>{t.colorSpace=SRGBColorSpace;t.minFilter=LinearFilter;t.generateMipmaps=false;return t});
  function page(kit,index){
   const key=kit+':'+index;
   if(!refs.has(key)){
@@ -143,7 +143,7 @@ export function makePalaceGuards(scene,camera,main){
    a.m.color.setRGB(...a.p.shade.map((v,j)=>MathUtils.clamp(v*k[j],0,1.4)));
   }
   if(closeTrial)main.dataset.guardDetail=detailVisible?'high':'base';
-  main.dataset.guardDetailKinds=[...highKinds].join(',');
+  main.dataset.guardDetailKinds=[...highKinds].join(',');main.dataset.guardFramePolicy='single';
   main.dataset.guardVisible=String(display);main.dataset.guardNearest=nearest||'';
   main.dataset.guardFailed=String(failed);
  }

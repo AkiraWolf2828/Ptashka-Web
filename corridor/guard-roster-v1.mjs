@@ -1,3 +1,4 @@
+import {singleCharacterFrame} from './character-art-v1.mjs';
 export const profiles=[
  {name:'Первый',height:1.88,width:1.00,shade:[1,1,1]},
  {name:'Второй',height:1.77,width:1.07,shade:[.94,.97,.99]},
@@ -30,7 +31,5 @@ export function postProfile(key,side){
  return ((h>>>0)+(side===-1?0:2))%profiles.length;
 }
 export function guardFrame(relative,last=-1){
- const step=Math.PI/16,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
- return last>=0&&Math.abs(wrap(relative-last*step))<=step*.5+.0096?
-  last:((Math.round(relative/step)%32)+32)%32;
+ return singleCharacterFrame(relative,last);
 }

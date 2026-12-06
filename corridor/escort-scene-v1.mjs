@@ -130,9 +130,12 @@ export function attachEscort({scene,main,state,preview,terrain,save,stop,light,r
       actorYaw??=aim;
       const delta=Math.atan2(Math.sin(aim-actorYaw),Math.cos(aim-actorYaw));
       actorYaw+=delta*(1-Math.exp(-dt*5.2));
-      const f=art.fan.frame(actorYaw,viewYaw);
+      const f=art.fan.frame(actorYaw,viewYaw,Math.hypot(x-wx,z-wz));
       main.dataset.escortArt='directional';
       main.dataset.escortArtFrame=String(f.frame);
+      main.dataset.escortArtDetail=f.detail?'close':'base';
+      main.dataset.escortArtTexels=String(f.texelHeight);
+      main.dataset.escortArtBlend=String(f.blend);
       main.dataset.escortArtViews=String(MIN_MIN_FAN_COUNT);
      }else{
       if(back!==Boolean(side)){side=Number(back);art.figure.material=art.mats[side];}
