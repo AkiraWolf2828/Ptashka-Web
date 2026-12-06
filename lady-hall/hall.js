@@ -18,10 +18,14 @@
   history.replaceState(null,'',location.pathname+(q.size?'?'+q:''));
  }
  const art=i=>'art/shot-'+String(i).padStart(2,'0')+'.webp?v='+((i===3||i===8)?'seat-53':i===14?'turn-51':i>=19?'recognition-65':i>=17?'exit-52':'sharp-49');
- const lady='Леди целомудрия',shin='Шин Хе';
+ const lady='Леди целомудрия',shin='Шин Хе',before='Перед поклоном';
+ const inset=name=>'before-bow/'+name+'.webp?v=before-bow-67';
  const audience=[
-  ['action','У дверей Чэнцянь-гуна','Двери открываются. Шин Хе переступает порог в пудрово-розовом платье.',art(2),5200],
-  ['action','Церемониальный зал','Восемь старших жён уже за чаем. В глубине зала, на ступень выше остальных, сидит Леди целомудрия.',art(3),6000],
+  ['action','У дверей Чэнцянь-гуна','Минь Минь остаётся ждать. Перед закрытыми створками Шин Хе на миг вспоминает вчерашнюю встречу.',inset('door'),6500,null,before],
+  ['thought',shin,'Столько слышала о государе, а о шраме никто и слова не сказал. Откуда он? И почему мне всё ещё помнится, как внимательно он на меня смотрел?',inset('memory'),9700,null,before],
+  ['action','У дверей Чэнцянь-гуна','Щёлкает задвижка. Створки расходятся, и Шин Хе переступает порог.',art(2),5500,'latch',before],
+  ['thought',shin,'Леди целомудрия и восемь жён. Одни поднялись благодаря уму и таланту, за другими стояли их семьи. С одними родами государь так скрепил союз, а других держит в узде. Ни одна ещё не императрица, а стать ею может любая.',art(3),12500,null,before],
+  ['thought',shin,'Хорошо, что я выбрала тот шёлк, от торговцев, которых мы спасли на границе. Ни румян, ни роскошных украшений. Только серьги да шпилька. За меч без дозволения могут отправить в дом удовольствий. А так я хотя бы не совсем беззащитна.',inset('silk'),13500,null,before],
   ['speech',shin,'Младшая наложница Пак Шин Хе прибыла выразить своё почтение старшим жёнам Его Величества.',art(4),6400],
   ['speech','Жена в бордовом','С каких пор императорский дворец стал домом милосердия для побитых шакалиц? На границе тебя называют именно так. Шакал!',art(5),7700],
   ['speech','Жена в тёмно-синем','Ты выросла среди мужчин. Ты спала с ними в одной палатке и путешествовала.',art(6),5800],
@@ -45,8 +49,9 @@
  const prior=real?saved?.ladyHall:explorePreview?{version:1,beat:0,done:true}:previewSaved;
  // Old saves already at the retreat or outside keep their story position.
  const storedBeat=Number.isSafeInteger(prior?.beat)&&prior.beat>=0?prior.beat:0;
- const sceneBeat=prior?.revision!==2&&storedBeat>=15&&storedBeat<=16?storedBeat+2:storedBeat;
- let record={version:1,revision:2,beat:Math.min(audience.length-1,sceneBeat),done:prior?.done===true};
+ const oldBeat=(!prior?.revision||prior.revision<2)&&storedBeat>=15&&storedBeat<=16?storedBeat+2:storedBeat;
+ const sceneBeat=prior?.revision===3||!prior||prior.done?oldBeat:oldBeat===0?0:oldBeat===1?3:oldBeat+3;
+ let record={version:1,revision:3,beat:Math.min(audience.length-1,sceneBeat),done:prior?.done===true};
  let leaving=false,inScene=false,reading=false;
  function save(claim=false){if(leaving)return;if(real){store.save('ladyHall',record,{claim});return;}try{sessionStorage.setItem(previewKey,JSON.stringify(record));}catch{}}
  function render(){
@@ -65,7 +70,7 @@
  });
  function begin(){
   if(inScene||(real&&record.done))return;
-  if(record.done){record={version:1,revision:2,beat:0,done:false};resetCamera();}
+  if(record.done){record={version:1,revision:3,beat:0,done:false};resetCamera();}
   inScene=true;save(true);render();cv.start('audience',record.beat,true);
  }
  const canvas=$('hall-canvas'),spots=[...canvas.querySelectorAll('[data-hall-spot]')];

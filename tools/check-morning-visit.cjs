@@ -46,15 +46,15 @@ const URL_BASE=process.env.PT_TEST_BASE||'http://127.0.0.1:19091';
   if(view.hasTouch)await portal.tap();else await page.keyboard.press('e');
   await page.waitForURL(/lady-hall/);await page.locator('#night-cinema').waitFor();
   const scene=page.locator('#night-cinema'),assets=new Set();
-  const order=[2,3,4,5,6,7,8,9,10,11,12,13,14,15,17,19,20,18,16,21];
+  const order=['before-bow/door.webp','before-bow/memory.webp',2,3,'before-bow/silk.webp',4,5,6,7,8,9,10,11,12,13,14,15,17,19,20,18,16,21];
   for(const [i,shot] of order.entries()){
-   const file='art/shot-'+String(shot).padStart(2,'0')+'.webp';
+   const file=typeof shot==='number'?'art/shot-'+String(shot).padStart(2,'0')+'.webp':shot;
    await page.waitForFunction(([index,src])=>{const el=document.querySelector('#night-cinema');const im=el.querySelectorAll('img')[Number(el.dataset.visual)];return Number(el.dataset.beat)===index&&im?.getAttribute('src')?.split('?')[0]===src&&im.complete&&im.naturalWidth>0;},[i,file]);
    assets.add(file);
    if([1,10].includes(i))await page.screenshot({path:'/tmp/pt-visit-'+name+'-'+i+'.png'});
    if(i<order.length-1)await use('Далее');
   }
-  assert.equal(assets.size,20);await use('Завершить поклон');assert.equal((await save()).ladyHall.done,true);
+  assert.equal(assets.size,23);await use('Завершить поклон');assert.equal((await save()).ladyHall.done,true);
   assert.equal(await page.locator('#hall-look').count(),0);
   await page.locator('#hall-objects').waitFor({state:'visible'});
   const table=page.getByRole('button',{name:'Чайный столик',exact:true});await table.focus();

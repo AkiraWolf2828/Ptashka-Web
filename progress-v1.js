@@ -50,7 +50,7 @@ window.PTASHKA_PROGRESS=(()=>{
   {id:'wake',name:'Утро и осмотр лекаря',place:'В покоях Шин Хе',frames:22},
   {id:'report',name:'Доклад лекаря Ка Мину',place:'Начало доклада, затем обратно в покои',frames:14},
   {id:'morning',name:'Дорога на утренний поклон',place:'У дверей покоев Шин Хе'},
-  {id:'ladyHall',name:'Встреча с жёнами императора',place:'В зале Чэнцянь-гуна',frames:20}
+  {id:'ladyHall',name:'Встреча с жёнами императора',place:'В зале Чэнцянь-гуна',frames:23}
  ];
  const nightOrder=['dress','evening','dinner','sleep','wake','report','complete'];
  function chapterInfo(state){
@@ -112,11 +112,11 @@ window.PTASHKA_PROGRESS=(()=>{
      next.active='quarters';
      href='../junior-room/?resume=1';
      if(id==='morning'){
-      next.active='walk';href='../corridor/?resume=1&from=quarters';
+      next.active='walk';href='../corridor/?resume=1&from=quarters&v=before-bow-67';
      }
      if(id==='ladyHall'){
       next.walk={...oldWalk,escort,...(morningEscort?{morningEscort}:{}),x:262,z:-203.6,yaw:0,pitch:-.037,layer:'ground',label:'Чэнцянь-гун · у южных дверей'};
-      next.ladyHall={version:1,revision:2,beat,done:false};next.active='ladyHall';href='../lady-hall/?resume=1&v=recognition-65';
+      next.ladyHall={version:1,revision:3,beat,done:false};next.active='ladyHall';href='../lady-hall/?resume=1&v=before-bow-67';
      }
     }
    }
