@@ -2,6 +2,7 @@ import {CanvasTexture,Color,DoubleSide,Group,Mesh,MeshBasicMaterial,PlaneGeometr
 import {escortVista,wrapEscortAngle} from './escort-sights-v1.mjs';
 import {FAN_LAYOUT,MIN_MIN_FAN_COUNT,bindMinMinFan} from './escort-fan-v1.mjs';
 import {eveningEscort} from './escort-route-v1.mjs';
+import {createEscortGait,makeEscortBoots} from './escort-gait-v1.mjs';
 const artURL='story/min-min-reference.webp';
 // Fine atlas outlines follow the actual studio-image boundary in both views.
 // Spare hue around the figure is not part of the silhouette; the reference stays intact.
@@ -13,11 +14,12 @@ function guideArt(scene){
  const dummy=new CanvasTexture(Object.assign(document.createElement('canvas'),{width:2,height:2}));
  const mats=views.map(()=>new MeshBasicMaterial({map:dummy,alphaTest:.40,side:DoubleSide,toneMapped:true,color:'#e4cbb0'}));
  const root=new Group();root.name='Минь Минь';
- const figure=new Mesh(new PlaneGeometry(.503,1.63),mats[0]);figure.position.y=.80;root.add(figure);
+ const figure=new Mesh(new PlaneGeometry(.503,1.63,6,16),mats[0]);figure.position.y=.80;figure.renderOrder=2;root.add(figure);
  root.visible=false;scene.add(root);
  const fan=bindMinMinFan(figure,()=>{
   const {w,h,pad}=FAN_LAYOUT;figure.scale.x=1.63*(w-2*pad)/(.503*(h-2*pad));
  });
+ const boots=makeEscortBoots(root),gait=createEscortGait();
  const light=new Color('#e7cdb5');
  let available=false;
  const img=new Image();
@@ -37,7 +39,7 @@ function guideArt(scene){
   dummy.dispose();available=true;
  };
  img.src=artURL;
- return {root,figure,mats,fan,light,loaded:()=>available||fan.ready()};
+ return {root,figure,mats,fan,boots,gait,light,loaded:()=>available||fan.ready()};
 }
 export function attachEscort({scene,main,state,preview,terrain,save,stop,light,room,
  route=eveningEscort,lookAt=escortVista,kind='evening',resumeAutomatic=false,routeRevision=0,startOffset=[-.13,-2.35],pathLabel='Дорога к покоям'}){
@@ -107,7 +109,7 @@ export function attachEscort({scene,main,state,preview,terrain,save,stop,light,r
    lastX=x;lastZ=z;
    if(row.done){paint(x,z,t);return;}
    if(!close()){
-    const moving=!row.waiting;
+    const lastS=row.s;
     const updated=escortLead(row,x,z,dt);
     if(updated.waiting&&!row.waiting){stop();talking=true;row=updated;save();}
     else row=updated;
@@ -125,12 +127,14 @@ export function attachEscort({scene,main,state,preview,terrain,save,stop,light,r
      const fx=start?startOffset[0]:dialogue?Math.cos(p.yaw)*.48:0;
      const fz=start?startOffset[1]:dialogue?-Math.sin(p.yaw)*.48:0;
      const wx=p.x+fx,wz=p.z+fz,viewYaw=Math.atan2(wx-x,wz-z);
+     const floor=terrain(p.x,p.z,false),palette=light?.(p.x,p.z),walkYaw=escortHeading(row.s);
+     const gait=art.gait.tick(Math.max(0,row.s-lastS),dt,!start&&!dialogue&&art.fan.ready());
      if(art.fan.ready()){
       const aim=start?(kind==='morning'?viewYaw:Math.PI):dialogue?p.yaw+Math.PI:escortHeading(row.s);
       actorYaw??=aim;
       const delta=Math.atan2(Math.sin(aim-actorYaw),Math.cos(aim-actorYaw));
       actorYaw+=delta*(1-Math.exp(-dt*5.2));
-      const f=art.fan.frame(actorYaw,viewYaw,Math.hypot(x-wx,z-wz));
+      const f=art.fan.frame(actorYaw,viewYaw,Math.hypot(x-wx,z-wz),gait);
       main.dataset.escortArt='directional';
       main.dataset.escortArtFrame=String(f.frame);
       main.dataset.escortArtDetail=f.detail?'close':'base';
@@ -141,8 +145,12 @@ export function attachEscort({scene,main,state,preview,terrain,save,stop,light,r
       if(back!==Boolean(side)){side=Number(back);art.figure.material=art.mats[side];}
      }
      art.root.rotation.y=viewYaw+Math.PI;
-     art.root.position.set(wx,terrain(p.x,p.z,false)+(moving&&!dialogue?.007*Math.sin(row.s*9):0),wz);
-     const palette=light?.(p.x,p.z);if(palette)art.figure.material.color.setRGB(palette[0],palette[1],palette[2]);
+     art.root.position.set(wx,floor,wz);
+     art.boots.pose(gait,walkYaw,art.root.rotation.y,wx,wz,floor,terrain,palette);
+     main.dataset.escortMotion=gait.walking?'stepping':'standing';
+     main.dataset.escortStepPhase=gait.phase.toFixed(3);
+     main.dataset.escortFootLift=gait.feet.map(f=>f.lift.toFixed(3)).join(',');
+     if(palette)art.figure.material.color.setRGB(palette[0],palette[1],palette[2]);
      // When the player gets too close, leave the dialogue portrait rather
      // than upscaling a billboard across the camera at the doorway.
      art.root.visible=d<27&&Math.hypot(x-wx,z-wz)>1.05;

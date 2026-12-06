@@ -25,7 +25,7 @@ function setup(map){
 export function bindMinMinFan(figure,onReady=()=>{}){
  let mat=null,base=null,last='',lastFrame=-1,near=false,wanted=-1,live=-1;
  const loader=new TextureLoader(),detail=new Map(),requested=new Set(),failed=new Set();
- const uv={value:minMinFanUV(0)};
+ const uv={value:minMinFanUV(0)},stride={value:0},hem={value:0},bootLine={value:.061};
  function demote(){
   for(const [id,texture] of detail){
    if(detail.size<=STORY_CHARACTER_DETAIL.cache)break;
@@ -43,24 +43,37 @@ export function bindMinMinFan(figure,onReady=()=>{}){
   base=setup(map);
   mat=new MeshBasicMaterial({map:base,side:DoubleSide,alphaTest:.24,toneMapped:true});
   mat.onBeforeCompile=shader=>{
-   shader.uniforms.ptFanFrame=uv;
-   shader.fragmentShader='uniform vec4 ptFanFrame;\n'+shader.fragmentShader;
+   Object.assign(shader.uniforms,{ptFanFrame:uv,ptStride:stride,ptHem:hem,ptBootLine:bootLine});
+   shader.vertexShader='uniform float ptStride, ptHem;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+    #include <begin_vertex>
+    float hemBand=1.0-smoothstep(.035,.38,uv.y);
+    transformed.x += hemBand*hemBand*ptHem*.020;
+    transformed.y += hemBand*ptStride*(.005 + .020*abs(ptHem)*(uv.x-.5)*sign(ptHem));
+   `);
+   shader.fragmentShader='uniform vec4 ptFanFrame; uniform float ptStride, ptBootLine;\n'+shader.fragmentShader;
    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
     #ifdef USE_MAP
       diffuseColor *= texture2D(map,ptFanFrame.xy+vMapUv*ptFanFrame.zw);
+      // The stationary drawing contains boots. During a step the separate
+      // articulated shoes own this part of the silhouette, never both.
+      if(ptStride>0.0)diffuseColor.a *= smoothstep(ptBootLine-.003,ptBootLine+.004,vMapUv.y);
     #endif
    `);
   };
-  mat.customProgramCacheKey=()=> 'pt-min-min-fan-32-close-v1';
+  mat.customProgramCacheKey=()=> 'pt-min-min-fan-32-gait-v1';
   figure.material=mat;
   onReady();
  },undefined,()=>{});
  return {
   ready:()=>!!mat,
-  frame(facingYaw,viewYaw,distance){
+  frame(facingYaw,viewYaw,distance,gait=null){
    if(!mat)return null;
    const state=minMinFanView(facingYaw,viewYaw,MIN_MIN_FAN_COUNT,lastFrame),id=minMinDetailIndex(state.frame);
    lastFrame=state.frame;
+   stride.value=gait?.walking?gait.amount:0;
+   hem.value=gait?.hem??0;
+   // Side views show the boots a little higher against the skirt.
+   bootLine.value=.058+.011*Math.abs(Math.sin(state.frame*Math.PI/16));
    near=storyCharacterDetail(distance,near);
    wanted=distance<=STORY_CHARACTER_DETAIL.prefetch?id.sheet:-1;
    if(wanted>=0)loadDetail(wanted);
