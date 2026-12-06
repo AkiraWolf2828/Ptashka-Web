@@ -15,7 +15,9 @@ import {GARDEN_BOUNDS,inImperialGarden} from './imperial-garden-plan-v1.mjs';
 import {gardenTreeClear} from './garden-specimens-v1.mjs';
 import {gardenClear} from './garden-clear-v1.mjs';
 import {makeSectorStream} from './sector-stream-v1.mjs';
-const streamGardenClear=(x,z)=>gardenTreeClear(x,z)&&gardenClear(x,z);""")
+import {GARDEN_DRAW_CAP,courtyardGreenClear,inCourtyardGarden} from './side-garden-botany-v1.mjs';
+import {addCourtyardGardens} from './side-garden-render-v1.mjs';
+const streamGardenClear=(x,z)=>gardenTreeClear(x,z)&&gardenClear(x,z)&&courtyardGreenClear(x,z);""")
 sub("import {destinations,walkingSpeed} from './fast-travel-v1.mjs';","import {destinations,walkingSpeed} from './fast-travel-stream.mjs';")
 for k,v in [('grounds-v1','grounds-garden-study'),('layout','layout-garden-study')]:
  f=(w/'fast-travel-v1.mjs').read_text() if k=='grounds-v1' else f
@@ -68,9 +70,15 @@ sub(" const fullPondLife=renderGrounds({",""" // Keep water decoration tied to t
  const fullPondLife=renderGrounds({""")
 sub("scene,addGardenPondLife,fullTrees,rockShape,finish,planting});","scene,addGardenPondLife:streamPond,fullTrees,rockShape,finish,planting});")
 
+# Existing water art, fish and lily animation use the same local scheduler.
+sub(" const gardenPondLife=addGardenPondLife(scene,{"," const gardenPondLife=streamPond(scene,{")
+sub(" const eastPondLife=addGardenPondLife(scene,{"," const eastPondLife=streamPond(scene,{")
+sub(" if(fullArea&&camera.far!==170){camera.far=170;"," const outdoorDraw=litDesktop?GARDEN_DRAW_CAP.desktop:GARDEN_DRAW_CAP.phone;\n  if(fullArea&&camera.far!==outdoorDraw){camera.far=outdoorDraw;")
+sub(" main.dataset.treeMode='fixed-3d';"," main.dataset.treeMode='fixed-3d';\n const courtyardBotany=addCourtyardGardens(scene,finish,litDesktop,stream,main);")
+
 sub(" function tree(x,z,i,height=null,cypress=false){"," function tree(x,z,i,height=null,cypress=false){\n  if(inImperialGarden(x,z))return;")
-sub("   planting.record('grass',x,z,.60+.61*seed(h+386),h);","   if(!inImperialGarden(x,z))planting.record('grass',x,z,.60+.61*seed(h+386),h);")
-sub("  if(i%3===0&&w>2.65&&d>3.1)","  if(i%3===0&&w>2.65&&d>3.1&&!inImperialGarden(r.x0+w*.17,r.z0+d*.75))")
+sub("   planting.record('grass',x,z,.60+.61*seed(h+386),h);","   if(!inImperialGarden(x,z)&&!inCourtyardGarden(x,z))planting.record('grass',x,z,.60+.61*seed(h+386),h);")
+sub("  if(i%3===0&&w>2.65&&d>3.1)","  if(i%3===0&&w>2.65&&d>3.1&&!inImperialGarden(r.x0+w*.17,r.z0+d*.75)&&!inCourtyardGarden(r.x0+w*.17,r.z0+d*.75))")
 sub(" const buckets=new Map();\n for(let j=0;j<items.length;j++){\n  const it=items[j];\n  it.newGround=j>=legacyItemCount;",""" function streamBlocks(rows,legacy=0){
  const buckets=new Map();
  for(let j=0;j<rows.length;j++){
@@ -133,6 +141,7 @@ sub("    tickRouteDoors(x,z,0,true);ui();markPosition();storeWalk(true);","    t
 sub("  planting.tick(x,z,camera.far);","""  approachGarden(x,z);
   stream.update(x,z,camera.far);
   planting.tick(x,z,camera.far);
+  courtyardBotany(x,z,t);
   if(liveGarden){if(gardenDistance(x,z)<74)liveGarden.tick(camera);else liveGarden.pause();}""")
 sub("  for(const [mesh,phase,halo] of independent){","  for(const [mesh,phase,halo] of independent){\n   if(Math.hypot(mesh.position.x-x,mesh.position.z-z)>26)continue;")
 sub("  renderer.render(scene,camera);","""  renderer.render(scene,camera);
