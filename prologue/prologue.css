@@ -76,3 +76,11 @@ button:focus-visible,a:focus-visible{outline:2px solid #efcc96;outline-offset:3p
 #start-story.secondary{min-width:0;background:#211712;color:#f0d7b3;border-color:#a57955}
 #start-story.secondary:hover{background:#37251a}
 #continue-place{margin:12px auto 0;color:#e3c9a7;font:550 12px/1.45 system-ui}
+
+/* Private-link QA tool; absent from the ordinary landing view. */
+#story-test-tools[hidden]{display:none!important}
+#story-test-tools{margin:16px 0;padding:13px 15px;border:1px solid #80613d;border-radius:6px;background:#1a110de6;color:#f0d9b8}
+#story-test-tools p{margin:0 0 8px;font-size:.95rem;line-height:1.35}
+#story-test-tools .test-tools-kicker{color:#e4b575;letter-spacing:.1em;text-transform:uppercase;font:600 .72rem/1.35 system-ui}
+#restart-entire-story{min-height:44px;background:#41291f;border-color:#ae785a}
+#restart-entire-story:is(:hover,:focus-visible){background:#583424}

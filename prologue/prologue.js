@@ -311,6 +311,30 @@ async function openFilm(record){
   hintImages(index);
  });
 }
+const testTools=$('story-test-tools'),restartEntire=$('restart-entire-story');
+if(testTools&&restartEntire&&new URLSearchParams(location.search).get('demo-tools')==='1'){
+ testTools.hidden=false;
+ restartEntire.onclick=()=>{
+  if(requested)return;
+  if(!confirm('Стереть всё прохождение «Пташки» в этом браузере? Пройденные сцены, задания и место сохранения будут удалены. Отменить удаление нельзя.'))return;
+  try{
+   // Reset only this game's state, not the other sites on the same origin.
+   for(const name of [
+    'ptashka-corridor-return-v1','ptashka-quarters-entry','ptashka-lady-hall-entry','ptashka-quarters-preview-v1',
+    'ptashka-first-night-preview-v1','ptashka-imperial-report-preview-v1','ptashka-morning-wardrobe-preview-v1',
+    'ptashka-morning-preview-ready','ptashka-morning-preview-position','ptashka-lady-hall-preview-v1'
+   ])sessionStorage.removeItem(name);
+   for(const name of ['ptashka-immersive-intro-v1','ptashka-web-v02',progressStore?.key??'ptashka-progress-v1'])localStorage.removeItem(name);
+   if(progressStore?.read()?.active)throw Error('story reset did not complete');
+  }catch{
+   welcomeStatus.textContent='Не удалось сбросить прохождение. Проверь, разрешено ли этому сайту сохранять данные.';
+   return;
+  }
+  restartEntire.disabled=true;
+  refreshWelcome();
+  openFilm(null);
+ };
+}
 start.addEventListener('click',()=>openFilm(null));
 resumeStory.addEventListener('click',()=>{
  if(requested)return;

@@ -5,7 +5,7 @@
 const cabinet=new URL('./cabinet.html',url);cabinet.search=url.search;cabinet.hash=url.hash;location.replace(cabinet);
 })();
 </script><base href="./prologue/">
-<link rel="stylesheet" href="prologue.css?v=progress"><script defer src="../progress-v1.js?v=lady-hall"></script><script defer src="prologue.js?v=lady-hall"></script><style>.free-walk-link{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;color:#f1d0a1;text-decoration:none}.free-walk-link:focus-visible{outline:2px solid #eec284;outline-offset:3px}</style></head>
+<link rel="stylesheet" href="prologue.css?v=reset-56"><script defer src="../progress-v1.js?v=lady-hall"></script><script defer src="prologue.js?v=reset-56"></script><style>.free-walk-link{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;color:#f1d0a1;text-decoration:none}.free-walk-link:focus-visible{outline:2px solid #eec284;outline-offset:3px}</style></head>
 <body>
 <main id="film" aria-label="Пташка: первая встреча">
  <section id="welcome" aria-labelledby="welcome-title">
@@ -19,6 +19,11 @@ const cabinet=new URL('./cabinet.html',url);cabinet.search=url.search;cabinet.ha
     <button id="start-story" type="button" disabled>Начать историю</button>
    </div>
    <p id="continue-place" hidden></p>
+   <section id="story-test-tools" aria-label="Проверка демо" hidden>
+    <p class="test-tools-kicker">Проверка демо</p>
+    <p>Сбросит весь прогресс «Пташки» в этом браузере и запустит пролог с первого кадра.</p>
+    <button id="restart-entire-story" type="button">Стереть прохождение и начать заново</button>
+   </section>
    <p class="welcome-guide"><a class="free-walk-link" href="../corridor/?resume=1&amp;start=umen&amp;v=flowering-water-29">Свободная прогулка по дворцу</a><br>Можно начать без пролога.</p>
    <p id="welcome-status" role="status">Около 6 минут · без звука · субтитры на экране</p>
    <noscript><p>Для просмотра включи JavaScript. <a href="../cabinet.html?cabinet=1">Открыть кабинет</a></p></noscript>
