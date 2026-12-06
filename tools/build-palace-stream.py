@@ -23,6 +23,7 @@ import {addOuterGardens} from './outer-garden-render-v1.mjs';
 import {addPalaceGardenBlooms} from './palace-garden-bloom-v1.mjs';
 import {addCourtIslands} from './court-islands-render-v1.mjs';
 import {courtIslandClear} from './court-islands-v1.mjs';
+import {makePalaceStaff} from './palace-staff-v1.mjs';
 const streamGardenClear=(x,z)=>gardenTreeClear(x,z)&&gardenClear(x,z)&&courtyardGreenClear(x,z)&&outerGardenClear(x,z)&&courtIslandClear(x,z);""")
 sub("import {destinations,walkingSpeed} from './fast-travel-v1.mjs';","import {destinations,walkingSpeed} from './fast-travel-stream.mjs';")
 for k,v in [('grounds-v1','grounds-garden-study'),('layout','layout-garden-study')]:
@@ -32,6 +33,10 @@ f=f.replace(" 'north-gate':[162,-414,0]", " 'imperial-garden':[162,-296.8,-.018]
 (w/'fast-travel-stream.mjs').write_text(f)
 sub(" const items=[];const independent=[],planting=makePalacePlanting(scene,finish,litDesktop);"," const stream=makeSectorStream(main);\n const items=[];const independent=[],planting=makePalacePlanting(scene,finish,litDesktop,stream);")
 sub(" function travelClear(x,z){"," function travelClear(x,z){\n  if(!streamGardenClear(x,z))return false;")
+sub(" palaceGuards.mount();",""" palaceGuards.mount();
+ const palaceStaff=makePalaceStaff(scene,camera,main,{walkable,guardClear,groundClear:(x,z)=>streamGardenClear(x,z)&&movedStreetLampClear(x,z,false),
+  terrain:terrainElevation,doors:()=>routeDoors.map(d=>d.gate),reduced});
+ palaceStaff.mount();""")
 sub(" const fit=()=>{",""" let renderScale=1,frames=0,totalFrameTime=0,nextScaleCheck=0;
  const fit=()=>{""")
 sub("Math.min(devicePixelRatio,w<h?1.50:1.55)","Math.min(devicePixelRatio,w<h?1.50:1.55)*renderScale")
@@ -144,7 +149,7 @@ sub("    if(!reduced)await new Promise(r=>setTimeout(r,150));","""    const prep
     const fade=reduced?Promise.resolve():new Promise(r=>setTimeout(r,150));
     if(prep)await Promise.all([fade,Promise.race([prep,new Promise(r=>setTimeout(r,1600))])]);else await fade;""")
 sub("    tickRouteDoors(x,z,0,true);ui();markPosition();storeWalk(true);","    tickRouteDoors(x,z,0,true);ui();stream.update(x,z,camera.far,47);markPosition();storeWalk(true);")
-sub("travelClear,upper,guardClear);","travelClear,upper,(u,v,onWall,fromX,fromZ,fromLayer)=>guardClear(u,v,onWall,fromX,fromZ,fromLayer)&&movedStreetLampClear(u,v,onWall,fromX,fromZ));")
+sub("travelClear,upper,guardClear);","travelClear,upper,(u,v,onWall,fromX,fromZ,fromLayer)=>guardClear(u,v,onWall,fromX,fromZ,fromLayer)&&palaceStaff.clear(u,v,onWall,fromX,fromZ)&&movedStreetLampClear(u,v,onWall,fromX,fromZ));")
 sub("  planting.tick(x,z,camera.far);","""  approachGarden(x,z);
   stream.update(x,z,camera.far);
   planting.tick(x,z,camera.far);
@@ -152,6 +157,7 @@ sub("  planting.tick(x,z,camera.far);","""  approachGarden(x,z);
   outerGardens(x,z,t);
   landBlooms(x,z,t);
   courtIslands(x,z,t);
+  palaceStaff.tick(x,z,dt,t,finish.tone);
   if(liveGarden){if(gardenDistance(x,z)<74)liveGarden.tick(camera);else liveGarden.pause();}""")
 sub("  for(const [mesh,phase,halo] of independent){","  for(const [mesh,phase,halo] of independent){\n   if(Math.hypot(mesh.position.x-x,mesh.position.z-z)>26)continue;")
 sub("  renderer.render(scene,camera);","""  renderer.render(scene,camera);

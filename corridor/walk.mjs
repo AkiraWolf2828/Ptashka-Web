@@ -1658,7 +1658,7 @@ function start(){
   for(const pond of fullPondLife)pond(pondTime,x,z);
   if(!reduced){waterMap.offset.x=(t*.000007)%1;waterMap.offset.y=(t*.000011)%1;}
   finish.update(x,z);
-  palaceGuards.tick(finish.tone);
+  palaceGuards.tick(finish.tone,dt,t,walkable);
   renderer.render(scene,camera);
  }
  view.addEventListener('webglcontextlost',event=>{event.preventDefault();hideInput();$('unsupported').hidden=false;},{once:true});

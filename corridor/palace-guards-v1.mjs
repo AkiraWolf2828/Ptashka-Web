@@ -1,5 +1,6 @@
 import {Color,Mesh,PlaneGeometry,MeshBasicMaterial,CanvasTexture,TextureLoader,SRGBColorSpace,MathUtils} from 'three';
 import {guardFrame,postProfile,profiles} from './guard-roster-v1.mjs';
+import {approachStaff,staffPose} from './staff-etiquette-v1.mjs';
 import {SHIN_HE_EYE_HEIGHT} from './character-scale-v1.mjs';
 import {normalGuardFrames,closeGuardFrames} from './guard-atlas-layout-v1.mjs';
 import {characterCloseArt,CHARACTER_DETAIL_IN,CHARACTER_DETAIL_OUT} from './character-art-v1.mjs';
@@ -9,6 +10,7 @@ export function makePalaceGuards(scene,camera,main){
  const closeButton=document.getElementById('escort-detail-toggle'), query=new URLSearchParams(location.search);
  const closeTrial=!!closeButton&&query.get('preview')==='guard-temple'&&query.get('detail')==='1';
  const closePages=new Map();
+ const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
  const mobile=matchMedia('(any-pointer:coarse)').matches,room=mobile?3:4,nearLimit=mobile?2:3;
  let closeEnabled=true,frameTick=0,downloads=0;
  if(closeTrial){
@@ -73,10 +75,10 @@ export function makePalaceGuards(scene,camera,main){
   const sprite=new Mesh(g,m);sprite.position.set(x,y+.012,z);sprite.visible=false;
   const shadow=new Mesh(shadowGeo,shadowMat);shadow.position.set(x,y+.028,z);shadow.rotation.y=heading;shadow.visible=false;
   scene.add(sprite,shadow);
-  posts.push({x,y,z,heading,kit,index,p,g,m,sprite,shadow,frame:-1,atlas:-1,detailPost:closeTrial&&key==='ancestral:principal',high:false});
+  posts.push({x,y,z,heading,kit,index,p,g,m,sprite,shadow,pose:staffPose(heading),frame:-1,atlas:-1,detailPost:closeTrial&&key==='ancestral:principal',high:false});
   return true;
  }
- function tick(sky=null){
+ function tick(sky=null,dt=0,t=performance.now(),lineOpen=null){
   let near=0,display=0,failed=0,nearest=null,range=Infinity,detailVisible=false;
   frameTick++;
   const reach=Math.min(camera.far,55);
@@ -85,11 +87,20 @@ export function makePalaceGuards(scene,camera,main){
   // caps decoded atlas memory even when many doors/gates have nearby posts.
   const choices=[];
   for(const a of posts){
+   const dx=camera.position.x-a.x,dz=camera.position.z-a.z,dy=camera.position.y-SHIN_HE_EYE_HEIGHT-a.y;
+   const d2=dx*dx+dz*dz;
+   if(d2<21||a.pose.engaged||Math.abs(a.pose.yaw-a.heading)>.003){
+    const d=Math.sqrt(d2);
+    const seen=d<4.55&&Math.abs(dy)<.62&&(!lineOpen||lineOpen(a.x+dx*.53,a.z+dz*.53,false));
+    approachStaff(a.pose,{dt,t,distance:d,playerBearing:Math.atan2(dx,dz),seen,role:'guard',reduced});
+   }
+  }
+  for(const a of posts){
    if(!characterCloseArt[a.kit]||(closeTrial&&!closeEnabled&&a.detailPost))continue;
    const dx=camera.position.x-a.x,dz=camera.position.z-a.z,d2=dx*dx+dz*dz;
    const radius=a.high?CHARACTER_DETAIL_OUT:CHARACTER_DETAIL_IN;
    if(d2>=radius*radius||Math.abs(camera.position.y-SHIN_HE_EYE_HEIGHT-a.y)>.75||(-dx*forwardX-dz*forwardZ)<-.12)continue;
-   const f=guardFrame(a.heading-Math.atan2(dx,dz),a.frame),group=closeGuardFrames[f].page;
+   const f=guardFrame(a.pose.yaw-Math.atan2(dx,dz),a.frame),group=closeGuardFrames[f].page;
    choices.push({a,d2,f,group,key:a.kit+':'+group,tex:null});
   }
   choices.sort((a,b)=>a.d2-b.d2);choices.length=Math.min(choices.length,nearLimit);
@@ -105,7 +116,7 @@ export function makePalaceGuards(scene,camera,main){
    if(d2>=reach*reach||Math.abs(dy)>4.4||(-dx*forwardX-dz*forwardZ)<-2.0){a.sprite.visible=false;a.shadow.visible=false;a.high=false;continue;}
    near++;
    if(near<=35&&d2<625){for(let j=0;j<3;j++)page(a.kit,j);}
-   const az=Math.atan2(dx,dz),f=guardFrame(a.heading-az,a.frame);
+   const az=Math.atan2(dx,dz),f=guardFrame(a.pose.yaw-az,a.frame);
    let layout=normalGuardFrames[f];
    const i=layout.page;
    let r=page(a.kit,i);

@@ -1,8 +1,8 @@
 import {ClampToEdgeWrapping,DoubleSide,MeshBasicMaterial,SRGBColorSpace,TextureLoader} from 'three';
 const TAU=Math.PI*2;
-export const MIN_MIN_FAN_COUNT=16;
-export const MIN_MIN_FAN_URL='story/min-min-fan-v1.webp';
-export const FAN_LAYOUT=Object.freeze({cols:4,rows:4,w:192,h:448,pad:5});
+export const MIN_MIN_FAN_COUNT=32;
+export const MIN_MIN_FAN_URL='story/min-min-fan-v2.webp';
+export const FAN_LAYOUT=Object.freeze({cols:8,rows:4,w:192,h:448,pad:5});
 const mod=(n,m)=>(n%m+m)%m;
 const ease=(t)=>t*t*(3-2*t);
 export function minMinFanView(facingYaw,cameraYaw,count=MIN_MIN_FAN_COUNT){
@@ -42,7 +42,7 @@ export function bindMinMinFan(figure,onReady=()=>{}){
     #endif
    `);
   };
-  mat.customProgramCacheKey=()=> 'pt-min-min-fan-16-v1';
+  mat.customProgramCacheKey=()=> 'pt-min-min-fan-32-v2';
   mat.userData.set=(a,b,t)=>{
    const key=a+':'+b;if(key!==last){last=key;uA.value=minMinFanUV(a);uB.value=minMinFanUV(b);}
    mix.value=t;
