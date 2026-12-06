@@ -1435,6 +1435,7 @@ function start(){
  scene.updateMatrixWorld(true);
  let {x,z,yaw}=palace.route.spawn,pitch=-.037,upper=false,joyX=0,joyY=0,last=0,look=null,stickId=null,near=false,hintTime=0;
  const progress=window.PTASHKA_PROGRESS,query=new URLSearchParams(location.search),saved=progress?.read();
+ const morningPreview=query.get('morning-visit')==='preview';
  const guardPreview=query.get('preview')?.startsWith('guard-');
  const plantingPreview=query.get('preview')==='planting';
  const patioPreview=plantingPreview||finishPreview||guardPreview||query.get('preview')==='patrol'||query.get('preview')==='ring'||query.get('preview')==='umen'||query.get('preview')==='ladies'||query.get('preview')==='service'||query.get('preview')==='carving'||query.get('preview')==='formal'||query.get('preview')==='palace';
@@ -1476,7 +1477,12 @@ function start(){
   [x,z,yaw,pitch]=starts[query.get('part')]??starts.room;
  }
  if(!patioPreview&&query.get('start')==='umen'){x=162;z=514;yaw=0;}
- if(!patioPreview&&!escortPreview&&query.get('from')!=='cabinet'&&(query.get('resume')==='1'||saved?.active==='walk')){
+ if(morningPreview){
+  const atGate=query.get('from')==='hall';
+  [x,z,yaw]=atGate?[262,-203.6,Math.PI]:[254.48,-105.65,Math.PI];
+  try{const pos=sessionStorage.getItem('ptashka-morning-preview-position');const row=JSON.parse(pos);if(!atGate&&row&&[row.x,row.z,row.yaw,row.pitch].every(Number.isFinite)&&walkable(row.x,row.z,false)){({x,z,yaw,pitch}=row);}}catch{}
+ }
+ if(!patioPreview&&!escortPreview&&!morningPreview&&query.get('from')!=='cabinet'&&(query.get('resume')==='1'||saved?.active==='walk')){
   const w=saved?.walk;
   const savedUpper=!!w&&(w.layer==='wall'||(w.layer==null&&legacyPatrol(w.x,w.z)))&&patrolHeight(w.x,w.z)!==null;
   const point=w&&(juniorSaveFallback(w)||(walkable(w.x,w.z,savedUpper)?w:(recoverLadiesPoint(grounds.ladies,w,(x,z)=>walkable(x,z,false))??recoverServicePoint(grounds.service,w,(x,z)=>walkable(x,z,false))??safeRitualPoint(grounds.formal.ritual,w,(x,z)=>walkable(x,z,false))??recoverResidential(grounds.residential,w,(x,z)=>walkable(x,z,false))??pondSaveFallback(w.x,w.z,W))));
@@ -1485,6 +1491,10 @@ function start(){
  let escort=null,escortAngular=0,escortHandLookUntil=0;
  let walkClaimed=false,nextSave=0,snapshot='';
  function storeWalk(claim=false){
+  if(morningPreview){
+   try{sessionStorage.setItem('ptashka-morning-preview-position',JSON.stringify({x,z,yaw,pitch}));}catch{}
+   return;
+  }
   if(patioPreview||escortPreview)return;
   const storyState=escort?.snapshot()??(carryEscort?.done?carryEscort:null);
   const spot={x:+x.toFixed(5),z:+z.toFixed(5),yaw:+Math.atan2(Math.sin(yaw),Math.cos(yaw)).toFixed(5),pitch:+pitch.toFixed(5),layer:upper?'wall':'ground',label:$('place').textContent,...(storyState?{escort:storyState}:{})};
@@ -1508,12 +1518,12 @@ function start(){
  addEventListener('pagehide',()=>storeWalk());
  addEventListener('keydown',e=>{
   if(guide.open||traveling||window.PTPalaceMap?.isOpen||e.altKey||e.ctrlKey||e.metaKey)return;
-  if(e.code==='KeyE'&&!e.repeat)goCabinet();
+  if(e.code==='KeyE'&&!e.repeat&&!e.defaultPrevented)goCabinet();
   if(moveKeys.includes(e.code)){e.preventDefault();escort?.manual();keys.add(e.code);hint();}
  });
  addEventListener('keyup',e=>keys.delete(e.code));
  const hideInput=()=>{keys.clear();velocity.set(0,0);look=null;stickId=null;joyX=joyY=0;stick.style.setProperty('--jx','0px');stick.style.setProperty('--jy','0px');view.classList.remove('grabbing');};
- if(wantsEscort&&!patioPreview){
+ if(wantsEscort&&!patioPreview&&!morningPreview){
    escort=attachEscort({scene,main,state:escortPreview||query.get('from')==='cabinet'?null:carryEscort,preview:escortPreview,
     terrain:terrainElevation,save:()=>storeWalk(true),stop:hideInput,light:(x,z)=>finish.tone(Math.round(x*2)/2,Math.round(z*2)/2)});
    window.PTStoryEscort=Object.freeze({preview:escortPreview,canEnter:escort.canEnter});

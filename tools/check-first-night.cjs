@@ -96,7 +96,7 @@ const URL_BASE=process.env.PT_TEST_BASE||'http://127.0.0.1:19091';
    assert.equal(shots.size,14);
    await use('Вернуться к Шин Хе');assert.equal(await phase(),'complete');assert(!(await role.isVisible()));
    const current=await from();assert.equal(current.walk.escort.done,true);assert.equal(current.quarters.outfit,'night');
-   assert.equal(current.quarters.firstNight.fed,true);assert.equal(await page.locator('#exit-room').getAttribute('aria-disabled'),'false');
+   assert.equal(current.quarters.firstNight.fed,true);assert.equal(await page.locator('#exit-room').getAttribute('aria-disabled'),'true');
    await page.reload();assert.equal(await phase(),'complete');assert(!(await role.isVisible()));
    assert.deepEqual(errors,[]);
    await page.goto(URL_BASE+'/junior-room/?imperial-report=preview&replay=1');

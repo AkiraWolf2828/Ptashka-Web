@@ -4,8 +4,9 @@
  const store=window.PTASHKA_PROGRESS,query=new URLSearchParams(location.search),saved=store?.read();
  const entryKey='ptashka-quarters-entry';
  const reportPreview=query.get('imperial-report')==='preview';
- const storyPreview=reportPreview||query.get('first-night')==='preview'||query.get('from')==='escort-preview';
- const previewKey=reportPreview?'ptashka-imperial-report-preview-v1':storyPreview?'ptashka-first-night-preview-v1':'ptashka-quarters-preview-v1';
+ const morningPreview=query.get('morning-visit')==='preview';
+ const storyPreview=morningPreview||reportPreview||query.get('first-night')==='preview'||query.get('from')==='escort-preview';
+ const previewKey=morningPreview?'ptashka-morning-wardrobe-preview-v1':reportPreview?'ptashka-imperial-report-preview-v1':storyPreview?'ptashka-first-night-preview-v1':'ptashka-quarters-preview-v1';
  const poses=['entry','table','vanity','bedside','bed','wardrobe'];
  const outfits={black:'Чёрное ханфу',night:'Белое платье',visit:'Платье для визита'};
  let ticket=false,previewSaved=null;
@@ -16,6 +17,7 @@
  }catch{}
  if(storyPreview&&query.get('replay')==='1'){
   previewSaved=null;query.delete('replay');
+  if(morningPreview)try{for(const key of ['ptashka-morning-preview-ready','ptashka-morning-preview-position','ptashka-lady-hall-preview-v1'])sessionStorage.removeItem(key);}catch{}
   history.replaceState(null,'',location.pathname+(query.size?'?'+query:''));
  }
  const playing=!storyPreview&&query.get('preview')!=='1'&&((query.get('from')==='corridor'&&ticket)||saved?.active==='quarters');
@@ -33,16 +35,18 @@
   version:1,pose:poses.includes(initial?.pose)?initial.pose:'entry',
   outfit:Object.hasOwn(outfits,initial?.outfit)?initial.outfit:'black',tea:initial?.tea==='empty'?'empty':'full',
   servings:count(initial?.servings),rests:count(initial?.rests),groomed:initial?.groomed===true,
-  ...(chapter?{firstNight:{phase:savedNight?.phase||(reportPreview?'report':'dress'),beat:nightBeat,fed:reportPreview||savedNight?.fed===true,wakeRevision:2,reportSeen:savedNight?.reportSeen===true}}:{})
+  ...(chapter?{firstNight:{phase:savedNight?.phase||(morningPreview?'complete':reportPreview?'report':'dress'),beat:nightBeat,fed:morningPreview||reportPreview||savedNight?.fed===true,wakeRevision:2,reportSeen:morningPreview||savedNight?.reportSeen===true}}:{})
  
  };
- if(chapter&&!savedNight)state={...state,pose:'entry',outfit:reportPreview?'night':'black',tea:'full'};
+ if(chapter&&!savedNight)state={...state,pose:'entry',outfit:morningPreview||reportPreview?'night':'black',tea:'full'};
  if(playing&&query.has('from')){
   query.delete('from');history.replaceState(null,'',location.pathname+(query.size?'?'+query:''));
   state={...state,pose:'entry'};
  }
- let busy=false,notice='',leaving=false,previewOutfit=state.outfit,taskOpen=chapter&&state.firstNight.phase==='dress';
+ let busy=false,notice='',leaving=false,previewOutfit=state.outfit,taskOpen=chapter&&(state.firstNight.phase==='dress'||(morningPreview||playing&&!saved?.ladyHall?.done)&&state.firstNight.phase==='complete');
  const phase=()=>state.firstNight?.phase;
+ const mustDress=()=>phase()==='complete'&&(morningPreview||(playing&&!saved?.ladyHall?.done))&&state.outfit!=='visit';
+ const nextVisit=()=>phase()==='complete'&&(morningPreview||(playing&&!saved?.ladyHall?.done));
  const cinematic=window.PT_FIRST_NIGHT.create({
   onStep(beat){state.firstNight.beat=beat;save();},
   onEnd(mode){
@@ -54,8 +58,8 @@
     state.pose='entry';state.firstNight.phase='report';state.firstNight.beat=0;
     save();beginScene('report');return;
    }else{
-    state.pose='entry';state.firstNight.phase='complete';state.firstNight.reportSeen=true;
-    notice='В покоях Шин Хе ещё не знает, что решил император.';
+    state.pose='entry';state.firstNight.phase='complete';state.firstNight.reportSeen=true;taskOpen=nextVisit();
+    notice='Пора на утренний поклон. Пудрово-розовое платье лежит в сундуке.';
    }
    state.firstNight.beat=0;save();render(true);
   }
@@ -74,13 +78,16 @@
   state.firstNight.phase='wake';state.firstNight.beat=0;save();beginScene('wake',true);
  }
  function renderTask(){
-  const todo=chapterBlocked()&&!['evening','wake','report'].includes(phase());
+  const morning=nextVisit(),todo=morning||(chapterBlocked()&&!['evening','wake','report'].includes(phase()));
   $('night-task').hidden=!todo||!taskOpen;$('night-task-open').hidden=!todo||taskOpen;
-  $('exit-room').setAttribute('aria-disabled',String(chapterBlocked()));
+  $('exit-room').setAttribute('aria-disabled',String(chapterBlocked()||mustDress()||busy));
+  $('exit-room').textContent=morning?'На утренний поклон':'В галерею';
   if(chapterBlocked())$('exit-room').title='Сначала завершите первый вечер и утренний осмотр.';
+  else if(mustDress())$('exit-room').title='Сначала наденьте пудрово-розовое платье у сундука.';
   else $('exit-room').removeAttribute('title');
   if(!todo)return;
-  const todoLines=[['Переодеться в белое платье для сна',phase()!=='dress'],['Поужинать',state.firstNight.fed],['Лечь в постель и уснуть',false]];
+  $('night-task-title').textContent=morning?'Утренний поклон':'Первый вечер во дворце';
+  const todoLines=morning?[['Надеть пудрово-розовое платье',state.outfit==='visit'],['Прийти в зал Чэнцянь-гуна',false]]:[['Переодеться в белое платье для сна',phase()!=='dress'],['Поужинать',state.firstNight.fed],['Лечь в постель и уснуть',false]];
   $('night-checklist').replaceChildren(...todoLines.map(([label,done])=>{
    const n=document.createElement('li');n.textContent=label;n.dataset.done=String(done);
    if(done)n.setAttribute('aria-label',label+' (выполнено)');return n;
@@ -198,7 +205,7 @@
     : 'Шин Хе: '+look+' в полный рост');
    $('fitting-caption').textContent=look+(previewOutfit===state.outfit?' · на Шин Хе':' · примерка');
   }
-  if(!inside){$('object-name').hidden=true;$('hint').textContent=phase()==='complete'?(state.firstNight.reportSeen?'В покоях Шин Хе ещё не знает, что решил император.':'Осмотр окончен. Лекарь велел ждать в покоях.'):'Нажми на предмет, чтобы взаимодействовать.';if(focus)$('hint').focus({preventScroll:true});return;}
+  if(!inside){$('object-name').hidden=true;$('hint').textContent=phase()==='complete'?(nextVisit()?(mustDress()?'Пора на утренний поклон. Пудрово-розовое платье лежит в сундуке.':'Шин Хе готова к поклону. Выйди в галерею и направляйся в Чэнцянь-гун.'):state.firstNight.reportSeen?'В покоях Шин Хе ещё не знает, что решил император.':'Осмотр окончен. Лекарь велел ждать в покоях.'):'Нажми на предмет, чтобы взаимодействовать.';if(focus)$('hint').focus({preventScroll:true});return;}
   $('object-name').hidden=true;$('actions').replaceChildren();$('move-actions').replaceChildren();
   const data={
    table:['У стола','Шин Хе садится за низкий стол. На нём простой ужин и чай.'],
@@ -264,7 +271,11 @@
  $('close-action').onclick=()=>{if(!busy)reset();};
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.pose!=='entry'&&!busy){e.preventDefault();reset();}});
  $('exit-room').onclick=e=>{
-  if(chapterBlocked()){e.preventDefault();taskOpen=true;renderTask();return;}
+  if(chapterBlocked()||mustDress()||busy){e.preventDefault();taskOpen=true;renderTask();return;}
+  if(morningPreview){
+   e.preventDefault();try{sessionStorage.setItem('ptashka-morning-preview-ready','1');}catch{}
+   location.assign('../corridor/?morning-visit=preview');return;
+  }
   if(!playing)return;
   e.preventDefault();
   leaving=true;
@@ -273,7 +284,7 @@
   store.save('walk',{...walk,...landing},{claim:true});
   location.assign('../corridor/?resume=1&from=quarters');
  };
- if(!playing&&!saved?.walk){$('exit-room').href='../';$('exit-room').textContent='К началу игры';}
+ if(!playing&&!morningPreview&&!saved?.walk){$('exit-room').href='../';$('exit-room').textContent='К началу игры';}
  document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
  addEventListener('pagehide',()=>save());
  save(true);render();

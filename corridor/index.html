@@ -9,6 +9,7 @@
 <script defer src="../palace/data-v1.js?v=gallery-roofs"></script><script defer src="../palace/map-travel-v1.js?v=1"></script>
 <style>.enter-quarters{position:absolute;z-index:5;left:50%;bottom:max(15.7%,72px);transform:translateX(-50%);white-space:nowrap;touch-action:manipulation;background:#2c1e16ee;color:#f8deb4;border:1px solid #bf9664;border-radius:8px;padding:10px 12px;min-height:44px;font:650 13px system-ui;cursor:pointer}.enter-quarters small{margin-left:4px}.enter-quarters:focus-visible{outline:2px solid #f5cd91;outline-offset:3px}.enter-quarters:not([hidden])~#help{z-index:6}#walk:has(.enter-quarters:not([hidden])) #portal{visibility:hidden}@media(pointer:coarse){.enter-quarters small{display:none}}</style>
 <style>#escort-detail-toggle,#finish-compare{position:absolute;z-index:5;right:13px;bottom:clamp(60px,10vh,88px);border:1px solid #ba9962;border-radius:8px;background:#1e1914e8;padding:10px 12px;color:#f5e5c4;font:600 14px system-ui;cursor:pointer}#escort-detail-toggle[hidden],#finish-compare[hidden]{display:none}</style>
+<style>.morning-directions{position:absolute;z-index:3;top:max(74px,calc(env(safe-area-inset-top) + 60px));left:12px;padding:8px 11px;background:#1a1814db;border:1px solid #a68a62;border-radius:8px;max-width:min(310px,calc(100% - 24px));font:12px/1.35 system-ui;color:#efdfc0;pointer-events:none}.morning-directions:not([hidden]){display:grid;gap:4px}</style>
 </head><body>
 <main id="walk" aria-label="Императорский дворец. Свободное перемещение от первого лица">
  <canvas id="view" aria-label="Вид от первого лица"></canvas>
@@ -32,11 +33,13 @@
  <div id="story-aside" hidden role="status" aria-live="polite"><strong>Минь Минь</strong><span id="story-aside-line"></span></div>
  <button id="enter" type="button" hidden>Войти в кабинет <small>E</small></button>
  <button id="enter-quarters" type="button" class="enter-quarters" hidden>Войти в покои Шин Хе <small>E</small></button>
+ <aside id="morning-directions" class="morning-directions" hidden><strong>Утренний поклон · Чэнцянь-гун</strong><span></span></aside>
+ <button id="enter-lady-hall" type="button" class="enter-quarters" hidden>Войти в зал <small>E</small></button>
  <button id="finish-compare" type="button" aria-pressed="true" hidden>Новое оформление</button>
  <button id="escort-detail-toggle" type="button" aria-pressed="true" hidden>Детальный кадр</button>
  <button id="help" type="button" aria-label="Управление" title="Управление">?</button>
  <dialog id="guide"><button id="close" type="button" aria-label="Закрыть">×</button><h2>Императорский дворец</h2><p>На компьютере: W/S или ↑/↓ для ходьбы, A/D для шага вбок, ←/→ для поворота. Зажми Shift во время ходьбы для быстрого шага. Перетаскивание сцены меняет направление взгляда.</p><p>На телефоне: удерживай круг слева для ходьбы, отведи его до упора для быстрого шага, веди пальцем по сцене справа, чтобы оглядеться.</p><p>Карта показывает, где ты находишься. Выбери область и нажми «Перейти». В тестовом режиме доступны все районы с первого визита. Из Южного двора можно пройти к парадной площади, от покоев Шин Хе — через двор сопровождения к восточным резиденциям по длинной улице или второму садовому переходу. Через любые из четырёх внешних ворот можно выйти на набережную и вернуться через другие ворота. Западная служебная дорога связывает кухни, мастерские и караульные дворы. Белокаменные террасы соединяют три зала Внешнего двора. На дозорный ход ведут восемь лестниц по периметру. Над воротами можно пройти по стене, а под ними по-прежнему выйти к мостам.</p></dialog>
  <div id="unsupported" hidden><h1>Галерея не загрузилась</h1><p>Для прогулки нужен WebGL. Можно вернуться в кабинет.</p><a href="../?cabinet=1&from=corridor">Вернуться в кабинет</a></div>
  <noscript><div class="noscript"><a href="../?cabinet=1&from=corridor">Для прогулки нужен JavaScript. Вернуться в кабинет</a></div></noscript>
-</main><script defer src="../progress-v1.js?v=room-scene"></script><script defer src="quarters-portal-v1.js?v=4"></script><script type="module" src="stream/walk-stream-v1.js?v=court-staff-37"></script>
+</main><script defer src="../progress-v1.js?v=lady-hall"></script><script defer src="quarters-portal-v1.js?v=4"></script><script defer src="morning-portal-v1.js?v=1"></script><script type="module" src="stream/walk-stream-v1.js?v=morning-visit"></script>
 </body></html>

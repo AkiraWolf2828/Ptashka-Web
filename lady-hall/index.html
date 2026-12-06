@@ -1,0 +1,31 @@
+<!doctype html><html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#201a19"><title>Пташка · Утренний поклон</title>
+<link rel="preload" as="image" href="art/shot-01.webp">
+<link rel="stylesheet" href="../junior-room/room.css?v=12"><link rel="stylesheet" href="hall.css?v=1">
+<script defer src="../progress-v1.js?v=lady-hall"></script><script defer src="../junior-room/first-night-v1.js?v=lady-hall"></script><script defer src="hall.js?v=1"></script>
+</head><body>
+<main id="lady-hall" data-pose="entry" aria-label="Зал Леди целомудрия">
+ <header class="hall-mast"><div><p>ПТАШКА · ЧЭНЦЯНЬ-ГУН</p><h1>Зал Леди целомудрия</h1></div><a id="hall-exit" href="../corridor/?resume=1">Во двор</a></header>
+ <figure class="hall-canvas" id="hall-canvas">
+  <img src="art/shot-01.webp" alt="Деревянный зал: низкие чайные столики стоят по обе стороны прохода, в глубине возвышение Леди целомудрия" width="896" height="504">
+  <div id="hall-objects" hidden>
+   <button id="at-table" type="button" class="hall-object" data-hall-spot="table" aria-label="Чайный столик"></button>
+   <button id="at-window" type="button" class="hall-object" data-hall-spot="window" aria-label="Решётчатое окно"></button>
+   <button id="at-dais" type="button" class="hall-object" data-hall-spot="dais" aria-label="Место Леди целомудрия"></button>
+  </div>
+ </figure>
+ <section class="hall-inset" id="hall-controls">
+  <p id="hall-summary" aria-live="polite">Шин Хе пришла выразить почтение старшим жёнам.</p>
+  <div id="hall-actions"><button type="button" id="hall-start">Войти на поклон</button><button type="button" id="hall-look" hidden>Осмотреть зал</button><button type="button" id="hall-reset" hidden>К двери</button></div>
+ </section>
+ <noscript><p>Для сцены и сохранения нужен JavaScript.</p></noscript>
+</main>
+<dialog id="night-cinema" aria-label="Утренний поклон">
+ <div class="cine-picture" aria-hidden="true"><img alt=""><img alt=""></div>
+ <div class="cine-content"><p class="cine-chapter"></p>
+  <div class="cine-reading" aria-live="polite"><div class="cine-caption-head"><span data-cine-kind></span><span data-cine-speaker></span></div><p data-cine-caption></p></div>
+  <div class="cine-controls"><progress aria-label="Ход сцены" max="1" value="0"></progress><button type="button" data-cine-pause>Пауза</button><button type="button" data-cine-next>Далее</button></div>
+ </div>
+</dialog>
+</body></html>

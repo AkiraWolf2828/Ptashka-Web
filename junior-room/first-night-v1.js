@@ -47,9 +47,10 @@
   ['action','Ка Мин','',reportArt(13),4100],
   ['action','Большой зал','Ка Мин возвращается к государственным делам. Но к имени Шин Хе он ещё не раз вернётся мыслями.',reportArt(14),5900]
  ];
- const scenes={evening,wake,report};
+ const builtIn={evening,wake,report};
  const labels={speech:'Реплика',thought:'Мысль',action:'Действие'};
- function create({onStep,onEnd}){
+ function create({onStep,onEnd,extra={},titles={},finishLabels={}}){
+  const scenes={...builtIn,...extra};
   const dialog=document.getElementById('night-cinema');
   const reading=dialog.querySelector('.cine-reading'),kindLabel=dialog.querySelector('[data-cine-kind]');
   const chapterLabel=dialog.querySelector('.cine-chapter'),pictures=[...dialog.querySelectorAll('img')],speaker=dialog.querySelector('[data-cine-speaker]'),caption=dialog.querySelector('[data-cine-caption]'),next=dialog.querySelector('[data-cine-next]'),pause=dialog.querySelector('[data-cine-pause]'),meter=dialog.querySelector('progress');
@@ -84,7 +85,7 @@
     reading.hidden=!line;reading.dataset.kind=kind;kindLabel.textContent=labels[kind];speaker.textContent=name;
     caption.textContent=kind==='speech'?'- '+line:line;
     meter.max=scenes[sequence].length;meter.value=i+1;
-    next.textContent=i===scenes[sequence].length-1?(sequence==='report'?'Вернуться к Шин Хе':'Завершить сцену'):'Далее';
+    next.textContent=i===scenes[sequence].length-1?(finishLabels[sequence]??(sequence==='report'?'Вернуться к Шин Хе':'Завершить сцену')):'Далее';
     loadAhead(scenes[sequence][i+1]?.[3]||(sequence==='wake'?report[0][3]:null));if(cue==='knock')knocks();clock(ms);
    }
    if(visual){visual.decode().then(shown,shown);}else shown();
@@ -105,8 +106,8 @@
     if(userGesture&&mode==='wake')try{audio??=new AudioContext();audio.resume().catch(()=>{});}catch{}
     sequence=mode;i=index;active=-1;soundPlayed=false;paused=motion.matches;
     delete dialog.dataset.visual;delete reading.dataset.kind;reading.hidden=true;kindLabel.textContent='';speaker.textContent='';caption.textContent='';next.textContent='Далее';pause.textContent=paused?'Автовоспроизведение':'Пауза';
-    chapterLabel.textContent=mode==='report'?'ПТАШКА · ДОКЛАД ИМПЕРАТОРУ':'ПТАШКА · ПОКОИ ШИН ХЕ';
-   dialog.setAttribute('aria-label',mode==='report'?'Доклад императору':'Сюжетная сцена');
+    chapterLabel.textContent=titles[mode]?'ПТАШКА · '+titles[mode].toUpperCase():mode==='report'?'ПТАШКА · ДОКЛАД ИМПЕРАТОРУ':'ПТАШКА · ПОКОИ ШИН ХЕ';
+   dialog.setAttribute('aria-label',titles[mode]??(mode==='report'?'Доклад императору':'Сюжетная сцена'));
    dialog.dataset.sequence=mode;dialog.showModal();next.focus();draw();
    }
   };
