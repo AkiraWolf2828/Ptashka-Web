@@ -49,3 +49,24 @@ export function acceptEscortLine(row){
  if(!row.waiting||row.done)return row;
  return row.next===ESCORT_STEPS.length-1?{...row,done:true,waiting:false,s:escortLength}:{...row,next:row.next+1,waiting:false};
 }
+
+// Camera aim samples a chord across the route rather than the tiny movement
+// target. It starts to turn before the footpath corner and settles beyond it.
+const wrapped=a=>Math.atan2(Math.sin(a),Math.cos(a));
+export function escortHeading(s){
+ const a=escortPoint(s-1.42),b=escortPoint(s+2.50);
+ return Math.atan2(a.x-b.x,a.z-b.z);
+}
+export function approachEscortCamera(yaw,angular,target,dt){
+ const h=clamp(dt,0,.12);
+ if(h===0)return {yaw,angular};
+ const d=wrapped(target-yaw);
+ // Soft braking keeps both speed and acceleration finite, including at the
+ // ±π wrap and when a hand look has left the camera facing the other way.
+ const vmax=1.44,amax=2.7;
+ const ideal=Math.sign(d)*Math.min(vmax,Math.sqrt(2*amax*Math.abs(d)),Math.abs(d)*4.0);
+ const v=angular+clamp(ideal-angular,-amax*h,amax*h);
+ const step=v*h;
+ if(Math.sign(d)===Math.sign(step)&&Math.abs(step)>=Math.abs(d))return {yaw:yaw+d,angular:0};
+ return {yaw:yaw+step,angular:v};
+}

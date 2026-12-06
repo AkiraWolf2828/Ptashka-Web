@@ -27,6 +27,7 @@ import {palace,walkable,step,courtyardAt,courtyardElevation,residenceAt,northRes
 import {imperialWing,imperialLabels} from './imperial-wing-v1.mjs';
 import {shinWing,waitingCourt,juniorSaveFallback,approachGate,gateMotion} from './shin-wing-v1.mjs';
 import {doorSpec,doorAccess} from './door-access-v1.mjs';
+import {DOOR_FRAME,LEAF_SEAL} from './door-seal-v1.mjs';
 import {sideGalleryPlan} from './side-gallery-v1.mjs';
 import {eastGardenPlan,eastGardenElevation} from './east-garden-v1.mjs';
 import {gardenPlan} from './garden-v1.mjs';
@@ -38,7 +39,7 @@ import {school} from './pond-fish-plan-v1.mjs';
 import {koiLane} from './koi-varieties-v1.mjs';
 import {addFirstPondLife,addGardenPondLife,pondSaveFallback} from './pond-v1.mjs';
 import {attachEscort} from './escort-scene-v1.mjs';
-import {readEscort} from './escort-route-v1.mjs';
+import {readEscort,approachEscortCamera} from './escort-route-v1.mjs';
 
 const $=id=>document.getElementById(id);
 const view=$('view'), main=$('walk'), guide=$('guide'), stick=$('stick'), label=$('portal'), enter=$('enter');
@@ -305,11 +306,15 @@ function start(){
   if(previous)options={...options,open:true};
   const gate=doorSpec(anchor,options,gateAtAnchor(anchor[0],anchor[1]));
   const m=outer?red:carved;
-  for(const s of [-1,1]){local(anchor,s*1.41,1.77,0,.20,3.54,.34,m);local(anchor,s*1.41,.2,0,.37,.31,.39,plinth);}
-  local(anchor,0,3.38,0,3.03,.22,.41,m);
+  const {jamb,head,sill}=DOOR_FRAME;
+  for(const s of [-1,1]){
+   local(anchor,s*jamb.lateral,(jamb.top+jamb.bottom)*.5,0,jamb.width,jamb.top-jamb.bottom,jamb.depth,m);
+   local(anchor,s*jamb.lateral,.2,0,.37,.31,.39,plinth);
+  }
+  local(anchor,0,(head.top+head.bottom)*.5,0,head.halfWidth*2,head.top-head.bottom,head.depth,m);
   local(anchor,0,3.54,0,3.26,.145,.49,gold);
   local(anchor,0,3.71,0,3.30,.155,.48,teal);
-  local(anchor,0,.065,0,2.64,.12,.43,timber);
+  local(anchor,0,(sill.top+sill.bottom)*.5,0,sill.halfWidth*2,sill.top-sill.bottom,sill.depth,timber);
   installDoor(anchor,gate);
  }
  // Main galley, then a literal right turn. The same coordinates also
@@ -412,10 +417,11 @@ function start(){
    const part={node,batch,i:batch.parts.length};batch.parts.push(part);parts.push(part);
   };
   for(const side of [-1,1]){
-   const pivot=new Group();pivot.position.x=side*1.28;group.add(pivot);hinges.push({pivot,side});
-   const x=-side*.64;leaf(pivot,x,1.657,0,1.267,2.994,.119,red);
-   // An overlap strip seals the meeting edges of the closed scene door.
-   if(gate.portal&&side===1)leaf(pivot,-1.279,1.657,0,.061,2.994,.142,carved);
+   const pivot=new Group();pivot.position.x=side*DOOR_FRAME.hinge;group.add(pivot);hinges.push({pivot,side});
+   const x=-side*.64,seal=LEAF_SEAL,mid=(seal.top+seal.bottom)*.5,height=seal.top-seal.bottom;
+   leaf(pivot,-side*seal.pivotOffset,mid,0,seal.width,height,seal.depth,red);
+   // An overlap strip closes the center seam without filling the open threshold.
+   if(side===1)leaf(pivot,-seal.astragalOffset,mid,0,seal.astragalWidth,height,seal.astragalDepth,carved);
    for(const face of [-1,1]){
     const z=face*.068;
     leaf(pivot,x,1.0,z,1.046,1.015,.026,carved);
@@ -704,7 +710,11 @@ function start(){
  wallX(Y.x1+.3,Y.z0,east.z-1.42);wallX(Y.x1+.3,east.z+1.42,Y.z1);
  wallZ(Y.z1-.24,Y.x0,south.x-1.42);wallZ(Y.z1-.24,south.x+1.42,Y.x1+.34);
  wallZ(Y.z0-.23,Y.x0,north.x-1.42);wallZ(Y.z0-.23,north.x+1.42,Y.x1+.34);
- wallX(Y.x0+.225,Y.z0,-14.91);wallX(Y.x0+.225,-10.97,Y.z1);
+ // The original gallery mouth was rimmed for an open arch; its nearly four
+ // metre gap did not match the later door. Return the wall onto both jambs.
+ const westYardDoor=shinWing.gates.find(g=>g.id==='yard');
+ wallX(Y.x0+.225,Y.z0,westYardDoor.z-DOOR_FRAME.wallReturn);
+ wallX(Y.x0+.225,westYardDoor.z+DOOR_FRAME.wallReturn,Y.z1);
  function shutGate(x,z,angle,open=false,details={}){
    const anchor=[x,z,angle];door(anchor,{outer:true,open,...details});
    const rotX=Math.cos(angle),rotZ=-Math.sin(angle);
@@ -1481,7 +1491,7 @@ function start(){
   const point=w&&(juniorSaveFallback(w)||(walkable(w.x,w.z,savedUpper)?w:(recoverLadiesPoint(grounds.ladies,w,(x,z)=>walkable(x,z,false))??recoverServicePoint(grounds.service,w,(x,z)=>walkable(x,z,false))??safeRitualPoint(grounds.formal.ritual,w,(x,z)=>walkable(x,z,false))??recoverResidential(grounds.residential,w,(x,z)=>walkable(x,z,false))??pondSaveFallback(w.x,w.z,W))));
   if(point&&walkable(point.x,point.z,point===w&&savedUpper)){x=point.x;z=point.z;upper=point===w&&savedUpper;yaw=point.yaw??w.yaw;pitch=Math.max(-.62,Math.min(.59,point.pitch??w.pitch));}
  }
- let escort=null;
+ let escort=null,escortAngular=0,escortHandLookUntil=0;
  let walkClaimed=false,nextSave=0,snapshot='';
  function storeWalk(claim=false){
   if(patioPreview||escortPreview)return;
@@ -1514,8 +1524,7 @@ function start(){
  const hideInput=()=>{keys.clear();velocity.set(0,0);look=null;stickId=null;joyX=joyY=0;stick.style.setProperty('--jx','0px');stick.style.setProperty('--jy','0px');view.classList.remove('grabbing');};
  if(wantsEscort&&!patioPreview){
    escort=attachEscort({scene,main,state:escortPreview||query.get('from')==='cabinet'?null:carryEscort,preview:escortPreview,
-    terrain:terrainElevation,save:()=>storeWalk(true),stop:hideInput,light:(x,z)=>finish.tone(Math.round(x*2)/2,Math.round(z*2)/2),
-    room:()=>{const door=shinWing.gates.find(g=>g.id==='shinRoom');if(door&&Math.hypot(x-door.x,z-door.z)<1.9){yaw=0;pitch=-.045;}}});
+    terrain:terrainElevation,save:()=>storeWalk(true),stop:hideInput,light:(x,z)=>finish.tone(Math.round(x*2)/2,Math.round(z*2)/2)});
    window.PTStoryEscort=Object.freeze({preview:escortPreview,canEnter:escort.canEnter});
  }
 
@@ -1526,6 +1535,7 @@ function start(){
  });
  view.addEventListener('pointermove',e=>{
   if(look?.id!==e.pointerId)return;
+  if(escort?.active()&&(e.clientX!==look.x||e.clientY!==look.y)){escortHandLookUntil=performance.now()+2600;escortAngular=0;}
   yaw-=(e.clientX-look.x)*.0046;pitch=Math.max(-.62,Math.min(.59,pitch-(e.clientY-look.y)*.00385));
   look.x=e.clientX;look.y=e.clientY;
  });
@@ -1619,11 +1629,13 @@ function start(){
    if(storyIntent){
     const dx=storyIntent.x-x,dz=storyIntent.z-z;
     target.set(dx*storyIntent.pace,dz*storyIntent.pace);
-    const turn=Math.atan2(-dx,-dz),delta=Math.atan2(Math.sin(turn-yaw),Math.cos(turn-yaw));
-    if(Math.hypot(dx,dz)>.14)yaw+=delta*Math.min(1,dt*6.4);
-    pitch+=(-.025-pitch)*Math.min(1,dt*5);
+    if(!look&&t>=escortHandLookUntil){
+     const cam=approachEscortCamera(yaw,escortAngular,storyIntent.yaw,dt);
+     yaw=cam.yaw;escortAngular=cam.angular;
+     pitch+=(-.025-pitch)*(1-Math.exp(-dt*1.35));
+    }else escortAngular=0;
     desired.set(0,1);
-   }
+   }else escortAngular=0;
    // Integrate small time slices for smooth acceleration and consistent wall
    // collision at lower frame rates. Walking never changes eye height or tilt.
    tickRouteDoors(x,z,dt);

@@ -8,7 +8,8 @@ const perPost=new Map([
  ['southCourt:s:33.1/1/35.03/18.70',[35.03,16.10]],
  ['archiveCourt:n:31.1/-1/33.03/-44.74',[33.03,-42.64]],
  ['archiveCourt:n:31.1/1/29.17/-44.74',[29.17,-42.64]],
- ['chamberCourt/1/67.44/-15.51',[67.44,-17.61]],
+ // Stand inside the open yard at the north jamb, not on the bridge approach.
+ ['chamberCourt/1/67.44/-15.51',[69.65,-19.48]],
  ['upperCourt:n:75.24/-1/77.17/-95.54',[77.17,-92.94]],
  ['upperCourt:n:75.24/1/73.31/-95.54',[73.31,-92.94]],
  ['cross/1/139.04/-22.33',[138.51,-21.80]],

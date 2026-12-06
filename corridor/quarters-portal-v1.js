@@ -9,7 +9,7 @@
   const [x,z,yaw]=raw.split(',').map(Number);
   let usable=false;
   try{const doors=JSON.parse(source.dataset.routeDoors||'[]');usable=doors.some(d=>d[0]===gate.id&&d[3]==='portal');}catch{}
-  near=(window.PTStoryEscort?.canEnter()??true)&&usable&&Math.abs(x-gate.x)<1.17&&z>gate.z+.11&&z<gate.z+1.86&&Math.cos(yaw)>.25;
+  near=(window.PTStoryEscort?.canEnter()??true)&&usable&&Math.abs(x-gate.x)<1.17&&z>gate.z+.11&&z<gate.z+1.86&&(window.PTStoryEscort?.canEnter()||Math.cos(yaw)>.25);
   button.hidden=!near||traveling||Boolean(document.querySelector('dialog[open]'));
  }
  function enter(){
