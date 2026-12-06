@@ -46,13 +46,35 @@ const URL_BASE=process.env.PT_TEST_BASE||'http://127.0.0.1:19091';
    await use('Далее');await at('Войдите');await caption('speech','Реплика','Шин Хе',true);
    await use('Далее');await at('только после');
    await page.screenshot({path:'/tmp/pt-night-'+name+'-arrive.png'});
-   await use('Далее');await at('обязан провести');
-   await use('Далее');await at('отложить');
-   await page.reload();await at('отложить');
-   await use('Далее');await at('Таков дворцовый');
-   await use('Далее');await at('пострадало ребро');
-   await use('Далее');await at('ждите решения');
-   await use('Далее');await at('подозрение на трещину');await caption('action','Действие','Доклад лекаря',false);
+   await use('Далее');await at('для осмотра');
+   let refusals=0;
+   for(const [line,kind,who] of [
+    ['Я вас не звала','speech','Шин Хе'],
+    ['дворцовое правило','speech','Лекарь'],
+    ['Я не согласна','speech','Шин Хе'],
+    ['Снимите верхнее платье','speech','Лекарь'],
+    ['Я не стану раздеваться','speech','Шин Хе'],
+    ['Я останусь рядом','speech','Минь Минь'],
+    ['сама снимает ночное платье','action','У ширмы'],
+    ['От левой ключицы','action','Осмотр'],
+    ['Чуть ниже пупка','action','Осмотр'],
+    ['на миг замирает','action','Лекарь'],
+    ['в ребре трещина','speech','Лекарь'],
+    ['вас отсюда выгонят','speech','Лекарь'],
+    ['закатывает глаза','action','Шин Хе'],
+    ['Буду ждать здесь','speech','Шин Хе'],
+    ['Лишь бы он уже вышел','thought','Шин Хе'],
+    ['подозрение на трещину','action','Доклад лекаря']
+   ]){
+    await use('Далее');await at(line);
+    if(who==='Шин Хе'&&kind==='speech'&&!line.includes('Буду ждать'))refusals++;
+    await caption(kind,{speech:'Реплика',action:'Действие',thought:'Мысль'}[kind],who,kind==='speech');
+    if(line==='От левой ключицы'){await page.reload();await at(line);}
+    const expectedArt={'на миг замирает':'exam-3.webp','вас отсюда выгонят':'exam-6.webp','закатывает глаза':'exam-4.webp'}[line];
+    if(expectedArt)await page.waitForFunction(asset=>{const el=document.querySelector('#night-cinema');return el.querySelectorAll('img')[Number(el.dataset.visual)]?.getAttribute('src')?.endsWith(asset);},expectedArt);
+    if(['Чуть ниже пупка','закатывает глаза'].includes(line))await page.screenshot({path:'/tmp/pt-exam-'+name+'-'+(line==='Чуть ниже пупка'?'scar':'roll')+'.png'});
+   }
+   assert.equal(refusals,3);
    await use('Завершить сцену');assert.equal(await phase(),'complete');assert(!(await role.isVisible()));
    const current=await from();assert.equal(current.walk.escort.done,true);assert.equal(current.quarters.outfit,'night');
    assert.equal(current.quarters.firstNight.fed,true);assert.equal(await page.locator('#exit-room').getAttribute('aria-disabled'),'false');
@@ -65,6 +87,12 @@ const URL_BASE=process.env.PT_TEST_BASE||'http://127.0.0.1:19091';
    assert(await page.locator('#night-task').isVisible(), 'replay shows fresh preview quest');
    assert(!new URL(page.url()).searchParams.has('replay'), 'refresh can resume preview');
    assert.equal((await from()).quarters.firstNight.phase,'complete','replay cannot erase story save');
+   await context.addInitScript(()=>{if(new URLSearchParams(location.search).has('legacy-exam')){
+     sessionStorage.setItem('ptashka-first-night-preview-v1',JSON.stringify({version:1,pose:'bed',outfit:'night',firstNight:{phase:'wake',beat:9,fed:true}}));
+   }});
+   await page.goto(URL_BASE+'/junior-room/?first-night=preview&legacy-exam');
+   await at('подозрение на трещину');await caption('action','Действие','Доклад лекаря',false);
+   assert.equal((await from()).quarters.firstNight.phase,'complete');
    await context.close();console.log(name+' PASS');
   }
  }finally{await browser.close();}

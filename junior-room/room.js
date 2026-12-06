@@ -23,11 +23,16 @@
  const chapter=storyPreview||(playing&&(saved?.walk?.escort?.done===true||nightPhases.includes(initial?.firstNight?.phase)));
  const savedNight=nightPhases.includes(initial?.firstNight?.phase)?initial.firstNight:null;
  const count=n=>Number.isSafeInteger(n)&&n>=0?Math.min(n,9999):0;
+ // Preserve a saved morning beat by meaning when loading the original cut.
+ const oldWakeBeats=[0,1,2,3,4,5,10,15,16,20];
+ const nightBeat=savedNight?.phase==='wake'&&savedNight.wakeRevision!==2
+  ?(oldWakeBeats[count(savedNight.beat)]??0):count(savedNight?.beat);
+
  let state={
   version:1,pose:poses.includes(initial?.pose)?initial.pose:'entry',
   outfit:Object.hasOwn(outfits,initial?.outfit)?initial.outfit:'black',tea:initial?.tea==='empty'?'empty':'full',
   servings:count(initial?.servings),rests:count(initial?.rests),groomed:initial?.groomed===true,
-  ...(chapter?{firstNight:{phase:savedNight?.phase||'dress',beat:count(savedNight?.beat),fed:savedNight?.fed===true}}:{})
+  ...(chapter?{firstNight:{phase:savedNight?.phase||'dress',beat:nightBeat,fed:savedNight?.fed===true,wakeRevision:2}}:{})
  
  };
  if(chapter&&!savedNight)state={...state,pose:'entry',outfit:'black',tea:'full'};
