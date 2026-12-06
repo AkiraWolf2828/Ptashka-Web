@@ -5,6 +5,7 @@ import {makeGardenPaving} from './imperial-garden-paving-v1.mjs';
 import {placeWallLawns} from './garden-wall-lawns-v1.mjs';
 import {gardenHerbs} from './garden-ground-plants-v1.mjs';
 import {buildImperialPond} from './imperial-pond-craft-v1.mjs';
+import {addPathBeds} from './garden-path-beds-v1.mjs';
 import {addWallVistas} from './garden-wall-vistas-v1.mjs';
 
 const TAU=Math.PI*2;
@@ -138,9 +139,10 @@ export function composeImperialGarden({scene,block,box,cyl,surface,stone,wood,fi
  const patchMat=['#407147','#526f39','#587b40','#416746','#6e854a','#5b713c'].map(s=>new Color(s));
  const patches=groundcoverPlan(stand),shrub=[],grass=[],flower=[],fern=[],blossoming=[],spire=[],hostas=[],irises=[],redleaf=[];
  const wallVistas=stream?addWallVistas(scene,finish,litDesktop,stream,stand,patches):null;
+ const pathBeds=addPathBeds(scene,finish,litDesktop,stream,stand,wallVistas?.rest??patches);
  const shrubColors=['#356047','#406449','#68783d','#345849','#586d42','#426a45'].map(x=>new Color(x));
  const blossomColors=['#b76677','#d5959e','#bc846f','#9d6278','#d7aea2'].map(x=>new Color(x));
- for(const [x,z,size,a,k,j] of wallVistas?.rest??patches){
+ for(const [x,z,size,a,k,j] of pathBeds.rest){
   const c=patchMat[j%patchMat.length],p=(n)=>rand(n+j);
   if(k==='hosta'||k==='iris'){
    (k==='hosta'?hostas:irises).push([x,.014,z,size*1.07,size,size*1.07,a,new Color('#ffffff')]);
@@ -214,6 +216,6 @@ export function composeImperialGarden({scene,block,box,cyl,surface,stone,wood,fi
  const h=gardenHerbs(),herbMat=mat('#ffffff',{vertexColors:true,roughness:.71}),irisMat=mat('#ffffff',{vertexColors:true,roughness:.70,emissive:'#30385e',emissiveIntensity:.13});
  finish.register('plain',[herbMat,irisMat]);
  bucketsFor(hostas,h.hosta,herbMat);bucketsFor(irises,h.irisLeaves,herbMat);bucketsFor(irises,h.irisFlowers,irisMat);
- return {pondCraft,paths:GARDEN_ROUTES.length,shrubs:patches.filter(row=>['shrub','heath','spire','redleaf'].includes(row[4])).length,
-  grass:grass.length,ferns:fern.length,flowers:flower.length,hostas:hostas.length,irises:irises.length,redleaf:redleaf.length/4,stones:ROCK_PIECES.length,features:9,paving,clearings,wallVistas:wallVistas?.report,plantingTotal:stand.length+patches.length+(wallVistas?.report.newGroups??0)};
+ return {pathBeds:pathBeds.report,pondCraft,paths:GARDEN_ROUTES.length,shrubs:patches.filter(row=>['shrub','heath','spire','redleaf'].includes(row[4])).length,
+  grass:grass.length,ferns:fern.length,flowers:flower.length,hostas:hostas.length,irises:irises.length,redleaf:redleaf.length/4,stones:ROCK_PIECES.length,features:9,paving,clearings,wallVistas:wallVistas?.report,plantingTotal:stand.length+patches.length+(wallVistas?.report.newGroups??0)-pathBeds.report.replaced+pathBeds.report.beds};
 }
