@@ -1,6 +1,6 @@
 'use strict';
 (()=>{
- const art=(series,i)=>'first-night-art/'+series+'-'+i+'.webp';
+ const art=(series,i)=>'first-night-art/'+series+'-'+i+'.webp?v=sharp-49';
  const evening=[
   ['action','В покоях','Умывшись холодной водой, Шин Хе наконец позволяет себе выдохнуть.',art('evening',1),5200],
   ['speech','Шин Хе','Вот жеж гад, прибить надо было',art('evening',2),4800],
@@ -28,9 +28,9 @@
   ['action','Шин Хе','Она снова надела платье. Стоит лекарю отвернуться за шкатулкой, как Шин Хе закатывает глаза.',art('exam',4),6500],
   ['speech','Шин Хе','Как скажете. Буду ждать здесь.',art('exam',4),4400],
   ['thought','Шин Хе','Лишь бы он уже вышел.',art('exam',4),4400],
-  ['action','Доклад лекаря','Старые шрамы, свежий ушиб и подозрение на трещину ребра. Лекарь настаивает, что Шин Хе не следует оставаться во дворце.','first-night-art/report.webp',8200]
+  ['action','Доклад лекаря','Старые шрамы, свежий ушиб и подозрение на трещину ребра. Лекарь настаивает, что Шин Хе не следует оставаться во дворце.','first-night-art/report.webp?v=sharp-49',8200]
  ];
- const reportArt=i=>'imperial-report-art/shot-'+String(i).padStart(2,'0')+'.webp';
+ const reportArt=i=>'imperial-report-art/shot-'+String(i).padStart(2,'0')+'.webp?v=sharp-49';
  const report=[
   ['action','Большой зал','Утреннее собрание окончено. Последние сановники выходят из зала.',reportArt(1),4500],
   ['speech','Придворный','Ваше Величество, доклад лекаря о Пак Шин Хе.',reportArt(2),4200],

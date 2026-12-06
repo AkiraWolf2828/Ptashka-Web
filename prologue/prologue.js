@@ -2,16 +2,19 @@
 (() => {
 const $=id=>document.getElementById(id);
 const art={};
+// Standalone masters: only the current and upcoming shots are decoded.
+const hdBackgrounds=new Set(["anxiety","court","dinner","doors","embrace","hall","openBowl","openComfort","openConcern","openDoubt","openKneel","openOrder","openOutburst","openPatrol","openReturn","openTorch","openUnease","openYear","throne"]);
 const sources=[
- ['opening-art-v1.js',()=>typeof PROLOGUE_OPENING_ART==='object'?PROLOGUE_OPENING_ART:null],
  ['dinner-art-v1.js',()=>typeof PROLOGUE_DINNER_ART==='object'?PROLOGUE_DINNER_ART:null],
  ['emotion-art-v1.js',()=>typeof PROLOGUE_EMOTION_ART==='object'?PROLOGUE_EMOTION_ART:null],
  ['prologue-art.js',()=>typeof PROLOGUE_ART==='object'?PROLOGUE_ART:null]
 ];
 function adopt(get){
- const data=get();if(!data)return false;Object.assign(art,data);return true;
+ const data=get();if(!data)return false;for(const [key,asset] of Object.entries(data))art[key]=hdBackgrounds.has(key)?'art-hd/'+key+'.webp':asset;
+ return true;
 }
-adopt(sources[0][1]);
+// Every shot in the opening pack has a standalone export.
+for(const key of hdBackgrounds)if(key.startsWith('open'))art[key]='art-hd/'+key+'.webp';
 function fetchArt([path,get],retry=false){
  if(adopt(get))return Promise.resolve(true);
  return new Promise(resolve=>{
@@ -197,7 +200,7 @@ function render(i){
    if(shot.dip)animate($('curtain'),[{opacity:.64},{opacity:0}],{duration:480});
  }else if(!reduce.matches){
    const close=shot.focus==='father'||shot.focus==='daughter';
-   animate(back,[{transform:close?'scale(1.38)':'scale(1.015)'},{transform:close?'scale(1.47)':'scale(1.065) translateX('+(i%2?.6:-.6)+'%)'}],{duration,easing:'ease-out'});
+   animate(back,[{transform:close?'scale(1.18)':'scale(1.015)'},{transform:close?'scale(1.22)':'scale(1.065) translateX('+(i%2?.6:-.6)+'%)'}],{duration,easing:'ease-out'});
    animate($('curtain'),[{opacity:.85},{opacity:0,offset:Math.min(.25,420/duration)},{opacity:0,offset:Math.max(.75,1-320/duration)},{opacity:i===shots.length-1?1:.42}],{duration});
  }
 }
@@ -272,7 +275,7 @@ function warmScene(i){
 }
 // No film downloads compete with the welcome screen or palace resume.
 let openingReady;
-const prepareOpening=()=>openingReady??=fetchArt(sources[0]).then(()=>warmScene(0));
+const prepareOpening=()=>openingReady??=warmScene(0);
 start.addEventListener('pointerenter',prepareOpening,{once:true});
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 let requested=false;
@@ -292,7 +295,7 @@ async function openFilm(record){
  saveFilm(true);
  welcomeStatus.textContent=priorTime>0?'Открываем сохранённый кадр…':'Готовим первый кадр…';
  const openingReady=prepareOpening();
- const laterReady=Promise.allSettled(sources.slice(1).map(s=>fetchArt(s)));
+ const laterReady=Promise.allSettled(sources.map(s=>fetchArt(s)));
  const i=atTime(priorTime);
  const wanted=i===0?openingReady:(shots[i].opening?openingReady:laterReady).then(()=>warmScene(i));
  await Promise.race([wanted,wait(4500)]);

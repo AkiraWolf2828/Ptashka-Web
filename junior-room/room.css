@@ -140,9 +140,8 @@ body{background:#100b09}
 #night-cinema{color:#f6e5cb;background:#130e0d;position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:auto}
 #night-cinema::backdrop{background:#130e0d}
 .cine-picture{position:absolute;inset:0;pointer-events:none;background:#130e0d;overflow:hidden}
-.cine-picture img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .68s ease;filter:brightness(.99)}
+.cine-picture img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .19s ease}
 #night-cinema[data-visual="0"] img:nth-child(1),#night-cinema[data-visual="1"] img:nth-child(2){opacity:1;z-index:1}
-#night-cinema:not([data-sequence=wake]) img{scale:1.005}
 .cine-picture::after{content:'';position:absolute;z-index:2;inset:0;background:linear-gradient(180deg,#100b09aa 0%,transparent 23% 60%,#130d0adb 100%)}
 .cine-content{position:relative;z-index:3;min-height:100%;display:flex;flex-direction:column;justify-content:space-between;margin:auto;padding:max(17px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));width:min(100%,1080px)}
 .cine-chapter{margin:0;color:#e5c595;letter-spacing:.18em;font-size:.66rem}
@@ -166,5 +165,5 @@ body{background:#100b09}
 
 /* Slightly quicker editorial cuts for the report. Each image is a new camera setup. */
 @media (prefers-reduced-motion:no-preference){
- #night-cinema[data-sequence=report] .cine-picture img{transition-duration:.33s}
+ #night-cinema[data-sequence=report] .cine-picture img{transition-duration:.16s}
 }

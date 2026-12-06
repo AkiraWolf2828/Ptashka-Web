@@ -17,7 +17,7 @@
   if(!real)q.set('preview','1');
   history.replaceState(null,'',location.pathname+(q.size?'?'+q:''));
  }
- const art=i=>'art/shot-'+String(i).padStart(2,'0')+'.webp';
+ const art=i=>'art/shot-'+String(i).padStart(2,'0')+'.webp?v=sharp-49';
  const lady='Леди целомудрия',shin='Шин Хе';
  const audience=[
   ['action','У дверей Чэнцянь-гуна','Двери открываются. Шин Хе переступает порог в пудрово-розовом платье.',art(2),5200],
