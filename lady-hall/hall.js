@@ -131,18 +131,17 @@
  for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,finishDrag);
  addEventListener('keydown',e=>{if(!reading||inScene)return;if(e.key==='Escape'){e.preventDefault();leaveView();}else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();pan(e.key==='ArrowLeft'?-1:1);}});
  $('hall-reset').onclick=leaveView;
+ const courtyardUrl=real?'../corridor/?resume=1&from=hall&v=hall-fronts-46':'../corridor/?morning-visit=preview&from=hall&v=hall-fronts-46';
+ $('hall-exit').href=courtyardUrl;
  $('hall-exit').onclick=e=>{
-  if(inScene){e.preventDefault();return;}
-  if(!real){
-   e.preventDefault();let route=false;try{route=sessionStorage.getItem('ptashka-morning-preview-ready')==='1';}catch{}
-   if(route)location.assign('../corridor/?morning-visit=preview&from=hall&v=hall-fronts-46');
-   else location.assign('../junior-room/?morning-visit=preview&replay=1');
-   return;
+  e.preventDefault();
+  if(inScene)return;
+  if(real){
+   leaving=true;
+   const state=store.read();
+   store.save('walk',{...state.walk,x:262,z:-203.6,yaw:Math.PI,pitch:-.037,layer:'ground',label:'Чэнцянь-гун · у южных дверей'},{claim:true});
   }
-  e.preventDefault();leaving=true;
-  const state=store.read();
-  store.save('walk',{...state.walk,x:262,z:-203.6,yaw:Math.PI,pitch:-.037,layer:'ground',label:'Чэнцянь-гун · у южных дверей'},{claim:true});
-  location.assign('../corridor/?resume=1&from=hall&v=hall-fronts-46');
+  location.assign(courtyardUrl);
  };
  addEventListener('pagehide',()=>save());document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
  render();
