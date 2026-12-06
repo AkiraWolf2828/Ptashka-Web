@@ -21,7 +21,9 @@ import {addStoneNook} from './side-garden-stone-nook-v1.mjs';
 import {outerGardenClear,onOuterGardenWalk} from './outer-gardens-v1.mjs';
 import {addOuterGardens} from './outer-garden-render-v1.mjs';
 import {addPalaceGardenBlooms} from './palace-garden-bloom-v1.mjs';
-const streamGardenClear=(x,z)=>gardenTreeClear(x,z)&&gardenClear(x,z)&&courtyardGreenClear(x,z)&&outerGardenClear(x,z);""")
+import {addCourtIslands} from './court-islands-render-v1.mjs';
+import {courtIslandClear} from './court-islands-v1.mjs';
+const streamGardenClear=(x,z)=>gardenTreeClear(x,z)&&gardenClear(x,z)&&courtyardGreenClear(x,z)&&outerGardenClear(x,z)&&courtIslandClear(x,z);""")
 sub("import {destinations,walkingSpeed} from './fast-travel-v1.mjs';","import {destinations,walkingSpeed} from './fast-travel-stream.mjs';")
 for k,v in [('grounds-v1','grounds-garden-study'),('layout','layout-garden-study')]:
  f=(w/'fast-travel-v1.mjs').read_text() if k=='grounds-v1' else f
@@ -78,7 +80,7 @@ sub("scene,addGardenPondLife,fullTrees,rockShape,finish,planting});","scene,addG
 sub(" const gardenPondLife=addGardenPondLife(scene,{"," const gardenPondLife=streamPond(scene,{")
 sub(" const eastPondLife=addGardenPondLife(scene,{"," const eastPondLife=streamPond(scene,{")
 sub(" if(fullArea&&camera.far!==170){camera.far=170;"," const outdoorDraw=litDesktop?GARDEN_DRAW_CAP.desktop:GARDEN_DRAW_CAP.phone;\n  if(fullArea&&camera.far!==outdoorDraw){camera.far=outdoorDraw;")
-sub(" main.dataset.treeMode='fixed-3d';"," main.dataset.treeMode='fixed-3d';\n const courtyardBotany=addCourtyardGardens(scene,finish,litDesktop,stream,main);\n addStoneNook(scene,finish,litDesktop,stream,surface,stone,main);\n const outerGardens=addOuterGardens(scene,finish,litDesktop,stream,main,stone);\n const landBlooms=addPalaceGardenBlooms(scene,finish,litDesktop,stream,main);")
+sub(" main.dataset.treeMode='fixed-3d';"," main.dataset.treeMode='fixed-3d';\n const courtyardBotany=addCourtyardGardens(scene,finish,litDesktop,stream,main);\n addStoneNook(scene,finish,litDesktop,stream,surface,stone,main);\n const outerGardens=addOuterGardens(scene,finish,litDesktop,stream,main,stone);\n const landBlooms=addPalaceGardenBlooms(scene,finish,litDesktop,stream,main);\n const courtIslands=addCourtIslands(scene,finish,litDesktop,stream,main);")
 
 sub(" function tree(x,z,i,height=null,cypress=false){"," function tree(x,z,i,height=null,cypress=false){\n  if(inImperialGarden(x,z))return;")
 sub("   planting.record('grass',x,z,.60+.61*seed(h+386),h);","   if(!inImperialGarden(x,z)&&!inCourtyardGarden(x,z)&&!onOuterGardenWalk(x,z))planting.record('grass',x,z,.60+.61*seed(h+386),h);")
@@ -149,6 +151,7 @@ sub("  planting.tick(x,z,camera.far);","""  approachGarden(x,z);
   courtyardBotany(x,z,t);
   outerGardens(x,z,t);
   landBlooms(x,z,t);
+  courtIslands(x,z,t);
   if(liveGarden){if(gardenDistance(x,z)<74)liveGarden.tick(camera);else liveGarden.pause();}""")
 sub("  for(const [mesh,phase,halo] of independent){","  for(const [mesh,phase,halo] of independent){\n   if(Math.hypot(mesh.position.x-x,mesh.position.z-z)>26)continue;")
 sub("  renderer.render(scene,camera);","""  renderer.render(scene,camera);
