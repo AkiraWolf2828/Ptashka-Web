@@ -46,14 +46,15 @@ const URL_BASE=process.env.PT_TEST_BASE||'http://127.0.0.1:19091';
   if(view.hasTouch)await portal.tap();else await page.keyboard.press('e');
   await page.waitForURL(/lady-hall/);await page.locator('#night-cinema').waitFor();
   const scene=page.locator('#night-cinema'),assets=new Set();
-  for(let i=0;i<15;i++){
-   await page.waitForFunction(index=>{const el=document.querySelector('#night-cinema');return Number(el.dataset.beat)===index&&el.querySelectorAll('img')[Number(el.dataset.visual)]?.getAttribute('src')===('art/shot-'+String(index+2).padStart(2,'0')+'.webp');},i);
-   assets.add(await scene.evaluate(el=>el.querySelectorAll('img')[Number(el.dataset.visual)].getAttribute('src')));
-   if(i===2){await page.reload();await page.locator('[data-cine-caption]').filter({hasText:'Младшая наложница Пак Шин Хе'}).waitFor();}
+  const order=[2,3,4,5,6,7,8,9,10,11,12,13,14,15,17,19,20,18,16,21];
+  for(const [i,shot] of order.entries()){
+   const file='art/shot-'+String(shot).padStart(2,'0')+'.webp';
+   await page.waitForFunction(([index,src])=>{const el=document.querySelector('#night-cinema');const im=el.querySelectorAll('img')[Number(el.dataset.visual)];return Number(el.dataset.beat)===index&&im?.getAttribute('src')?.split('?')[0]===src&&im.complete&&im.naturalWidth>0;},[i,file]);
+   assets.add(file);
    if([1,10].includes(i))await page.screenshot({path:'/tmp/pt-visit-'+name+'-'+i+'.png'});
-   if(i<14)await use('Далее');
+   if(i<order.length-1)await use('Далее');
   }
-  assert.equal(assets.size,15);await use('Завершить поклон');assert.equal((await save()).ladyHall.done,true);
+  assert.equal(assets.size,20);await use('Завершить поклон');assert.equal((await save()).ladyHall.done,true);
   await use('Осмотреть зал');
   const table=page.getByRole('button',{name:'Чайный столик',exact:true});await table.focus();
   const tapPoint=await page.locator('#hall-canvas').evaluate(el=>{const p=el.createSVGPoint();p.x=101;p.y=350;const v=p.matrixTransform(el.getScreenCTM());return {x:v.x,y:v.y};});

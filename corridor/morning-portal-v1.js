@@ -2,12 +2,12 @@
 (()=>{
  const source=document.getElementById('walk'),button=document.getElementById('enter-lady-hall'),goal=document.getElementById('morning-directions');
  if(!source||!button||!goal)return;
- const q=new URLSearchParams(location.search),preview=q.get('morning-visit')==='preview';
+ const q=new URLSearchParams(location.search),preview=q.get('morning-visit')==='preview',exitPreview=preview&&q.get('from')==='hall';
  let ready=false,previewDone=false;
  if(preview)try{ready=sessionStorage.getItem('ptashka-morning-preview-ready')==='1';previewDone=JSON.parse(sessionStorage.getItem('ptashka-lady-hall-preview-v1')||'null')?.done===true;}catch{}
  let traveling=false,canOpen=false;
- const progress=window.PTASHKA_PROGRESS,initial=progress?.read(),visited=preview?previewDone:initial?.ladyHall?.done===true,
-   allowed=preview?ready:initial?.quarters?.firstNight?.phase==='complete'&&(initial?.quarters?.outfit==='visit'||visited);
+ const progress=window.PTASHKA_PROGRESS,initial=progress?.read(),visited=preview?(previewDone||exitPreview):initial?.ladyHall?.done===true,
+   allowed=preview?(ready||exitPreview):initial?.quarters?.firstNight?.phase==='complete'&&(initial?.quarters?.outfit==='visit'||visited);
  const xHall=262,zHall=-204.87;
  function refresh(){
   const raw=source.dataset.position;if(!raw)return;
@@ -31,7 +31,7 @@
   const opened=await window.PTLadyHallDoor?.open();
   if(!opened){traveling=false;refresh();return;}
   if(!preview)try{sessionStorage.setItem('ptashka-lady-hall-entry','1');}catch{}
-  location.assign(preview?'../lady-hall/?preview=1':'../lady-hall/?from=corridor');
+  location.assign(preview?'../lady-hall/?preview=1&v=recognition-65':'../lady-hall/?from=corridor&v=recognition-65');
  }
  button.addEventListener('click',enter);
  addEventListener('keydown',e=>{if(e.code==='KeyE'&&!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey)enter(e);});

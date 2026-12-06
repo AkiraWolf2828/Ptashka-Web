@@ -17,7 +17,7 @@
   if(!real)q.set('preview','1');
   history.replaceState(null,'',location.pathname+(q.size?'?'+q:''));
  }
- const art=i=>'art/shot-'+String(i).padStart(2,'0')+'.webp?v='+((i===3||i===8)?'seat-53':i===14?'turn-51':i>=17?'exit-52':'sharp-49');
+ const art=i=>'art/shot-'+String(i).padStart(2,'0')+'.webp?v='+((i===3||i===8)?'seat-53':i===14?'turn-51':i>=19?'recognition-65':i>=17?'exit-52':'sharp-49');
  const lady='Леди целомудрия',shin='Шин Хе';
  const audience=[
   ['action','У дверей Чэнцянь-гуна','Двери открываются. Шин Хе переступает порог в пудрово-розовом платье.',art(2),5200],
@@ -35,12 +35,18 @@
   ['action',shin,'Она выпрямляется, разворачивается и идёт к дверям, не дожидаясь ответа.',art(14),4900],
   ['speech','Жена в бордовом','Стража! Вышвырните эту шавку из дворца!',art(15),4000],
   ['action','У дверей','Стражники сходятся перед Шин Хе, закрывая проход. Она останавливается.',art(17),4200],
-  ['action','У дверей','Они разошлись, пропуская её.',art(18),3900],
-  ['action','Во дворе','Шин Хе переступает порог и выходит во двор.',art(16),4300]
+  ['action','У дверей','Один из стражников поднимает глаза. Второй всматривается в её лицо. Узнали: за стенами дворца они видели её среди офицеров.',art(19),6300],
+  ['action','У дверей','Они переглядываются. Ни один не решается заговорить.',art(20),4100],
+  ['action','У дверей','Они разошлись, пропуская её. Оба виновато опустили глаза.',art(18),4600],
+  ['action','Во дворе','Шин Хе переступает порог и выходит во двор.',art(16),4300],
+  ['thought',shin,'Вот и всё. Я думала, хоть несколько дней у меня будет. А меня узнали в первое же утро. Теперь придётся плясать от того, что есть.',art(21),7200]
  ];
  const explorePreview=requestedPreview&&q.get('explore')==='1';
  const prior=real?saved?.ladyHall:explorePreview?{version:1,beat:0,done:true}:previewSaved;
- let record={version:1,beat:Math.min(audience.length-1,Number.isSafeInteger(prior?.beat)&&prior.beat>=0?prior.beat:0),done:prior?.done===true};
+ // Old saves already at the retreat or outside keep their story position.
+ const storedBeat=Number.isSafeInteger(prior?.beat)&&prior.beat>=0?prior.beat:0;
+ const sceneBeat=prior?.revision!==2&&storedBeat>=15&&storedBeat<=16?storedBeat+2:storedBeat;
+ let record={version:1,revision:2,beat:Math.min(audience.length-1,sceneBeat),done:prior?.done===true};
  let leaving=false,inScene=false,reading=false;
  function save(claim=false){if(leaving)return;if(real){store.save('ladyHall',record,{claim});return;}try{sessionStorage.setItem(previewKey,JSON.stringify(record));}catch{}}
  function render(){
@@ -55,7 +61,7 @@
  });
  function begin(){
   if(inScene||(real&&record.done))return;
-  if(record.done){record={version:1,beat:0,done:false};leaveView();}
+  if(record.done){record={version:1,revision:2,beat:0,done:false};leaveView();}
   inScene=true;save(true);render();cv.start('audience',record.beat,true);
  }
  const canvas=$('hall-canvas'),spots=[...canvas.querySelectorAll('[data-hall-spot]')];
