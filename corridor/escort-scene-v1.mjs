@@ -40,7 +40,7 @@ function guideArt(scene){
  return {root,figure,mats,fan,light,loaded:()=>available||fan.ready()};
 }
 export function attachEscort({scene,main,state,preview,terrain,save,stop,light,room,
- route=eveningEscort,lookAt=escortVista,kind='evening',startOffset=[-.13,-2.35],pathLabel='Дорога к покоям'}){
+ route=eveningEscort,lookAt=escortVista,kind='evening',resumeAutomatic=false,routeRevision=0,startOffset=[-.13,-2.35],pathLabel='Дорога к покоям'}){
  const {steps,escortPoint,escortProject,escortHeading,escortLead,escortStops,acceptEscortLine,readEscort,spawnEscort}=route;
  main.dataset.escortKind=kind;
  const panel=document.querySelector('#story-escort'),title=document.querySelector('#story-title'),caption=document.querySelector('#story-line'),
@@ -48,10 +48,10 @@ export function attachEscort({scene,main,state,preview,terrain,save,stop,light,r
   task=document.querySelector('#story-task'),distance=document.querySelector('#story-distance'),
   aside=document.querySelector('#story-aside'),asideLine=document.querySelector('#story-aside-line');
  const initial=readEscort(state)||spawnEscort(),art=initial.done?null:guideArt(scene);
- let row=initial,autowalk=false,talking=row.waiting,last='',side=0,lastPaint=-200,actorYaw=null,asideUntil=0;
+ let row=initial,autowalk=!initial.done&&resumeAutomatic,talking=row.waiting,last='',side=0,lastPaint=-200,actorYaw=null,asideUntil=0;
  const vistas=new Set(initial.vistas??[]);
  const close=()=>Boolean(document.querySelector('dialog[open]'))||Boolean(window.PTPalaceMap?.isOpen);
- const snapshot=()=>({...row,vistas:[...vistas]});
+ const snapshot=()=>({...row,vistas:[...vistas],...(routeRevision?{routeRevision,auto:autowalk}:{})});
  const paint=(x,z,t,force=false)=>{
   if(t-lastPaint<100&&!force)return;lastPaint=t;
   const line=steps[row.next],p=escortPoint(row.s);
@@ -70,7 +70,7 @@ export function attachEscort({scene,main,state,preview,terrain,save,stop,light,r
    panel.setAttribute('aria-label',row.waiting&&talking?'Разговор с Минь Минь':pathLabel);
   }
   aside.hidden=row.done||row.waiting||close()||t>=asideUntil;
-  distance.textContent=d>7?'Минь Минь ждёт в галерее'+(d>15?' · '+Math.round(d)+' м':''):d>3?'Минь Минь впереди':'Минь Минь рядом';
+  distance.textContent=d>7?(kind==='morning'?'Минь Минь ждёт на дорожке':'Минь Минь ждёт в галерее')+(d>15?' · '+Math.round(d)+' м':''):d>3?'Минь Минь впереди':'Минь Минь рядом';
  };
  function advance(){
   if(!row.waiting||row.done)return;
@@ -81,13 +81,13 @@ export function attachEscort({scene,main,state,preview,terrain,save,stop,light,r
  }
  let {x:lastX,z:lastZ}=escortPoint(0);
  next.onclick=advance;
- toggle.onclick=()=>{if(!row.done){autowalk=!autowalk;stop();paint(lastX,lastZ,lastPaint,true);}};
+ toggle.onclick=()=>{if(!row.done){autowalk=!autowalk;stop();paint(lastX,lastZ,lastPaint,true);if(routeRevision)save();}};
  return {
   active:()=>!row.done,
   preview,
   snapshot,
   canEnter:()=>row.done,
-  manual(){if(!autowalk)return;autowalk=false;paint(lastX,lastZ,lastPaint,true);},
+  manual(){if(!autowalk)return;autowalk=false;paint(lastX,lastZ,lastPaint,true);if(routeRevision)save();},
   intent(x,z){
    if(row.done||!autowalk||row.waiting||close())return null;
    const target=escortStops[row.next],p=escortProject(x,z,row.s-12,Math.min(target,row.s+3.1));

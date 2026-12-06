@@ -3,6 +3,7 @@ import {galleryRunRoof,galleryCornerRoof} from './gallery-roof-v1.mjs';
 import {grounds,sceneBox} from './grounds-v1.mjs';
 import {galleryJunctions,trimGallery} from './gallery-junction-v1.mjs';
 import {courtGalleryTheme,courtGallerySections} from './court-gallery-v1.mjs';
+import {hallFront,LADY_HALL_PORTAL} from './hall-fronts-v1.mjs';
 import {pavingRuns} from './paving-v1.mjs';
 import {BufferGeometry,DoubleSide,Float32BufferAttribute} from 'three';
 
@@ -19,6 +20,8 @@ export function renderGrounds(d){
  const roofGold=surface('#bd8844',stone,.68,0,{emissive:'#9a662b',emissiveIntensity:.12}),dark=surface('#2d2424',wood,.96),screen=surface('#674d3d',wood,.92);
  const bracket=surface('#426c69',wood,.75,0,{emissive:'#234c48',emissiveIntensity:.13});
  const paper=surface('#d79b5e',null,.94,0,{emissive:'#d18136',emissiveIntensity:.85});
+ const closedLeaf=surface('#713c32',wood,.77),doorInset=surface('#975348',wood,.79);
+ const doorBrass=surface('#ae8b53',null,.51,.4),doorRecess=surface('#382c28',wood,.94);
  const bark=surface('#4d4438',wood,1),leaves=['#455c45','#54684c','#69765a','#747851'].map(c=>surface(c,null,1));
  const flatWater=surface('#3c6063',waterMap,.34,.19,{emissive:'#132829',emissiveIntensity:.25});
  const channelWater=surface('#466c6d',waterMap,.34,.19,{emissive:'#132829',emissiveIntensity:.25,transparent:true,opacity:.41,depthWrite:false});
@@ -286,10 +289,33 @@ export function renderGrounds(d){
   if(tower){box(x,3.36,z,w,6.73,d,wallEarth);box(x,.45,z,w+.32,.91,d+.32,foot);continue;}
   const central=r.id==='outer-middle',north=r.id==='outer-north',south=r.id==='outer-south';
   const h=central?5.8:north?7.4:r.monument?9.8:royal?5.1:tower?5:3.34;
-  // Closed envelope; repeated bays are façade only.
-  box(x,(ys+base)*.5-.04,z,w+1.56,ys-base,d+1.55,foot);
-  box(x,ys+h*.5,z,w-.95,h,d-.95,panel);
-  const bayCount=Math.min(15,Math.max(3,Math.floor(w/(r.monument?8:royal?5.5:3.5)))|1);
+  const front=hallFront(r),bayCount=front.bays;
+  if(front.live){
+   // Cut the entrance through the podium and facing, not a door decal on a wall.
+   const wing=(w+1.56-3.04)*.5, wallWing=(w-.95-3.04)*.5;
+   for(const side of [-1,1]){
+    box(x+side*(1.52+wing*.5),(ys+base)*.5-.04,z,wing,ys-base,d+1.55,foot);
+    box(x+side*(1.52+wallWing*.5),ys+h*.5,z,wallWing,h,d-.95,panel);
+   }
+   box(x,.02,front.z-.32,3.04,.12,1.76,foot);
+   box(x,1.67,front.z-1.42,3.07,3.34,.12,doorRecess);
+   box(x,ys+h-.13,front.z,3.24,.28,.62,eave);
+   door([front.x,front.z,front.side===1?0:Math.PI],{id:LADY_HALL_PORTAL});
+  }else{
+   // Non-story halls are still closed, with an architectural door and sill.
+   box(x,(ys+base)*.5-.04,z,w+1.56,ys-base,d+1.55,foot);
+   box(x,ys+h*.5,z,w-.95,h,d-.95,panel);
+   const pz=front.z+front.side*.027,W=front.width,T=h*.85;
+   box(x,ys+T*.5,pz,W,T,.14,closedLeaf);
+   for(const side of [-1,1]){
+    box(x+side*(W*.5+.035),ys+T*.49,pz,.114,T+.16,.246,post);
+    for(const level of [.24,.65,.88])box(x+side*W*.25,ys+T*level,pz+front.side*.092,W*.438,T*(level===.65?.375:.185),.048,doorInset);
+    box(x+side*W*.082,ys+T*.41,pz+front.side*.163,.104,.135,.066,doorBrass);
+   }
+   box(x,ys+T*.998,pz,W+.24,.157,.259,eave);
+   box(x,ys+.035,pz,W+.14,.105,.357,foot);
+   box(x,ys+T*.5,pz+front.side*.103,.044,T,.063,post);
+  }
   for(const s of [-1,1]){
    const zz=z+s*d*.497,spacing=(w-.8)/bayCount;
    for(let i=0;i<=bayCount;i++){
@@ -298,6 +324,7 @@ export function renderGrounds(d){
     box(u,ys+.16,zz,.52,.31,.52,limestone);
     if(i===bayCount)continue;
     const mx=u+spacing*.5;
+    if(s===front.side&&i===(bayCount-1)/2)continue;
     box(mx,ys+h*.56,zz-s*.10,spacing-.47,h*.59,.16,screen);
     for(const j of [-.25,.25])box(mx+spacing*j,ys+h*.56,zz-s*.194,.057,h*.56,.045,post);
     if((r.monument||lady)&&i%2===0){box(mx,ys+h*.20,zz-s*.055,spacing-.28,.10,.08,limestone);box(mx,ys+h*.86,zz-s*.035,spacing-.24,.23,.24,eave);}

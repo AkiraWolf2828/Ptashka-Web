@@ -41,7 +41,8 @@ import {koiLane} from './koi-varieties-v1.mjs';
 import {addFirstPondLife,addGardenPondLife,pondSaveFallback} from './pond-v1.mjs';
 import {attachEscort} from './escort-scene-v1.mjs';
 import {readEscort,approachEscortCamera} from './escort-route-v1.mjs';
-import {morningEscort,morningLook,morningPath} from './morning-escort-v1.mjs';
+import {ladyHallGate,LADY_HALL_PORTAL} from './hall-fronts-v1.mjs';
+import {morningEscort,morningLook,morningPath,restoreMorningEscort,MORNING_ROUTE_REVISION} from './morning-escort-v1.mjs';
 
 const $=id=>document.getElementById(id);
 const view=$('view'), main=$('walk'), guide=$('guide'), stick=$('stick'), label=$('portal'), enter=$('enter');
@@ -382,7 +383,7 @@ function start(){
  lattice([0,10.79,0],2.42,1.78,1.03,true);
  // Lightweight, animated wooden leaves. The guards are ordinary scene props, not actors.
  const routeDoors=[],doorBatches=new Map();
- const installedDoors=new Set();
+ const installedDoors=new Set(),hallPortal=ladyHallGate(grounds.halls);
  const palaceGuards=makePalaceGuards(scene,camera,main);
  const postVolumes=[];
  const guardClear=makeGuardClearance(postVolumes,terrainElevation);
@@ -463,7 +464,7 @@ function start(){
   for(const {node,batch,i} of d.parts){batch.mesh.setMatrixAt(i,node.matrixWorld);batch.mesh.instanceMatrix.needsUpdate=true;}
  }
  function gateAtAnchor(x,z){
-  return shinWing.gates.find(g=>Math.hypot(x-g.x,z-g.z)<.15)||
+  return (hallPortal&&Math.hypot(x-hallPortal.x,z-hallPortal.z)<.045?hallPortal:null)||shinWing.gates.find(g=>Math.hypot(x-g.x,z-g.z)<.15)||
    grounds.gates.find(g=>Math.hypot(x-g.x,z-g.z)<.10)||
    grounds.thresholds.filter(g=>Math.hypot(x-g.x,z-g.z)<.10).map(g=>({...g,label:g.name,guardSide:1,pair:true}))[0];
  }
@@ -472,7 +473,7 @@ function start(){
    if(!d.open&&!d.waiting&&Math.abs(d.gate.x-x)>4.4&&d.access!=='portal')continue;
    if(!d.open&&!d.waiting&&Math.abs(d.gate.z-z)>4.4&&d.access!=='portal')continue;
    const q=approachGate(x,z,d.gate,d.waiting);
-   const target=d.access==='open'&&(q.near||(!q.clear&&d.open>.55));
+   const target=d.portalOpening===true||d.access==='open'&&(q.near||(!q.clear&&d.open>.55));
    if(target&&!d.waiting&&d.open<.02){
     // Use the leaf group's real local orientation. Latch it until fully
     // shut, otherwise the two leaves would flip when crossing the threshold.
@@ -1443,7 +1444,9 @@ function start(){
   previewReady=sessionStorage.getItem('ptashka-morning-preview-ready')==='1';
   previewHallDone=JSON.parse(sessionStorage.getItem('ptashka-lady-hall-preview-v1')||'null')?.done===true;
  }catch{}
- const carryMorning=morningEscort.readEscort((morningPreview?previewSpot:saved?.walk)?.morningEscort);
+ const morningSpot=morningPreview?previewSpot:saved?.walk;
+ const restoredMorning=restoreMorningEscort(morningSpot?.morningEscort,morningSpot);
+ const carryMorning=restoredMorning.row;
  const morningReady=morningPreview?previewReady&&!previewHallDone:
   saved?.quarters?.firstNight?.phase==='complete'&&saved?.quarters?.outfit==='visit'&&!saved?.ladyHall?.done;
  const guardPreview=query.get('preview')?.startsWith('guard-');
@@ -1497,6 +1500,9 @@ function start(){
   const savedUpper=!!w&&(w.layer==='wall'||(w.layer==null&&legacyPatrol(w.x,w.z)))&&patrolHeight(w.x,w.z)!==null;
   const point=w&&(juniorSaveFallback(w)||(walkable(w.x,w.z,savedUpper)?w:(recoverLadiesPoint(grounds.ladies,w,(x,z)=>walkable(x,z,false))??recoverServicePoint(grounds.service,w,(x,z)=>walkable(x,z,false))??safeRitualPoint(grounds.formal.ritual,w,(x,z)=>walkable(x,z,false))??recoverResidential(grounds.residential,w,(x,z)=>walkable(x,z,false))??pondSaveFallback(w.x,w.z,W))));
   if(point&&walkable(point.x,point.z,point===w&&savedUpper)){x=point.x;z=point.z;upper=point===w&&savedUpper;yaw=point.yaw??w.yaw;pitch=Math.max(-.62,Math.min(.59,point.pitch??w.pitch));}
+ }
+ if(morningReady&&restoredMorning.landing&&(morningPreview||query.get('resume')==='1'||saved?.active==='walk')&&query.get('from')!=='hall'&&query.get('start')!=='umen'&&!patioPreview&&!escortPreview){
+  ({x,z,yaw,pitch}=restoredMorning.landing);upper=false;
  }
  let escort=null,escortKind=null,escortAngular=0,escortHandLookUntil=0;
  let walkClaimed=false,nextSave=0,snapshot='';
@@ -1552,7 +1558,7 @@ function start(){
   if(!carryMorning){yaw=Math.atan2(x-x0+1.6,z-z0-.68);pitch=-.022;}
   escort=attachEscort({scene,main,state:carryMorning,preview:morningPreview,
    terrain:terrainElevation,save:()=>storeWalk(true),stop:hideInput,light:(x,z)=>finish.tone(Math.round(x*2)/2,Math.round(z*2)/2),
-   kind:'morning',route:morningEscort,lookAt:morningLook,startOffset:[-1.6,.68],pathLabel:'Дорога на утренний поклон'});
+   kind:'morning',route:morningEscort,lookAt:morningLook,resumeAutomatic:restoredMorning.auto,routeRevision:MORNING_ROUTE_REVISION,startOffset:[-1.6,.68],pathLabel:'Дорога на утренний поклон'});
  }
 
  addEventListener('blur',()=>{storeWalk();hideInput();});document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden){storeWalk();hideInput();}});
@@ -1621,6 +1627,18 @@ function start(){
  };
  const jumps=destinations(window.PT_PALACE_PLAN?.zones||[],cleanLanding);
  const screen=$('travel-veil'),announce=$('travel-message');
+ window.PTLadyHallDoor=Object.freeze({
+  async open(){
+   const d=routeDoors.find(g=>g.gate.id===LADY_HALL_PORTAL);
+   if(!d||d.access!=='portal'||Math.hypot(x-d.gate.x,z-d.gate.z)>2.6)return false;
+   hideInput();d.portalOpening=true;
+   if(reduced){d.open=1;paintDoor(d);return true;}
+   await new Promise(resolve=>setTimeout(resolve,470));
+   screen?.classList.add('crossing');
+   await new Promise(resolve=>setTimeout(resolve,135));return true;
+  },
+  reset(){const d=routeDoors.find(g=>g.gate.id===LADY_HALL_PORTAL);if(d)d.portalOpening=false;screen?.classList.remove('crossing');}
+ });
  window.PTFastTravel=Object.freeze({
   options:region=>jumps.filter(j=>j.region===region).map(({id,label,x,z})=>({id,label,x,z})),
   async go(region,id){

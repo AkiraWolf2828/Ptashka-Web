@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {morningEscort as r,morningLook,morningPath,morningSteps} from '../corridor/morning-escort-v1.mjs';
+import {morningEscort as r,morningLook,morningPath,morningSteps,restoreMorningEscort,MORNING_ROUTE_REVISION} from '../corridor/morning-escort-v1.mjs';
 import {walkable,step,terrainElevation} from '../corridor/layout-garden-study.mjs';
 import {movedStreetLampClear} from '../corridor/street-lantern-placement-v1.mjs';
 import {gardenTreeClear} from '../corridor/garden-specimens-v1.mjs';
@@ -7,22 +7,26 @@ import {gardenClear} from '../corridor/garden-clear-v1.mjs';
 import {courtyardGreenClear} from '../corridor/side-garden-botany-v1.mjs';
 import {outerGardenClear} from '../corridor/outer-gardens-v1.mjs';
 import {courtIslandClear} from '../corridor/court-islands-v1.mjs';
-import {shinWing,approachGate,gateMotion} from '../corridor/shin-wing-v1.mjs';
+import {shinWing,waitingCourtAt,approachGate,gateMotion} from '../corridor/shin-wing-v1.mjs';
 import {grounds} from '../corridor/grounds-garden-study.mjs';
 import {postKit} from '../corridor/guard-roster-v1.mjs';
 import {guardPostPosition} from '../corridor/guard-post-position-v1.mjs';
 import {makeGuardClearance} from '../corridor/guard-distance-v1.mjs';
 
-const needed=['shinShared','shinSide','waitingYard','waitingCourt:e:-124','east-palaces-2:e','east-palaces-2:garden'];
+const needed=['shinShared','shinSide','waitingYard','waitingGarden:e:-131.2','east-palaces-2:e','east-palaces-2:garden'];
 const gates=[...shinWing.gates,...grounds.thresholds,...grounds.gates].filter((g,i,a)=>needed.includes(g.id)&&a.findIndex(v=>v.id===g.id)===i);
 assert.deepEqual(gates.map(g=>g.id).sort(),[...needed].sort());
 const plants=[movedStreetLampClear,gardenTreeClear,gardenClear,courtyardGreenClear,outerGardenClear,courtIslandClear];
-const clear=(x,z)=>plants.every(f=>f(x,z,false));
+const clear=(x,z)=>plants.every(f=>f(x,z,false))&&waitingCourtAt(x,z)?.surface!=='grass';
+const migrated=restoreMorningEscort({version:1,next:2,s:60,waiting:false,done:false},{x:280,z:-124.5});
+assert(migrated.auto&&migrated.landing&&waitingCourtAt(migrated.landing.x,migrated.landing.z)?.surface==='stone');
+assert.equal(migrated.row.next,2);
+assert.equal(restoreMorningEscort({...migrated.row,routeRevision:MORNING_ROUTE_REVISION,auto:false}).auto,false);
 const posts=[];
 for(const g of gates){
  const kit=postKit(g);if(!kit)continue;
  const heading=g.axis==='x'?Math.PI/2:0,face=kit==='boundary'&&g.id.startsWith('east-palaces-')?-(g.guardSide??1):(g.guardSide??1);
- for(const side of (g.pair||g.id.startsWith('waitingCourt:'))?[-1,1]:[1]){
+ for(const side of (g.pair||g.id.startsWith('waitingGarden:'))?[-1,1]:[1]){
   const [x,z]=guardPostPosition(g.id,side,g.x+Math.cos(heading)*side*1.93+Math.sin(heading)*face*.78,g.z-Math.sin(heading)*side*1.93+Math.cos(heading)*face*.78);
   const a=shinWing.court;
   if(x>a.x0+.10&&x<a.x1-.10&&z>a.z0+.10&&z<a.z1-.10)continue;
@@ -53,5 +57,6 @@ for(;ticks<16000&&!row.done;ticks++){
  row=r.escortLead(row,x,z,t);
 }
 assert.deepEqual(reached,morningSteps.map((_,i)=>i),JSON.stringify({x,z,row}));
+assert(morningPath.some(([x,z])=>x===285&&z===-131.2));
 assert(Math.abs(x-262)<1.17&&z> -204.87+.18&&z< -204.87+2.18);
 console.log(Math.round(r.escortLength)+' m, four saved dialogue stops; collision/doors/guards and arrival verified in '+(ticks*t).toFixed(1)+' s');

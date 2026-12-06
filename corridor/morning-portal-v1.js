@@ -25,15 +25,17 @@
      'Через проход к пруду. Зал прямо за садом.';
   const caption=goal.querySelector('span');if(caption.textContent!==note)caption.textContent=note;
  }
- function enter(e){
+ async function enter(e){
   refresh();if(!canOpen)return;
   e?.preventDefault();traveling=true;refresh();
+  const opened=await window.PTLadyHallDoor?.open();
+  if(!opened){traveling=false;refresh();return;}
   if(!preview)try{sessionStorage.setItem('ptashka-lady-hall-entry','1');}catch{}
   location.assign(preview?'../lady-hall/?preview=1':'../lady-hall/?from=corridor');
  }
  button.addEventListener('click',enter);
  addEventListener('keydown',e=>{if(e.code==='KeyE'&&!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey)enter(e);});
  new MutationObserver(refresh).observe(source,{attributes:true,attributeFilter:['data-position','data-escort-stage']});
- addEventListener('pageshow',()=>{traveling=false;refresh();});
+ addEventListener('pageshow',()=>{traveling=false;window.PTLadyHallDoor?.reset();refresh();});
  refresh();
 })();
