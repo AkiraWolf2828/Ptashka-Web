@@ -38,7 +38,7 @@ const URL_BASE=process.env.PT_TEST_BASE||'http://127.0.0.1:19091';
   const current=await save();assert.equal(current.active,'walk');assert.equal(current.walk.morningEscort.next,1);
   assert.equal(current.walk.escort.done,true);
   // Continue from the genuine collision-valid point immediately south of the actual hall door.
-  await page.evaluate(()=>{const k='ptashka-progress-v1',d=JSON.parse(localStorage.getItem(k));d.active='walk';d.walk={...d.walk,x:262,z:-203.59,yaw:0,pitch:-.037,layer:'ground',morningEscort:{version:1,next:3,s:200,waiting:true,done:false}};localStorage.setItem(k,JSON.stringify(d));});
+  await page.evaluate(()=>{const k='ptashka-progress-v1',d=JSON.parse(localStorage.getItem(k));d.active='walk';d.owner='fixture-after-moving';d.walk={...d.walk,x:262,z:-203.59,yaw:0,pitch:-.037,layer:'ground',morningEscort:{version:1,next:3,s:200,waiting:true,done:false}};localStorage.setItem(k,JSON.stringify(d));});
   await page.goto(URL_BASE+'/corridor/?resume=1',{waitUntil:'domcontentloaded',timeout:90000});
   await page.getByText('Дальше вы войдёте сами',{exact:false}).waitFor({timeout:90000});
   const portal=page.locator('#enter-lady-hall');assert(!(await portal.isVisible()));
@@ -54,7 +54,10 @@ const URL_BASE=process.env.PT_TEST_BASE||'http://127.0.0.1:19091';
    if(i<14)await use('Далее');
   }
   assert.equal(assets.size,15);await use('Завершить поклон');assert.equal((await save()).ladyHall.done,true);
-  await use('Осмотреть зал');await use('Чайный столик');assert.match(await page.locator('#hall-summary').textContent(),/десертов/);
+  await use('Осмотреть зал');
+  const table=page.getByRole('button',{name:'Чайный столик',exact:true});await table.focus();
+  const tapPoint=await page.locator('#hall-canvas').evaluate(el=>{const p=el.createSVGPoint();p.x=101;p.y=350;const v=p.matrixTransform(el.getScreenCTM());return {x:v.x,y:v.y};});
+  if(view.hasTouch)await page.touchscreen.tap(tapPoint.x,tapPoint.y);else await page.mouse.click(tapPoint.x,tapPoint.y);assert.match(await page.locator('#hall-summary').textContent(),/десертов/);
   await link('Во двор').click();await page.waitForURL(/corridor/);assert.equal((await save()).active,'walk');
   assert.equal((await save()).ladyHall.done,true);
   assert.deepEqual(errors,[]);

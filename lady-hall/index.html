@@ -2,19 +2,29 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#201a19"><title>Пташка · Утренний поклон</title>
 <link rel="preload" as="image" href="art/shot-01.webp">
-<link rel="stylesheet" href="../junior-room/room.css?v=12"><link rel="stylesheet" href="hall.css?v=1">
-<script defer src="../progress-v1.js?v=lady-hall"></script><script defer src="../junior-room/first-night-v1.js?v=lady-hall"></script><script defer src="hall.js?v=1"></script>
+<link rel="stylesheet" href="../junior-room/room.css?v=12"><link rel="stylesheet" href="hall.css?v=fullscreen-47">
+<script defer src="../progress-v1.js?v=lady-hall"></script><script defer src="../junior-room/first-night-v1.js?v=lady-hall"></script><script defer src="hall.js?v=fullscreen-47"></script>
 </head><body>
 <main id="lady-hall" data-pose="entry" aria-label="Зал Леди целомудрия">
  <header class="hall-mast"><div><p>ПТАШКА · ЧЭНЦЯНЬ-ГУН</p><h1>Зал Леди целомудрия</h1></div><a id="hall-exit" href="../corridor/?resume=1">Во двор</a></header>
- <figure class="hall-canvas" id="hall-canvas">
-  <img src="art/shot-01.webp" alt="Деревянный зал: низкие чайные столики стоят по обе стороны прохода, в глубине возвышение Леди целомудрия" width="896" height="504">
-  <div id="hall-objects" hidden>
-   <button id="at-table" type="button" class="hall-object" data-hall-spot="table" aria-label="Чайный столик"></button>
-   <button id="at-window" type="button" class="hall-object" data-hall-spot="window" aria-label="Решётчатое окно"></button>
-   <button id="at-dais" type="button" class="hall-object" data-hall-spot="dais" aria-label="Место Леди целомудрия"></button>
-  </div>
- </figure>
+ <svg class="hall-canvas" id="hall-canvas" viewBox="0 0 896 504" preserveAspectRatio="xMidYMid slice" role="group" aria-label="Интерьер зала Леди целомудрия">
+  <image href="art/shot-01.webp" x="0" y="0" width="896" height="504" aria-hidden="true"/>
+  <g id="hall-objects" hidden>
+   <g class="hall-object" data-hall-spot="table" data-x="115" role="button" tabindex="0" aria-label="Чайный столик">
+    <path d="M56 337L88 323L168 322L178 331L178 360L175 362L175 430L170 438L164 439L164 377L154 386L154 449L147 458L138 458L138 445L62 445L62 457L53 455L53 355L56 352Z M64 378H137V429H64Z M156 361L165 353V369L156 375Z"/>
+   </g>
+   <g class="hall-object" data-hall-spot="window" data-x="56" role="button" tabindex="0" aria-label="Решётчатое окно">
+    <path d="M4 13L51 37L52 252L14 265L4 265Z M58 41L108 65L109 236L60 249Z"/>
+   </g>
+   <g class="hall-object" data-hall-spot="dais" data-x="449" role="button" tabindex="0" aria-label="Место Леди целомудрия">
+    <path d="M419 205V182L423 177L435 173L445 174L450 171L475 173L483 178L484 205H479L478 183L473 179L450 177L435 180L426 181L425 206Z M377 207L523 207L526 213L523 225L523 267H516L515 231L385 231L385 264L378 267L378 222L375 218Z"/>
+   </g>
+   <g class="hall-object" data-hall-spot="table-right" data-x="795" role="button" tabindex="0" aria-label="Правый чайный столик">
+    <path d="M729 327L754 326L827 328L846 336L846 347L842 353V450L837 456L828 456V447H748V456L740 454V432L727 425V349L724 344V334Z M747 375H827V431H747Z M731 357L740 365V408L731 402Z"/>
+   </g>
+  </g>
+ </svg>
+ <nav id="hall-pan" hidden aria-label="Повернуть взгляд"><button id="hall-left" type="button" aria-label="Посмотреть влево">‹</button><button id="hall-right" type="button" aria-label="Посмотреть вправо">›</button></nav>
  <section class="hall-inset" id="hall-controls">
   <p id="hall-summary" aria-live="polite">Шин Хе пришла выразить почтение старшим жёнам.</p>
   <div id="hall-actions"><button type="button" id="hall-start">Войти на поклон</button><button type="button" id="hall-look" hidden>Осмотреть зал</button><button type="button" id="hall-reset" hidden>К двери</button></div>

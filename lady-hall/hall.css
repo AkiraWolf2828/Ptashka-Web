@@ -1,22 +1,23 @@
-body{background:#171411;color:#f1dfca;margin:0}
-#lady-hall{min-height:100svh;display:grid;align-content:center;justify-items:center;position:relative;padding:70px 10px 24px;isolation:isolate}
-.hall-mast{position:absolute;z-index:4;inset:0 0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:max(14px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left));pointer-events:none}
-.hall-mast p{margin:0 0 4px;font:650 .65rem system-ui;letter-spacing:.14em;color:#d4be9e}
+html,body{height:100%;margin:0;overflow:hidden;background:#171411;color:#f1dfca}
+#lady-hall{position:fixed;inset:0;isolation:isolate;overflow:hidden}
+.hall-mast{position:absolute;z-index:4;inset:0 0 auto;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:max(14px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 30px max(18px,env(safe-area-inset-left));pointer-events:none;background:linear-gradient(180deg,#100c0ad4,transparent)}
+.hall-mast p{margin:0 0 4px;font:650 .65rem system-ui;letter-spacing:.14em;color:#e4cba3}
 .hall-mast h1{margin:0;font:500 clamp(1.25rem,3vw,2rem) Georgia,serif;text-shadow:0 1px 5px #000}
-.hall-mast a,#hall-actions button{pointer-events:auto;color:#f6e5cb;background:#392a20ee;border:1px solid #aa8963;border-radius:8px;display:inline-flex;align-items:center;min-height:44px;padding:8px 13px;font:600 .85rem system-ui;text-decoration:none;cursor:pointer}
-.hall-mast a[aria-disabled=true]{opacity:.55}
-.hall-canvas{position:relative;width:min(100%,calc(156svh - 220px),1510px);aspect-ratio:896/504;margin:0;overflow:hidden;border:1px solid #6d5943;border-radius:6px;box-shadow:0 15px 44px #08070888}
-.hall-canvas img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .65s ease;transform-origin:var(--hall-focus,50% 50%);transform:scale(var(--hall-zoom,1))}
-#hall-objects{position:absolute;inset:0}
-.hall-object{position:absolute;padding:0;border:1px solid #e8c99a75;border-radius:38%;background:#c9af7917;color:#fff;cursor:pointer;min-width:36px;min-height:36px}
-.hall-object:hover,.hall-object:focus-visible{background:#dbbf8950;outline:2px solid #e9cd9a}
-#at-dais{left:43%;top:32%;width:14%;height:23%}
-#at-window{left:4%;top:17%;width:17%;height:31%}
-#at-table{left:8%;top:62%;width:17%;height:20%}
-.hall-inset{width:min(100%,640px);padding:10px 15px;text-align:center}
-.hall-inset p{font:400 1rem/1.45 Georgia,serif;margin:3px 0 10px}
+.hall-mast a,#hall-actions button,#hall-pan button{pointer-events:auto;color:#f6e5cb;background:#392a20ee;border:1px solid #aa8963;border-radius:8px;display:inline-flex;align-items:center;min-height:44px;padding:8px 13px;font:600 .85rem system-ui;text-decoration:none;cursor:pointer}
+.hall-mast a{white-space:nowrap}.hall-mast a[aria-disabled=true]{opacity:.55}
+.hall-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;-webkit-tap-highlight-color:transparent}
+.hall-canvas[data-pan=true]{cursor:grab}.hall-canvas[data-dragging=true]{cursor:grabbing}
+.hall-object{outline:none;cursor:pointer}
+.hall-object path{fill:transparent;fill-rule:evenodd;stroke:transparent;vector-effect:non-scaling-stroke;stroke-width:1.75;stroke-linejoin:round;pointer-events:fill}
+.hall-object:is(:hover,:focus-visible,[data-active=true]) path{fill:#e2bf8d22;stroke:#ffe0aa;filter:drop-shadow(0 0 4px #dca35a)}
+.hall-canvas[data-dragging=true] .hall-object path{stroke:transparent;fill:transparent;filter:none}
+.hall-inset{position:absolute;z-index:3;inset:auto 0 0;padding:24px 12px max(12px,env(safe-area-inset-bottom));text-align:center;pointer-events:none;background:linear-gradient(0deg,#100c0ade,transparent)}
+.hall-inset p{font:400 1rem/1.45 Georgia,serif;margin:3px auto 10px;color:#fff4dc;text-shadow:0 1px 5px #000,0 1px 9px #000;max-width:660px}
 #hall-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
-#hall-actions button[hidden],#hall-objects[hidden]{display:none}
+#hall-actions button[hidden],#hall-objects[hidden],#hall-pan[hidden]{display:none}
+#hall-pan{position:absolute;inset:50% 10px auto;transform:translateY(-50%);z-index:3;display:flex;justify-content:space-between;pointer-events:none}
+#hall-pan button{height:44px;width:44px;justify-content:center;padding:0;font-size:1.42rem;background:#231a14bd}
+#hall-pan button:disabled{visibility:hidden}
 #night-cinema[data-sequence=audience] .cine-picture img{transition-duration:.34s}
-@media(max-width:660px){.hall-canvas{width:100%}}
-@media(prefers-reduced-motion:reduce){.hall-canvas img,#night-cinema[data-sequence=audience] .cine-picture img{transition:none}}
+@media(max-width:550px){.hall-inset p{font-size:.92rem}}
+@media(prefers-reduced-motion:reduce){#night-cinema[data-sequence=audience] .cine-picture img{transition:none}}

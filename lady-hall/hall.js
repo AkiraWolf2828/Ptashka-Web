@@ -55,38 +55,91 @@
   if(record.done){record={version:1,beat:0,done:false};leaveView();}
   inScene=true;save(true);render();cv.start('audience',record.beat,true);
  }
+ const canvas=$('hall-canvas'),spots=[...canvas.querySelectorAll('[data-hall-spot]')];
+ const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
+ let centerX=448,centerY=252,zoom=1,selected=null,drag=null,mayClick=true,viewW=896,viewH=504;
+ function frame(){
+  const ratio=canvas.clientWidth/Math.max(1,canvas.clientHeight)||896/504;
+  viewW=Math.min(896,504*ratio)/zoom;viewH=Math.min(504,896/ratio)/zoom;
+  centerX=clamp(centerX,viewW/2,896-viewW/2);centerY=clamp(centerY,viewH/2,504-viewH/2);
+  canvas.setAttribute('viewBox',[centerX-viewW/2,centerY-viewH/2,viewW,viewH].join(' '));
+  const canPan=reading&&!selected&&viewW<895;
+  canvas.dataset.pan=String(canPan);
+  $('hall-pan').hidden=!canPan;
+  $('hall-left').disabled=centerX<=viewW/2+2;$('hall-right').disabled=centerX>=896-viewW/2-2;
+ }
+ new ResizeObserver(frame).observe(canvas);
+ function resetCamera(){
+  centerX=448;centerY=252;zoom=1;selected=null;
+  for(const spot of spots){spot.removeAttribute('data-active');spot.setAttribute('tabindex','0');}
+  frame();
+ }
  function leaveView(){
-  reading=false;$('hall-objects').hidden=true;$('hall-reset').hidden=true;
-  const canvas=$('hall-canvas');canvas.style.removeProperty('--hall-focus');canvas.style.removeProperty('--hall-zoom');render();
+  reading=false;$('hall-objects').setAttribute('hidden','');$('hall-reset').hidden=true;
+  resetCamera();render();
  }
  $('hall-start').onclick=begin;
  $('hall-look').onclick=()=>{
-  reading=true;$('hall-objects').hidden=false;$('hall-reset').hidden=false;$('hall-look').hidden=true;
-  $('hall-summary').textContent='Осмотри чайный столик, окно или место Леди целомудрия.';
+  reading=true;$('hall-objects').removeAttribute('hidden');$('hall-reset').hidden=false;$('hall-look').hidden=true;
+  resetCamera();
+  $('hall-summary').textContent=viewW<895?'Проведи по залу в сторону и нажми на предмет.':'Наведи курсор на столик, окно или место Леди целомудрия.';
  };
+ const tableText='На каждом столике свой чай и несколько десертов. Чаепитие здесь было обычным утренним делом.';
  const places={
-  table:['15% 70%','1.65','На каждом столике свой чай и несколько десертов. Чаепитие здесь было обычным утренним делом.'],
-  window:['13% 38%','1.5','За светлой решёткой окна — внутренний сад Чэнцянь-гуна.'],
-  dais:['51% 37%','1.65','Место старшей жены на одну ступень выше остальных. Перед нею такой же столик с чаем.']
+  table:[115,365,1.45,tableText],
+  'table-right':[795,365,1.45,tableText],
+  window:[56,151,1.33,'За светлой решёткой окна — внутренний сад Чэнцянь-гуна.'],
+  dais:[449,215,1.5,'Место старшей жены на одну ступень выше остальных. Перед нею столик с чаем.']
  };
- for(const spot of document.querySelectorAll('[data-hall-spot]'))spot.onclick=()=>{
-  const [origin,scale,description]=places[spot.dataset.hallSpot],canvas=$('hall-canvas');
-  canvas.style.setProperty('--hall-focus',origin);canvas.style.setProperty('--hall-zoom',scale);
-  $('hall-objects').hidden=true;$('hall-summary').textContent=description;$('hall-reset').focus();
- };
+ function inspect(spot){
+  if(!reading||selected||!mayClick)return;
+  selected=spot;
+  const [x,y,k,description]=places[spot.dataset.hallSpot];
+  centerX=x;centerY=y;zoom=k;
+  spot.dataset.active='true';frame();
+  $('hall-summary').textContent=description;$('hall-reset').focus({preventScroll:true});
+  for(const item of spots){item.setAttribute('tabindex','-1');}
+ }
+ for(const spot of spots){
+  spot.onclick=()=>inspect(spot);
+  spot.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();inspect(spot);}};
+  spot.onfocus=()=>{if(!reading||selected)return;const x=+spot.dataset.x;
+   if(x<centerX-viewW/2+18||x>centerX+viewW/2-18){centerX=x;frame();}
+  };
+ }
+ function pan(direction){if(!reading||selected)return;centerX+=direction*viewW*.50;frame();}
+ $('hall-left').onclick=()=>pan(-1);$('hall-right').onclick=()=>pan(1);
+ canvas.addEventListener('pointerdown',e=>{
+  if(!reading||selected||viewW>=895||e.button!==0)return;
+  mayClick=true;drag={id:e.pointerId,x:e.clientX,center:centerX,moved:false};
+ });
+ canvas.addEventListener('pointermove',e=>{
+  if(drag?.id!==e.pointerId)return;
+  const dx=e.clientX-drag.x;
+  if(!drag.moved&&Math.abs(dx)<9)return;
+  if(!drag.moved){drag.moved=true;mayClick=false;canvas.setPointerCapture(e.pointerId);canvas.dataset.dragging='true';}
+  centerX=drag.center-dx*viewW/canvas.clientWidth;frame();
+ });
+ function finishDrag(e){
+  if(drag?.id!==e.pointerId)return;
+  const moved=drag.moved;drag=null;delete canvas.dataset.dragging;
+  if(moved)setTimeout(()=>{mayClick=true;},40);
+ }
+ for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,finishDrag);
+ addEventListener('keydown',e=>{if(!reading||inScene)return;if(e.key==='Escape'){e.preventDefault();leaveView();}else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();pan(e.key==='ArrowLeft'?-1:1);}});
  $('hall-reset').onclick=leaveView;
  $('hall-exit').onclick=e=>{
   if(inScene){e.preventDefault();return;}
   if(!real){
    e.preventDefault();let route=false;try{route=sessionStorage.getItem('ptashka-morning-preview-ready')==='1';}catch{}
-   if(route)location.assign('../corridor/?morning-visit=preview&from=hall');
+   if(route)location.assign('../corridor/?morning-visit=preview&from=hall&v=hall-fronts-46');
    else location.assign('../junior-room/?morning-visit=preview&replay=1');
    return;
   }
   e.preventDefault();leaving=true;
   const state=store.read();
   store.save('walk',{...state.walk,x:262,z:-203.6,yaw:Math.PI,pitch:-.037,layer:'ground',label:'Чэнцянь-гун · у южных дверей'},{claim:true});
-  location.assign('../corridor/?resume=1&from=hall');
+  location.assign('../corridor/?resume=1&from=hall&v=hall-fronts-46');
  };
  addEventListener('pagehide',()=>save());document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
  render();
