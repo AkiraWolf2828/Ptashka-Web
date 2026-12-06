@@ -311,9 +311,9 @@ async function openFilm(record){
   hintImages(index);
  });
 }
-const testTools=$('story-test-tools'),restartEntire=$('restart-entire-story');
-if(testTools&&restartEntire&&new URLSearchParams(location.search).get('demo-tools')==='1'){
- testTools.hidden=false;
+const restartEntire=$('restart-entire-story');
+if(restartEntire){
+ restartEntire.disabled=false;
  restartEntire.onclick=()=>{
   if(requested)return;
   if(!confirm('Стереть всё прохождение «Пташки» в этом браузере? Пройденные сцены, задания и место сохранения будут удалены. Отменить удаление нельзя.'))return;
