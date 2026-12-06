@@ -7,6 +7,9 @@ const pool={
  redleaf:['#51463d','#70444f','#85575c','#9e6d5f'], cream:['#385f41','#66824f','#809851','#f0d7a2','#eee2bf','#d3ac74'],
  peony:['#3c633f','#5b7d4d','#809a5a','#db8daa','#e9b5bd','#a85874'],
  rose:['#375b3e','#55744b','#739353','#cd7696','#e29eb3','#ad597d'],
+ eastAzalea:['#30593c','#557a4d','#75974f','#e484a7','#f2a9bf','#b84072'],
+ eastCamellia:['#315947','#487758','#71905b','#c1486d','#e57d97','#ad305d'],
+ eastIvory:['#375e47','#648454','#84a260','#f5d992','#fff0bd','#cf9b64'],
  azalea:['#456844','#62854b','#89a367','#d28aa3','#edb4bf','#a75b75'],
  ground:['#577942','#71924d','#4d7447','#7f965a'],sedges:['#667952','#8a9b5d','#b2ac75','#536e46'],
  violet:['#4d764b','#6f9259','#566c46','#a389b5','#c1a8ca','#8d629e'],
@@ -130,14 +133,14 @@ export function courtyardTileGeometry(contents){
     const t=j*G;flower(x+Math.cos(t)*r*.34,h*.84,z+Math.sin(t)*r*.34,.047,p.slice(3),j+q,false);
    }
   }else{
-   const colors=p.slice(0,3),bloom=p.length===6;
+   const colors=p.slice(0,3),bloom=p.length===6,show=s.showcase===true;
    for(let i=0;i<4;i++){
     const a=i*G+q,l=i===0?0:r*(.29+.17*R(q+i)),s=r*(i===0?.66:.43+.19*R(q+i*31)),H=h*(i===0?.53:.37+.17*R(q+i*17));
     const u=x+Math.cos(a)*l,z0=z+Math.sin(a)*l,Y=i===0?h*.47:h*.35;
     crown(u,Y,z0,s,H,colors,q+i*71);
-    if(bloom)for(let j=0;j<(k==='peony'?4:6);j++){
-     const n=q+i*237+j*39,a0=j*G+n,d=s*(.23+.46*R(n)),Y0=Y+H*Math.sqrt(1-(d/s)**2);
-     flower(u+Math.cos(a0)*d,Y0,z0+Math.sin(a0)*d,(k==='peony'?.078:.058)+.041*R(n+7),p.slice(3),n,k==='peony');
+    if(bloom)for(let j=0;j<(show?13:k==='peony'?4:6);j++){
+     const n=q+i*237+j*39,a0=j*G+n,d=s*(.22+(show?.64:.46)*R(n)),Y0=Y+H*Math.sqrt(1-(d/s)**2);
+     flower(u+Math.cos(a0)*d,Y0,z0+Math.sin(a0)*d,(show?.091:k==='peony'?.078:.058)+.046*R(n+7),p.slice(3),n,k==='peony'||k==='eastCamellia');
     }
    }
   }
@@ -156,7 +159,7 @@ export function addCourtyardGardens(scene,finish,desktop,stream,main){
    if(!tiles.has(key))tiles.set(key,[]);
    tiles.get(key).push(q);
   }
-  reports[plan.id]={trees:plan.trees.length,shrubs:plan.shrubs.length,ground:plan.ground.length,wallBloomCount:plan.wallBloomCount,tiles:tiles.size};
+  reports[plan.id]={trees:plan.trees.length,shrubs:plan.shrubs.length,ground:plan.ground.length,wallBloomCount:plan.wallBloomCount,showcase:plan.showcase,tiles:tiles.size};
   for(const rows of tiles.values()){
    const bounds={x0:Math.min(...rows.map(q=>q.x-q.r)),x1:Math.max(...rows.map(q=>q.x+q.r)),z0:Math.min(...rows.map(q=>q.z-q.r)),z1:Math.max(...rows.map(q=>q.z+q.r))};
    let mesh=null;
@@ -168,7 +171,7 @@ export function addCourtyardGardens(scene,finish,desktop,stream,main){
     }
     if(!mesh){mesh=new Mesh(courtyardTileGeometry(rows),mat);mesh.receiveShadow=desktop;}
     scene.add(mesh);a.mesh=mesh;return()=>{mesh.removeFromParent();a.mesh=null;};
-   },GARDEN_DRAW_CAP.tiles,42);
+   },GARDEN_DRAW_CAP.tiles,rows.some(q=>q.showcase)?61:42);
   }
  }
  main.dataset.courtyardBotany=JSON.stringify(reports);

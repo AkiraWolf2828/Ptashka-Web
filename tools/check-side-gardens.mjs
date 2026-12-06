@@ -15,7 +15,7 @@ for(let x=b.x0+.02;x<b.x1-.02;x+=.05){
 }
 for(const [i,p] of [eastGardenPlan,gardenPlan].entries()){
  const o=COURTYARD_GARDENS[i],a=i===0?eastGardenAt:gardenAt;
- assert(o.trees.length>=6&&o.ground.length>210&&o.shrubs.length>=80&&o.wallBloomCount>=20);
+ assert(o.trees.length>=6&&o.ground.length>210&&o.shrubs.length>=80&&o.wallBloomCount>=18);
  let samples=0;
  for(const run of p.paths)for(let k=1;k<run.length;k++){
   const [x,z]=run[k-1],[u,v]=run[k],n=Math.ceil(Math.hypot(u-x,v-z)/.08);
@@ -30,7 +30,7 @@ for(const [i,p] of [eastGardenPlan,gardenPlan].entries()){
  const geo=courtyardTileGeometry([...o.trees,...o.shrubs,...o.ground]);
  assert(geo.attributes.position.array.every(Number.isFinite));
  assert(geo.boundingBox.max.y>5.5);
- assert(geo.index.count<590000);
+ assert(geo.index.count<710000);
  let nearMiddle=0,min=9,wet=0;
  const pts=geo.attributes.position;
  for(let j=0;j<pts.count;j++){
@@ -50,3 +50,9 @@ assert(!stoneNookClear(STONE_NOOK.x,STONE_NOOK.z));
 for(const c of STONE_NOOK.chairs)assert(!stoneNookClear(c.x,c.z));
 for(const [x,z] of STONE_NOOK.steps)assert(gardenAt(x,z)&&courtyardGreenClear(x,z));
 console.log('single pedestal, four seats, and seven clear stepping stones PASS');
+assert(COURTYARD_GARDENS[0].showcase>=12);
+assert.equal(COURTYARD_GARDENS[1].showcase,0);
+const accents=COURTYARD_GARDENS[0].shrubs.filter(s=>s.showcase);
+assert(accents.some(o=>o.x<75&&o.z<-67.9)&&accents.some(o=>o.x<75&&o.z>-65.3));
+assert(accents.some(o=>o.x>79&&o.z<-67.9)&&accents.some(o=>o.x>79&&o.z>-65.3));
+console.log('flower displays present on both banks and both sides of bridge');

@@ -107,6 +107,37 @@ function townPlan(o){
   const kind=(bloomy?['peony','rose','fern','jade','cream']:['azalea','jade','cream','hosta'])[j%(bloomy?5:4)];
   shrubs.push({x,z,r,h:r*(.77+.22*random(n+91)),kind,seed:n});
  }
+ // Flower silhouettes read from both gates and across the bridge, not
+ // just from the remote wall. The close-to-water rows remain compact.
+ let showcase=0;
+ if(id==='east')for(const [i,[x,z,w,kind]] of [
+  [71.03,-67.95,.79,'eastAzalea'],[71.12,-64.25,.84,'eastIvory'],
+  [74.32,-65.07,.72,'eastAzalea'],[74.49,-68.11,.77,'eastCamellia'],
+  [74.67,-69.43,.67,'eastAzalea'],[74.70,-70.51,.60,'eastIvory'],
+  [74.46,-63.82,.70,'eastAzalea'],[74.56,-62.51,.61,'eastCamellia'],
+  [80.19,-64.40,.73,'eastIvory'],[80.20,-63.12,.66,'eastAzalea'],
+  [80.10,-68.38,.74,'eastAzalea'],[80.20,-69.65,.68,'eastCamellia'],
+  [83.95,-67.29,.89,'eastCamellia'],[84.37,-63.64,.86,'eastAzalea'],
+  [86.32,-66.99,.85,'eastAzalea'],[87.48,-63.92,.76,'eastIvory'],
+  [85.15,-74.08,.90,'eastIvory'],[87.11,-73.77,.88,'eastAzalea'],
+  [71.14,-57.79,.79,'eastAzalea'],[72.71,-57.57,.79,'eastCamellia']
+ ].entries()){
+  const n=seed+37187+i*83;
+  let loc=null;
+  for(let j=0;j<=4&&!loc;j++)for(let m=0;m<13&&!loc;m++){
+   const a=m*2.39+i*.66,d=j*.16,u=x+Math.sin(a)*d,v=z+Math.cos(a)*d;
+   if(gardenBedPermit(id,u,v,w*.80+.055)&&!trees.some(t=>dist(t,u,v)<t.r+w*.51)&&
+      !shrubs.some(t=>t.showcase&&dist(t,u,v)<(t.r+w)*.88))loc={x:u,z:v};
+  }
+  if(!loc)continue;
+  // Replace only an overlapping shrub. Preserve the rest of the greener bed.
+  for(let j=shrubs.length-1;j>=0;j--){
+   const o=shrubs[j];
+   if(!o.showcase&&!o.wall&&dist(o,loc.x,loc.z)<o.r*.53+w*.56)shrubs.splice(j,1);
+  }
+  shrubs.push({x:loc.x,z:loc.z,r:w,h:w*(.93+.18*random(n+1)),kind,seed:n,showcase:true});
+  showcase++;
+ }
  // Dense low cover, with uneven islands instead of a carpet on paths.
  for(let j=0;j<1800;j++){
   const n=seed+j*157.771,x=b.x0+.4+(b.x1-b.x0-.8)*random(n+18),z=b.z0+.4+(b.z1-b.z0-.8)*random(n+38);
@@ -115,7 +146,7 @@ function townPlan(o){
   if(!gardenBedPermit(id,x,z,r*.77)||trees.some(t=>dist(t,x,z)<t.r*.82)||shrubs.some(a=>dist(a,x,z)<a.r*.76)||ground.some(a=>dist(a,x,z)<.14+.52*(r+a.r)))continue;
   ground.push({kind,x,z,r,h:r*(kind==='sedge'?1.5:.65+.54*random(n+21)),seed:n});
  }
- return {id,b,trees,shrubs,ground,wallBloomCount:wallBlooms.length};
+ return {id,b,trees,shrubs,ground,wallBloomCount:shrubs.filter(o=>o.wall).length,showcase};
 }
 export const COURTYARD_GARDENS=cfg.map(townPlan);
 export function courtyardGreenClear(x,z){
