@@ -26,7 +26,7 @@ for k,v in [('grounds-v1','grounds-garden-study'),('layout','layout-garden-study
 f=f.replace(" 'north-gate':[162,-414,0]", " 'imperial-garden':[162,-296.8,-.018],\n 'north-gate':[162,-414,0]",1)
 (w/'fast-travel-stream.mjs').write_text(f)
 sub(" const items=[];const independent=[],planting=makePalacePlanting(scene,finish,litDesktop);"," const stream=makeSectorStream(main);\n const items=[];const independent=[],planting=makePalacePlanting(scene,finish,litDesktop,stream);")
-sub(" function travelClear(x,z){"," function travelClear(x,z){\n  if(!upper&&!streamGardenClear(x,z))return false;")
+sub(" function travelClear(x,z){"," function travelClear(x,z){\n  if(!streamGardenClear(x,z))return false;")
 sub(" const fit=()=>{",""" let renderScale=1,frames=0,totalFrameTime=0,nextScaleCheck=0;
  const fit=()=>{""")
 sub("Math.min(devicePixelRatio,w<h?1.50:1.55)","Math.min(devicePixelRatio,w<h?1.50:1.55)*renderScale")
@@ -127,18 +127,19 @@ sub("""  const m=new InstancedMesh(bucket[0].g,bucket[0].m,bucket.length);
  }""")
 sub(" if(!patioPreview&&query.get('start')==='umen'){x=162;z=514;yaw=0;}"," if(!patioPreview&&query.get('start')==='umen'){x=162;z=514;yaw=0;}")
 sub(" let walkClaimed=false,nextSave=0,snapshot='';",""" // A previously saved spot can be occupied by one of the new rocks or trunks.
- if(!upper&&!streamGardenClear(x,z)){
+ if((!upper&&!streamGardenClear(x,z))||!movedStreetLampClear(x,z,upper)){
   outer:for(const d of [.35,.6,1,1.5,2.4,3.8,5.8,8.5])for(let i=0;i<24;i++){
    const a=i*Math.PI/12,u=x+d*Math.cos(a),v=z+d*Math.sin(a);
-   if(walkable(u,v,false)&&streamGardenClear(u,v)&&guardClear(u,v,false)){x=u;z=v;break outer;}
+   if(walkable(u,v,upper)&&(!upper?streamGardenClear(u,v):true)&&guardClear(u,v,upper)&&movedStreetLampClear(u,v,upper)){x=u;z=v;break outer;}
   }
  }
  let walkClaimed=false,nextSave=0,snapshot='';""")
-sub("  if(!guardClear(u,v,onWall))return false;","  if(!guardClear(u,v,onWall)||(!onWall&&!streamGardenClear(u,v)))return false;")
+sub("  if(!guardClear(u,v,onWall))return false;","  if(!guardClear(u,v,onWall)||(!onWall&&!streamGardenClear(u,v))||!movedStreetLampClear(u,v,onWall))return false;")
 sub("    if(!reduced)await new Promise(r=>setTimeout(r,150));","""    const prep=approachGarden(jump.x,jump.z);
     const fade=reduced?Promise.resolve():new Promise(r=>setTimeout(r,150));
     if(prep)await Promise.all([fade,Promise.race([prep,new Promise(r=>setTimeout(r,1600))])]);else await fade;""")
 sub("    tickRouteDoors(x,z,0,true);ui();markPosition();storeWalk(true);","    tickRouteDoors(x,z,0,true);ui();stream.update(x,z,camera.far,47);markPosition();storeWalk(true);")
+sub("travelClear,upper,guardClear);","travelClear,upper,(u,v,onWall,fromX,fromZ,fromLayer)=>guardClear(u,v,onWall,fromX,fromZ,fromLayer)&&movedStreetLampClear(u,v,onWall,fromX,fromZ));")
 sub("  planting.tick(x,z,camera.far);","""  approachGarden(x,z);
   stream.update(x,z,camera.far);
   planting.tick(x,z,camera.far);

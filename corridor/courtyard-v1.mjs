@@ -1,3 +1,4 @@
+import {localStreetLamps} from './street-lantern-placement-v1.mjs';
 // Courtyard phase 1. Coordinates are in the same scene/metres as the gallery.
 // Buildings are exterior shells; no story interactions or room interiors.
 export const innerYard=Object.freeze({
@@ -27,7 +28,7 @@ export const innerYard=Object.freeze({
   {x:31.60,z:-17.42,r:.37,variant:0},
   {x:31.51,z:-7.89,r:.44,variant:4}
  ],
- posts:[[11.2,-14.64],[12.15,-11.19],[16.29,-14.70],[16.29,-11.25],[25.39,-14.51],[25.39,-11.27],[32.76,-14.69],[32.76,-11.11],[27.87,-6.27],[17.14,-20.3]],
+ posts:localStreetLamps([[11.2,-14.64],[12.15,-11.19],[16.29,-14.70],[16.29,-11.25],[25.39,-14.51],[25.39,-11.27],[32.76,-14.69],[32.76,-11.11],[27.87,-6.27],[17.14,-20.3]]),
  exits:{
   east:{x:34.74,z:-12.95,label:'Ворота к жилому крылу',next:'eastPassage',open:true},
   south:{x:26.92,z:-4.96,label:'Южный проход',next:'southPassage',open:true},

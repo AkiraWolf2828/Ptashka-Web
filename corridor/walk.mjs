@@ -9,6 +9,7 @@ import {recoverResidential} from './residential-blocks-v1.mjs';
 import {safeRitualPoint} from './formal-v1.mjs';
 import {makeLadiesGalleryStyle} from './ladies-gallery-v1.mjs';
 import {makeStreetLantern,makeGalleryLantern} from './street-lantern-v1.mjs';
+import {streetLampPosition,movedStreetLampClear} from './street-lantern-placement-v1.mjs';
 import {legacyPatrol,patrolHeight} from './patrol-v1.mjs';
 import {recoverLadiesPoint} from './ladies-v1.mjs';
 import {recoverServicePoint} from './service-v1.mjs';
@@ -750,9 +751,10 @@ function start(){
  const streetModel=makeStreetLantern({block,surface:lampSurface,stone,wood});
  const legacyCanopies=[],legacyStands=[],inGallery=galleryCover(grounds.galleries);
  function streetLamp(x,z,elevation=0){
+  [x,z]=streetLampPosition(x,z,elevation);
   if(elevation<3&&(inGallery(x,z,.22)||legacyCovered(legacyCanopies,x,z)))return false;
   if(elevation<3)finishLamps.push([x,z,4.0,.76]);
-  streetModel(x,z,elevation);return true;
+  streetModel(x,z,elevation);return [x,z];
  }
  function lanternStand(x,z){legacyStands.push([x,z]);}
  for(const [x,z] of innerYard.posts)lanternStand(x,z);
@@ -1331,7 +1333,7 @@ function start(){
   boxArea(apron,-.197,.19,localSkirt);
  }
  makeShinHall();makeShinYard();makeWaitingCourt();
- for(const [x,z] of legacyStands)if(streetLamp(x,z))overlay(x,.028,z,3.63,glow,true,.77);
+ for(const [x,z] of legacyStands){const site=streetLamp(x,z);if(site)overlay(site[0],.028,site[1],3.63,glow,true,.77);}
  flushPaving();
  flushWallSkirts();
  const legacyItemCount=items.length;

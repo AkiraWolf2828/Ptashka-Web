@@ -1,3 +1,4 @@
+import {localStreetLamps} from './street-lantern-placement-v1.mjs';
 // North wing continuation. Same scene coordinates as residence-v1.mjs.
 export const northResidence=Object.freeze({
  approach:[
@@ -20,7 +21,7 @@ export const northResidence=Object.freeze({
  ],
  trees:[{x:50.34,z:-40.53,r:.43,variant:0},{x:58.74,z:-40.05,r:.46,variant:3},{x:59.24,z:-33.92,r:.43,variant:2}],
  arcade:Array.from({length:6},(_,i)=>-42.55+i*1.96).filter(z=>Math.abs(z+36.73)>1.5),
- posts:[[51.92,-32.19],[56.91,-32.13],[51.96,-37.43],[56.90,-37.42],[51.93,-42.46],[56.72,-42.44]],
+ posts:localStreetLamps([[51.92,-32.19],[56.91,-32.13],[51.96,-37.43],[56.90,-37.42],[51.93,-42.46],[56.72,-42.44]]),
  entry:{x:54.34,z:-24.79},
  northGate:{x:54.34,z:-44.46,label:'Ворота к садовому проходу',open:true,next:'gardenPassage'},
  eastGate:{x:63.24,z:-36.73,label:'Ворота к соседним покоям',open:true,next:'chamberNorth'},

@@ -1,3 +1,4 @@
+import {localStreetLamps} from './street-lantern-placement-v1.mjs';
 import {inRect} from './courtyard-v1.mjs';
 const rect=(x0,x1,z0,z1)=>({x0,x1,z0,z1});
 const line=[[93.49,-32.05],[111.64,-32.05],[111.64,-20.4],[244.7,-20.4],[244.7,-91.35]],w=2.16;
@@ -25,7 +26,7 @@ export const waitingCourt=Object.freeze({
  bounds:rect(260,285,-134,-114),
  lawns:[rect(261.12,269.02,-126.44,-115.60),rect(278.06,283.64,-130.29,-116.12)],
  trees:[{x:264.12,z:-120.22,r:.44,variant:1},{x:280.96,z:-123.64,r:.43,variant:4}],
- lamps:[[271.22,-116.70],[277.10,-119.10],[282.39,-132.04]],
+ lamps:localStreetLamps([[271.22,-116.70],[277.10,-119.10],[282.39,-132.04]]),
  hall:{x:270.09,z:-130.02,w:13.12,d:6.11},
  pillars:[[264.14,-127.50],[267.99,-127.50],[271.99,-127.50],[276.01,-127.50],
           [264.14,-132.53],[267.99,-132.53],[271.99,-132.53],[276.01,-132.53]],
@@ -50,7 +51,7 @@ export const shinWing=Object.freeze({
  line,arms,w,court,room,threshold,gallery,courtyardEntry,adjacentRooms,
  lawns:[rect(241.66,246.31,-101.98,-94.48),rect(252.03,257.07,-102.72,-101.78),rect(252.03,257.07,-100.22,-93.39)],
  trees:[{x:243.38,z:-98.59,r:.43,variant:1},{x:254.82,z:-97.71,r:.43,variant:3}],
- posts:[[246.5,-100.36],[252.16,-100.45]],
+ posts:localStreetLamps([[246.5,-100.36],[252.16,-100.45]]),
  labels:{shinWest:'Служебный проход',shinCross:'Поперечная галерея',shinEast:'Галерея восточного крыла',shinCourt:'Общий двор младших наложниц',shinJunior:'Общая галерея младших наложниц',shinRoom:'Покои Шин Хе',shinSideWalk:'Боковой проход женского крыла',shinWaiting:'Двор сопровождения'},
  gates:[
   g('cabinet','Дверь кабинета',0,9.3,'z',-1,true),
