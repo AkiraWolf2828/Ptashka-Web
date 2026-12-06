@@ -36,7 +36,8 @@
   ['speech','Жена в бордовом','Стража! Вышвырните эту шавку из дворца!',art(15),4000],
   ['action','У дверей','Стражники на миг преграждают путь. Шин Хе останавливается и ждёт. Они кланяются и отходят в сторону.',art(16),6800]
  ];
- const prior=real?saved?.ladyHall:previewSaved;
+ const explorePreview=requestedPreview&&q.get('explore')==='1';
+ const prior=real?saved?.ladyHall:explorePreview?{version:1,beat:0,done:true}:previewSaved;
  let record={version:1,beat:Math.min(audience.length-1,Number.isSafeInteger(prior?.beat)&&prior.beat>=0?prior.beat:0),done:prior?.done===true};
  let leaving=false,inScene=false,reading=false;
  function save(claim=false){if(leaving)return;if(real){store.save('ladyHall',record,{claim});return;}try{sessionStorage.setItem(previewKey,JSON.stringify(record));}catch{}}
@@ -145,5 +146,6 @@
  render();
  if(real&&!record.done)begin();
  else if(real){save(true);$('hall-summary').textContent='Ты снова в зале Леди целомудрия.';}
+ else if(explorePreview)$('hall-look').click();
  else cv.prefetch('audience');
 })();
