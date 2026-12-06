@@ -1,6 +1,6 @@
 import {Color,DoubleSide,Group,Mesh,MeshBasicMaterial,PlaneGeometry,SRGBColorSpace,TextureLoader,Vector3} from 'three';
 import {pineStudyScaffold,buildVarietyWood} from './planting-study-core.mjs';
-import {GARDEN_PLANTS,gardenTreeClear} from './garden-specimens-v1.mjs';
+import {GARDEN_PLANTS,gardenTreeClear,GARDEN_HIGH_CANOPY,highCanopyReport} from './garden-specimens-v1.mjs';
 export {GARDEN_PLANTS};
 import {attachGardenOrnament} from './garden-botanical-detail-v1.mjs';
 import {initTreeForms,treeFormKey} from './garden-tree-forms-v1.mjs';
@@ -131,7 +131,9 @@ export function makeGardenVariety(scene,finish,root,stream=null){
  const batches=stream?makeGardenCrownBatches(garden,lower=>bowed(1,1,lower?.04:.07),card):null;
  let crownDirty=true,lastX=Infinity,lastZ=Infinity,lastY=Infinity,lastLight=null;
  const vegetation={},mature={},canopies=[],forms=initTreeForms(GARDEN_PLANTS),formCounts={};
- for(const [kind,x,z,height,s,spread=1,landscape=false] of GARDEN_PLANTS){
+ for(const row of GARDEN_PLANTS){
+  const [kind,x,z,height,s,spread=1,landscape=false]=row;
+  const high=GARDEN_HIGH_CANOPY.get(row);
   const broad=spread>1,form=forms.get(treeFormKey(kind,x,z,s));if(broad)mature[kind]=(mature[kind]||0)+1;
   if(form){const q=formCounts[kind]??(formCounts[kind]=[0,0,0]);q[form[10]]++;}
   vegetation[kind]=(vegetation[kind]||0)+1;
@@ -139,10 +141,16 @@ export function makeGardenVariety(scene,finish,root,stream=null){
   function build(){
   if(state){garden.add(state.treeRoot);canopies.push(state);return;}
   const local=[],treeRoot=new Group();garden.add(treeRoot);
-  state={x,z,local,landscape,treeRoot,live:true};canopies.push(state);
+  state={x,z,local,landscape,treeRoot,live:true,high};canopies.push(state);
+  const woodRoot=high?new Group():treeRoot;
+  if(high){
+   woodRoot.scale.set(high.width,high.stretch,high.width);
+   woodRoot.position.set(x*(1-high.width),0,z*(1-high.width));
+   treeRoot.add(woodRoot);
+  }
   let nodes=[];
   if(kind==='pine'){
-   const t=pineStudyScaffold(treeRoot,finish,x,z,height,s,spread,form);
+   const t=pineStudyScaffold(woodRoot,finish,x,z,height,s,spread,form);
    nodes=t.clusters.map((a,i)=>({p:a.p,w:(a.rx*(a.terminal?1.85:2.66)+a.rz*.48)*t.scale*(form?.[5]??1),
                     h:(a.ry*.72+(a.terminal?.44:.75))*t.scale*(form?.[6]??1),phase:.71*i,lower:!a.terminal}));
   }else if(kind==='peony'){
@@ -151,9 +159,9 @@ export function makeGardenVariety(scene,finish,root,stream=null){
     nodes.push({p:new Vector3(x+Math.cos(a)*r,height*(.25+.065*i),z+Math.sin(a)*r),w:height*.78,h:height*.67,phase:a,lower:false});
    }
   }else{
-   nodes=buildVarietyWood(treeRoot,finish,kind,x,z,height,s,spread,form);
+   nodes=buildVarietyWood(woodRoot,finish,kind,x,z,height,s,spread,form);
   }
-  if(kind==='maple'||kind==='plum'){attachGardenOrnament(treeRoot,finish,kind,nodes,s,form);return;}
+  if(kind==='maple'||kind==='plum'){attachGardenOrnament(woodRoot,finish,kind,nodes,s,form);return;}
   if(broad){
    // Compact supporting layers between main branch pads. These stay
    // inside the broad silhouette and reuse the existing species atlases.
@@ -166,9 +174,16 @@ export function makeGardenVariety(scene,finish,root,stream=null){
    }
    for(const n of nodes){n.w*=1.125;n.h*=1.062;}
   }
+  if(high){
+   for(const n of nodes){
+    n.p.set(x+(n.p.x-x)*high.width,n.p.y*high.stretch,z+(n.p.z-z)*high.width);
+    n.w*=high.width*1.07;n.h*=high.crownLift*.98;
+   }
+  }
   for(const [i,n] of nodes.entries()){
    const c=new Color(broad?matureTone[kind][(i+s)%3]:kind==='sophora'?(i%4===0?'#889d7a':i%4===1?'#6c836c':'#789077'):crownTone[kind][(i+s)%3]);
    if(form)c.offsetHSL(form[7],form[8],form[9]);
+   if(high)c.multiplyScalar(.94+(i%5)*.021);
    if(batches){local.push({kind,...n,c,k:-1,i,seed:s});continue;}
    const m=card(kind,c.clone());
    const mesh=new Mesh(bowed(n.w,n.h),m);mesh.position.copy(n.p);mesh.rotation.order='YXZ';mesh.visible=false;
@@ -184,16 +199,17 @@ export function makeGardenVariety(scene,finish,root,stream=null){
    local.push(record);
   }
   }
-  if(stream)stream.add({x0:x-5,x1:x+5,z0:z-5,z1:z+5},()=>{
+  const radius=high?8:5;
+  if(stream)stream.add({x0:x-radius,x1:x+radius,z0:z-radius,z1:z+radius},()=>{
    build();crownDirty=true;return ()=>{state.treeRoot.removeFromParent();canopies.splice(canopies.indexOf(state),1);crownDirty=true;};
-  },69);
+  },high?.range??69,high?105:0);
   else build();
  }
  const ready=Promise.all([
   ['pine0','../pine-trial-v1/needles-0.webp'],['pine1','../pine-trial-v1/needles-1.webp'],
   ...['evergreen','flowers','ginkgo'].map(x=>[x,x+'.webp'])
  ].map(([k,url])=>loader.loadAsync('./textures/garden-variety-v1/'+url).then(t=>{t.colorSpace=SRGBColorSpace;t.anisotropy=4;packs[k]=t;})))
- .then(()=>{root.dataset.gardenVariety='ready';root.dataset.gardenPlants=JSON.stringify(vegetation);root.dataset.gardenMatureTrees=JSON.stringify(mature);root.dataset.gardenTreeForms=JSON.stringify(formCounts);root.dataset.gardenCrownLayers=JSON.stringify(drawings.reduce((m,a)=>(m[a.kind]=(m[a.kind]||0)+1,m),{}));return true;},()=>{root.dataset.gardenVariety='missing';return false;});
+ .then(()=>{root.dataset.highCanopy=JSON.stringify(highCanopyReport());root.dataset.gardenVariety='ready';root.dataset.gardenPlants=JSON.stringify(vegetation);root.dataset.gardenMatureTrees=JSON.stringify(mature);root.dataset.gardenTreeForms=JSON.stringify(formCounts);root.dataset.gardenCrownLayers=JSON.stringify(drawings.reduce((m,a)=>(m[a.kind]=(m[a.kind]||0)+1,m),{}));return true;},()=>{root.dataset.gardenVariety='missing';return false;});
  function tick(camera){
   if(!packs.pine0||!packs.pine1||!packs.flowers||!packs.evergreen||!packs.ginkgo)return;
   const x=camera.position.x,z=camera.position.z,y=camera.position.y;
@@ -202,16 +218,20 @@ export function makeGardenVariety(scene,finish,root,stream=null){
    if(!crownDirty&&Math.hypot(x-lastX,z-lastZ,y-lastY)<.025&&lastLight===light)return;
    lastX=x;lastZ=z;lastY=y;lastLight=light;crownDirty=false;batches.begin();
   }
+  let upperVisible=0,upperFar=0;
   for(const tree of canopies){
-   const d=(x-tree.x)**2+(z-tree.z)**2,full=d<28**2||!tree.landscape;
-   if(d>69**2){
+   const d=(x-tree.x)**2+(z-tree.z)**2,full=d<(tree.high?46:28)**2||!tree.landscape;
+   const range=tree.high?.range??69;
+   if(d>range**2){
     if(!batches&&tree.live)for(const a of tree.local){a.mesh.visible=false;if(a.underneath)a.underneath.visible=false;}
     tree.live=false;tree.treeRoot.visible=false;continue;
    }
    tree.live=true;tree.treeRoot.visible=true;
+   if(tree.high){upperVisible++;if(d>69**2)upperFar++;}
    for(const a of tree.local){
    const b=a.p,dx=x-b.x,dz=z-b.z,r2=dx*dx+dz*dz;
-   const visible=r2<69*69&&(full||(d>48**2?a.i%3===0:a.i%3!==1));
+   const canopyLite=tree.high?(d>82**2?a.i%3===0:d>58**2?a.i%4!==1:true):(d>48**2?a.i%3===0:a.i%3!==1);
+   const visible=r2<(range+6)**2&&(full||canopyLite);
    if(!batches){a.mesh.visible=visible;if(a.underneath)a.underneath.visible=visible&&full;}
    if(!visible)continue;
    const a0=Math.atan2(dx,dz),p=Math.atan2(camera.position.y-b.y,Math.max(.7,Math.sqrt(r2)));
@@ -232,6 +252,7 @@ export function makeGardenVariety(scene,finish,root,stream=null){
    if(a.underneath)paint(a.underneath.geometry.attributes.uv,a.uv2,q);a.k=f;
    }
   }
+  root.dataset.highCanopyVisible=String(upperVisible);root.dataset.highCanopyFar=String(upperFar);
   if(batches){const report=batches.fill();root.dataset.crownCards=String(report.count);root.dataset.crownDraws=String(report.calls);}
  }
  function pause(){if(batches){batches.hide();crownDirty=true;}}

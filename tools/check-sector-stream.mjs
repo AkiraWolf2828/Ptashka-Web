@@ -21,3 +21,11 @@ stream.add({x0:-1,x1:4,z0:0,z1:4},()=>{mounted.add('garden');return ()=>mounted.
 apply(0);assert(mounted.has('garden'));
 apply(250);assert(!mounted.has('garden'));
 console.log('collar, prefetch, return, late garden registration, and release PASS');
+
+// A distant skyline must not interrupt the synchronous arrival band.
+const order=[],s2=makeSectorStream({dataset:{}},{clock:()=>0});
+const job=(x,name,p=0)=>s2.add({x0:x,x1:x+1,z0:0,z1:1},()=>{order.push(name)},120,p);
+job(28,'arrival');job(5,'underfoot');job(40,'ordinary');job(88,'canopy',105);
+s2.update(0,0,120,40);
+if(order.join(',')!=='underfoot,arrival,canopy,ordinary')throw Error('skyline arrival ordering '+order);
+console.log('skyline scheduling keeps actual arrival/near-ground first PASS');

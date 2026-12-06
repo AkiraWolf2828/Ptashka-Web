@@ -1,4 +1,5 @@
-import {imperialPlantPlan,inImperialGarden} from './imperial-garden-plan-v1.mjs';
+import {chooseHighTrees} from './garden-high-canopy-v1.mjs';
+import {imperialPlantPlan,inImperialGarden,GARDEN_BOUNDS,pathClearance} from './imperial-garden-plan-v1.mjs';
 const APPROVED_PLANTS=[
  ['pine',87.5,-316.3,4.35,2],['pine',69.7,-317.8,4.05,3],
  ['cypress',83.9,-319.1,5.43,8],['cypress',91.0,-358.0,5.62,21],['cypress',130.55,-334.0,5.63,23],
@@ -17,14 +18,25 @@ const APPROVED_PLANTS=[
  ['crabapple',193.45,-298.8,4.88,51,1.26],['ginkgo',204.0,-303.90,5.80,62,1.27]
 ];
 export const GARDEN_PLANTS=imperialPlantPlan(APPROVED_PLANTS);
+export const GARDEN_HIGH_CANOPY=chooseHighTrees(GARDEN_PLANTS,GARDEN_BOUNDS,pathClearance);
+export const highCanopyReport=()=>{
+ const zones={},species={};let min=Infinity,max=0;
+ for(const {band,kind,height} of GARDEN_HIGH_CANOPY.values()){
+  zones[band]=(zones[band]??0)+1;species[kind]=(species[kind]??0)+1;
+  min=Math.min(min,height);max=Math.max(max,height);
+ }
+ return {count:GARDEN_HIGH_CANOPY.size,zones,species,min:+min.toFixed(1),max:+max.toFixed(1)};
+};
 
 const cell=(x,z)=>Math.floor(x/8)+':'+Math.floor(z/8);
 const stems=new Map();
-for(const [kind,x,z,h,s,spread=1] of GARDEN_PLANTS){
+for(const row of GARDEN_PLANTS){
+ const [kind,x,z,h,s,spread=1]=row;
+ const high=GARDEN_HIGH_CANOPY.get(row);
  if(kind==='peony')continue;
  const key=cell(x,z),r=kind==='bamboo'?.31:kind==='sophora'?.55*spread:.37*spread;
  if(!stems.has(key))stems.set(key,[]);
- stems.get(key).push([x,z,r]);
+ stems.get(key).push([x,z,high?.stemRadius??r]);
 }
 export function gardenTreeClear(x,z){
  if(!inImperialGarden(x,z))return true;
