@@ -41,6 +41,87 @@ window.PTASHKA_PROGRESS=(()=>{
    localStorage.setItem(key,JSON.stringify(writing));return true;
   }catch{return false;}
  }
+ const stages=[
+  {id:'prologue',name:'Пролог · самое начало',place:'Первый кадр истории'},
+  {id:'cabinet',name:'Первая аудиенция',place:'У порога кабинета Ка Мина'},
+  {id:'escort',name:'Первая дорога с Минь Минь',place:'У двери кабинета'},
+  {id:'quarters',name:'Первый вечер · задания в покоях',place:'У входа в покои Шин Хе'},
+  {id:'evening',name:'Умывание и смена повязки',place:'В покоях Шин Хе',frames:4},
+  {id:'wake',name:'Утро и осмотр лекаря',place:'В покоях Шин Хе',frames:22},
+  {id:'report',name:'Доклад лекаря Ка Мину',place:'Начало доклада, затем обратно в покои',frames:14},
+  {id:'morning',name:'Дорога на утренний поклон',place:'У дверей покоев Шин Хе'},
+  {id:'ladyHall',name:'Встреча с жёнами императора',place:'В зале Чэнцянь-гуна',frames:17}
+ ];
+ const nightOrder=['dress','evening','dinner','sleep','wake','report','complete'];
+ function chapterInfo(state){
+  const c=state.cabinet?.state, w=state.walk, q=state.quarters;
+  const phase=q?.firstNight?.phase, rank=nightOrder.indexOf(phase);
+  const started=rank>=0||w?.escort?.done===true;
+  return {phase,rank,ready:{
+   prologue:true,cabinet:!!state.cabinet||['complete','skipped'].includes(state.prologue?.status),
+   escort:c?.audience?.phase==='released'||c?.ended===true,
+   quarters:started,evening:rank>=1,wake:rank>=4,report:rank>=5,
+   morning:rank===6&&(q?.outfit==='visit'||!!w?.morningEscort||!!state.ladyHall),
+   ladyHall:rank===6&&!!state.ladyHall
+  }};
+ }
+ function checkpoints(state=read()){
+  const info=chapterInfo(state);
+  return stages.filter(stage=>info.ready[stage.id]).map(stage=>{
+   const moment=stage.id==='ladyHall'?state.ladyHall:info.phase===stage.id?state.quarters.firstNight:null;
+   const played=moment&&!moment.done?Math.min(stage.frames??1,Math.max(1,(Number.isSafeInteger(moment.beat)?moment.beat:0)+1)):stage.frames??1;
+   return {...stage,played};
+  });
+ }
+ function clearStorySession(){
+  for(const name of [
+   'ptashka-corridor-return-v1','ptashka-quarters-entry','ptashka-lady-hall-entry','ptashka-quarters-preview-v1',
+   'ptashka-first-night-preview-v1','ptashka-imperial-report-preview-v1','ptashka-morning-wardrobe-preview-v1',
+   'ptashka-morning-preview-ready','ptashka-morning-preview-position','ptashka-lady-hall-preview-v1'
+  ])sessionStorage.removeItem(name);
+ }
+ function rewind(id,beat=0){
+  const state=read(),stage=checkpoints(state).find(s=>s.id===id);
+  if(!stage||!Number.isSafeInteger(beat)||beat<0||beat>=stage.played)return null;
+  try{
+   if(id==='prologue'){
+    clearStorySession();
+    for(const name of ['ptashka-immersive-intro-v1',legacyKey,key])localStorage.removeItem(name);
+    return {start:true};
+   }
+   const next={version:1,owner,active:null};
+   if(state.prologue){next.prologue=state.prologue;next.active='prologue';}
+   let href='../cabinet.html?cabinet=1';
+   if(id!=='cabinet'){
+    if(state.cabinet){next.cabinet=state.cabinet;next.active='cabinet';}
+    if(id==='escort')href='../corridor/?from=cabinet&v=guide-step-60';
+    else{
+     const {morningEscort,...oldWalk}=state.walk??{};
+     next.walk={...oldWalk,x:254.48,z:-105.65,yaw:Math.PI,pitch:-.03,layer:'ground',label:'Общая галерея младших наложниц'};
+     const q=state.quarters??{};
+     const early=id==='quarters'||id==='evening',going=id==='morning'||id==='ladyHall';
+     next.quarters={...(early?{tea:'full',servings:0,rests:0,groomed:false}:q),version:1,
+      pose:id==='evening'?'wardrobe':id==='wake'?'bed':'entry',outfit:early?'black':going?'visit':'night',
+      firstNight:{phase:id==='quarters'?'dress':going?'complete':id,beat:going?0:beat,fed:!early,wakeRevision:3,reportSeen:going}};
+     next.active='quarters';
+     href='../junior-room/?resume=1';
+     if(id==='morning'){
+      next.active='walk';href='../corridor/?resume=1&from=quarters';
+     }
+     if(id==='ladyHall'){
+      next.walk={...oldWalk,...(morningEscort?{morningEscort}:{}),x:262,z:-203.6,yaw:0,pitch:-.037,layer:'ground',label:'Чэнцянь-гун · у южных дверей'};
+      next.ladyHall={version:1,beat,done:false};next.active='ladyHall';href='../lady-hall/?resume=1';
+     }
+    }
+   }
+   localStorage.setItem(key,JSON.stringify(next));
+   // Temporary tickets are not later story events; clear them after the
+   // atomic replacement so unrelated storage is never reset.
+   try{clearStorySession();}catch{}
+   if(id==='cabinet')try{localStorage.removeItem(legacyKey);localStorage.removeItem('ptashka-immersive-intro-v1');}catch{}
+   return {href};
+  }catch{return null;}
+ }
  function showMenuOnRefresh(){
   const script=document.currentScript;
   if(!script?.src||!/^https?:$/.test(location.protocol))return;
@@ -58,5 +139,5 @@ window.PTASHKA_PROGRESS=(()=>{
   location.replace(home);
  }
  showMenuOnRefresh();
- return Object.freeze({key,read,save});
+ return Object.freeze({key,read,save,checkpoints,rewind});
 })();

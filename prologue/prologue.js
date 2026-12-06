@@ -311,28 +311,48 @@ async function openFilm(record){
   hintImages(index);
  });
 }
-const restartEntire=$('restart-entire-story');
-if(restartEntire){
+const restartEntire=$('restart-entire-story'), checkpointDialog=$('story-checkpoint');
+if(restartEntire&&checkpointDialog&&progressStore?.checkpoints){
+ const pick=$('checkpoint-scene'),frame=$('checkpoint-frame'),frameLabel=$('checkpoint-frame-label');
+ let list=[];
+ function updateChoice(){
+  const target=list.find(x=>x.id===pick.value);
+  const showFrames=(target?.played??1)>1;
+  frame.hidden=frameLabel.hidden=!showFrames;
+  frame.replaceChildren();
+  for(let i=0;i<(target?.played??1);i++){
+   const option=new Option(i===0?'Первый кадр':'Кадр '+(i+1),String(i));
+   frame.add(option);
+  }
+  $('checkpoint-place').textContent=target?'Начнёшь здесь: '+target.place+'.':'';
+  $('checkpoint-warning').textContent=target?.id==='prologue'
+   ?'Будет удалено всё прохождение в этом браузере.'
+   :'Пройденное до выбранного кадра сохранится. Всё после него нужно будет пройти заново.';
+ }
  restartEntire.disabled=false;
  restartEntire.onclick=()=>{
   if(requested)return;
-  if(!confirm('Стереть всё прохождение «Пташки» в этом браузере? Пройденные сцены, задания и место сохранения будут удалены. Отменить удаление нельзя.'))return;
-  try{
-   // Reset only this game's state, not the other sites on the same origin.
-   for(const name of [
-    'ptashka-corridor-return-v1','ptashka-quarters-entry','ptashka-lady-hall-entry','ptashka-quarters-preview-v1',
-    'ptashka-first-night-preview-v1','ptashka-imperial-report-preview-v1','ptashka-morning-wardrobe-preview-v1',
-    'ptashka-morning-preview-ready','ptashka-morning-preview-position','ptashka-lady-hall-preview-v1'
-   ])sessionStorage.removeItem(name);
-   for(const name of ['ptashka-immersive-intro-v1','ptashka-web-v02',progressStore?.key??'ptashka-progress-v1'])localStorage.removeItem(name);
-   if(progressStore?.read()?.active)throw Error('story reset did not complete');
-  }catch{
-   welcomeStatus.textContent='Не удалось сбросить прохождение. Проверь, разрешено ли этому сайту сохранять данные.';
+  list=progressStore.checkpoints();
+  pick.replaceChildren(...list.map(x=>new Option(x.name,x.id)));
+  pick.selectedIndex=list.length-1;
+  updateChoice();
+  checkpointDialog.showModal();
+  pick.focus();
+ };
+ pick.onchange=updateChoice;
+ $('checkpoint-cancel').onclick=()=>checkpointDialog.close();
+ $('checkpoint-form').onsubmit=e=>{
+  e.preventDefault();
+  if(requested)return;
+  const result=progressStore.rewind(pick.value,Number(frame.value));
+  if(!result){
+   $('checkpoint-warning').textContent='Не удалось сбросить прохождение. Обнови меню и попробуй снова.';
    return;
   }
+  checkpointDialog.close();
   restartEntire.disabled=true;
-  refreshWelcome();
-  openFilm(null);
+  if(result.href){requested=true;location.assign(result.href);}
+  else{refreshWelcome();openFilm(null);}
  };
 }
 start.addEventListener('click',()=>openFilm(null));
