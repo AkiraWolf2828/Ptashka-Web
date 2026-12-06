@@ -327,14 +327,14 @@ if(restartEntire&&checkpointDialog&&progressStore?.checkpoints){
   $('checkpoint-place').textContent=target?'Начнёшь здесь: '+target.place+'.':'';
   $('checkpoint-warning').textContent=target?.id==='prologue'
    ?'Будет удалено всё прохождение в этом браузере.'
-   :'Пройденное до выбранного кадра сохранится. Всё после него нужно будет пройти заново.';
+   :target?.reached?'Пройденное до выбранного кадра сохранится. Всё после него нужно будет пройти заново.':'Эпизод ещё не открыт в текущем прохождении. Для проверки игра сразу перенесёт тебя к выбранной точке.';
  }
  restartEntire.disabled=false;
  restartEntire.onclick=()=>{
   if(requested)return;
   list=progressStore.checkpoints();
-  pick.replaceChildren(...list.map(x=>new Option(x.name,x.id)));
-  pick.selectedIndex=list.length-1;
+  pick.replaceChildren(...list.map(x=>new Option(x.name+(x.reached?'':' · быстрый переход'),x.id)));
+  pick.selectedIndex=list.map(x=>x.reached).lastIndexOf(true);
   updateChoice();
   checkpointDialog.showModal();
   pick.focus();
