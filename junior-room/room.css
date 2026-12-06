@@ -163,3 +163,8 @@ body{background:#100b09}
 @keyframes cine-drift{from{transform:scale(1)}to{transform:scale(1.027)}}
 @media(max-width:650px) and (orientation:portrait){.cine-picture{inset:10% 0 32%}.cine-picture::after{background:linear-gradient(180deg,#130e0d,transparent 16% 78%,#130e0d)}}
 @media(prefers-reduced-motion:reduce){.cine-picture img{animation:none!important;transition:none}}
+
+/* Slightly quicker editorial cuts for the report. Each image is a new camera setup. */
+@media (prefers-reduced-motion:no-preference){
+ #night-cinema[data-sequence=report] .cine-picture img{transition-duration:.33s}
+}

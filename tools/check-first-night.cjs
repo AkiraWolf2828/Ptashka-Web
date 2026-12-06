@@ -75,11 +75,34 @@ const URL_BASE=process.env.PT_TEST_BASE||'http://127.0.0.1:19091';
     if(['Чуть ниже пупка','закатывает глаза'].includes(line))await page.screenshot({path:'/tmp/pt-exam-'+name+'-'+(line==='Чуть ниже пупка'?'scar':'roll')+'.png'});
    }
    assert.equal(refusals,3);
-   await use('Завершить сцену');assert.equal(await phase(),'complete');assert(!(await role.isVisible()));
+   await use('Завершить сцену');await at('Утреннее собрание');assert.equal(await phase(),'report');
+   assert.equal(await role.getAttribute('aria-label'),'Доклад императору');
+   const expected=[
+    'Утреннее собрание','доклад лекаря о Пак','возможная трещина ребра','правила гарема','Уголок его губ',
+    'держалась вчера','Это было ожидаемо','не причиняли ей дискомфорта','ждал совсем другого ответа',
+    'следует ли скрыть','а не стирать следы её прошлого','Ну и удружил ты, Пак',null,'возвращается к государственным делам'
+   ];
+   const shots=new Set();
+   for(const [i,line] of expected.entries()){
+    if(i>0)await use('Далее');
+    if(line)await at(line);else{await page.waitForFunction(()=>document.querySelector('#night-cinema').dataset.beat==='12');assert(!(await page.locator('.cine-reading').isVisible()));}
+    if(i===4){await page.reload();await at(line);assert.equal(await phase(),'report');}
+    if(i===5||i===11)await caption('thought','Мысль','Ка Мин',false);
+    if(i===6)await caption('speech','Реплика','Ка Мин',true);
+    const shot=await role.evaluate(d=>d.querySelectorAll('img')[Number(d.dataset.visual)]?.getAttribute('src'));
+    assert(shot?.endsWith('shot-'+String(i+1).padStart(2,'0')+'.webp'),shot);shots.add(shot);
+    if(i===4||i===9||i===12)await page.screenshot({path:'/tmp/pt-report-'+name+'-'+i+'.png'});
+   }
+   assert.equal(shots.size,14);
+   await use('Вернуться к Шин Хе');assert.equal(await phase(),'complete');assert(!(await role.isVisible()));
    const current=await from();assert.equal(current.walk.escort.done,true);assert.equal(current.quarters.outfit,'night');
    assert.equal(current.quarters.firstNight.fed,true);assert.equal(await page.locator('#exit-room').getAttribute('aria-disabled'),'false');
    await page.reload();assert.equal(await phase(),'complete');assert(!(await role.isVisible()));
    assert.deepEqual(errors,[]);
+   await page.goto(URL_BASE+'/junior-room/?imperial-report=preview&replay=1');
+   await at('Утреннее собрание');await use('Далее');await at('доклад лекаря о Пак');
+   await page.reload();await at('доклад лекаря о Пак');
+   assert.equal((await from()).quarters.firstNight.reportSeen,true);
    await page.goto(URL_BASE+'/junior-room/?preview=1');
    assert(!(await page.locator('#night-task').isVisible()),'ordinary room preview stays sandboxed');
    assert.equal((await from()).quarters.firstNight.phase,'complete');
@@ -90,6 +113,14 @@ const URL_BASE=process.env.PT_TEST_BASE||'http://127.0.0.1:19091';
    await context.addInitScript(()=>{if(new URLSearchParams(location.search).has('legacy-exam')){
      sessionStorage.setItem('ptashka-first-night-preview-v1',JSON.stringify({version:1,pose:'bed',outfit:'night',firstNight:{phase:'wake',beat:9,fed:true}}));
    }});
+   const stored=await from();
+   await page.evaluate(saved=>{
+    delete saved.quarters.firstNight.reportSeen;
+    localStorage.setItem('ptashka-progress-v1',JSON.stringify(saved));
+   },stored);
+   await page.goto(URL_BASE+'/junior-room/');
+   assert(!(await role.isVisible()),'old completed save must not relaunch the exam or report');
+   assert.equal(await phase(),'complete');
    await page.goto(URL_BASE+'/junior-room/?first-night=preview&legacy-exam');
    await at('подозрение на трещину');await caption('action','Действие','Доклад лекаря',false);
    assert.equal((await from()).quarters.firstNight.phase,'complete');

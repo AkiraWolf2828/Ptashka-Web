@@ -30,12 +30,29 @@
   ['thought','Шин Хе','Лишь бы он уже вышел.',art('exam',4),4400],
   ['action','Доклад лекаря','Старые шрамы, свежий ушиб и подозрение на трещину ребра. Лекарь настаивает, что Шин Хе не следует оставаться во дворце.','first-night-art/report.webp',8200]
  ];
- const scenes={evening,wake};
+ const reportArt=i=>'imperial-report-art/shot-'+String(i).padStart(2,'0')+'.webp';
+ const report=[
+  ['action','Большой зал','Утреннее собрание окончено. Последние сановники выходят из зала.',reportArt(1),4500],
+  ['speech','Придворный','Ваше Величество, доклад лекаря о Пак Шин Хе.',reportArt(2),4200],
+  ['action','Ка Мин','Он разворачивает свиток: старые шрамы, свежий ушиб, возможная трещина ребра.',reportArt(3),5200],
+  ['action','Доклад лекаря','Лекарь ссылается на правила гарема и настаивает, что ей не место во дворце.',reportArt(4),5350],
+  ['action','Ка Мин','Уголок его губ едва заметно дрогнул. Написанное его не удивило.',reportArt(5),4900],
+  ['thought','Ка Мин','Возможно, потому она и держалась вчера так спокойно.',reportArt(6),4750],
+  ['speech','Ка Мин','Это было ожидаемо.',reportArt(7),3300],
+  ['speech','Ка Мин','Прикажите лекарю осмотреть её. Я хочу, чтобы раны не причиняли ей дискомфорта. Если потребуется, пусть применит лучшие мази и зелья.',reportArt(8),8300],
+  ['action','У лекаря','Придворный передаёт приказ. Лекарь на миг замирает: он ждал совсем другого ответа.',reportArt(9),5350],
+  ['speech','Лекарь','Однако… следует ли скрыть эти отметины? Есть способы сгладить их, сделать менее заметными…',reportArt(10),6400],
+  ['speech','Придворный','Ты не ослышался. Император велел облегчить ей страдания, а не стирать следы её прошлого.',reportArt(11),5900],
+  ['thought','Ка Мин','Ну и удружил ты, Пак. Хотел скрыть, чья она дочь. Теперь стоит им начать расспрашивать о шрамах, и всё всплывёт.',reportArt(12),7400],
+  ['action','Ка Мин','',reportArt(13),4100],
+  ['action','Большой зал','Ка Мин возвращается к государственным делам. Но к имени Шин Хе он ещё не раз вернётся мыслями.',reportArt(14),5900]
+ ];
+ const scenes={evening,wake,report};
  const labels={speech:'Реплика',thought:'Мысль',action:'Действие'};
  function create({onStep,onEnd}){
   const dialog=document.getElementById('night-cinema');
   const reading=dialog.querySelector('.cine-reading'),kindLabel=dialog.querySelector('[data-cine-kind]');
-  const pictures=[...dialog.querySelectorAll('img')],speaker=dialog.querySelector('[data-cine-speaker]'),caption=dialog.querySelector('[data-cine-caption]'),next=dialog.querySelector('[data-cine-next]'),pause=dialog.querySelector('[data-cine-pause]'),meter=dialog.querySelector('progress');
+  const chapterLabel=dialog.querySelector('.cine-chapter'),pictures=[...dialog.querySelectorAll('img')],speaker=dialog.querySelector('[data-cine-speaker]'),caption=dialog.querySelector('[data-cine-caption]'),next=dialog.querySelector('[data-cine-next]'),pause=dialog.querySelector('[data-cine-pause]'),meter=dialog.querySelector('progress');
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   let sequence='',i=0,active=-1,timer,paused=false,token=0,audio,soundPlayed=false;
   const clear=()=>clearTimeout(timer);
@@ -55,23 +72,25 @@
   function clock(ms){clear();if(!paused&&!document.hidden)timer=setTimeout(advance,ms);}
   function draw(){
    clear();const stamp=++token,[kind,name,line,path,ms,cue]=scenes[sequence][i];
+   next.setAttribute('aria-disabled','true');
    let visual;
    if(active<0||pictures[active].getAttribute('src')!==path){
     visual=pictures[(active+1)%2];visual.src=path;
    }
    function shown(){
     if(stamp!==token)return;
-    if(visual?.naturalWidth){active=pictures.indexOf(visual);dialog.dataset.visual=String(active);dialog.dataset.beat=String(i);}
-    reading.dataset.kind=kind;kindLabel.textContent=labels[kind];speaker.textContent=name;
+    if(visual?.naturalWidth){active=pictures.indexOf(visual);dialog.dataset.visual=String(active);}
+    dialog.dataset.beat=String(i);next.removeAttribute('aria-disabled');
+    reading.hidden=!line;reading.dataset.kind=kind;kindLabel.textContent=labels[kind];speaker.textContent=name;
     caption.textContent=kind==='speech'?'- '+line:line;
     meter.max=scenes[sequence].length;meter.value=i+1;
-    next.textContent=i===scenes[sequence].length-1?'Завершить сцену':'Далее';
-    loadAhead(scenes[sequence][i+1]?.[3]);if(cue==='knock')knocks();clock(ms);
+    next.textContent=i===scenes[sequence].length-1?(sequence==='report'?'Вернуться к Шин Хе':'Завершить сцену'):'Далее';
+    loadAhead(scenes[sequence][i+1]?.[3]||(sequence==='wake'?report[0][3]:null));if(cue==='knock')knocks();clock(ms);
    }
    if(visual){visual.decode().then(shown,shown);}else shown();
   }
   function advance(){
-   if(!sequence)return;
+   if(!sequence||next.getAttribute('aria-disabled')==='true')return;
    if(i+1<scenes[sequence].length){i++;onStep(i);draw();return;}
    const finished=sequence;sequence='';clear();token++;dialog.close();onEnd(finished);
   }
@@ -85,8 +104,10 @@
     index=Math.max(0,Math.min(scenes[mode].length-1,index));
     if(userGesture&&mode==='wake')try{audio??=new AudioContext();audio.resume().catch(()=>{});}catch{}
     sequence=mode;i=index;active=-1;soundPlayed=false;paused=motion.matches;
-    delete dialog.dataset.visual;delete reading.dataset.kind;kindLabel.textContent='';speaker.textContent='';caption.textContent='';next.textContent='Далее';pause.textContent=paused?'Автовоспроизведение':'Пауза';
-    dialog.dataset.sequence=mode;dialog.showModal();next.focus();draw();
+    delete dialog.dataset.visual;delete reading.dataset.kind;reading.hidden=true;kindLabel.textContent='';speaker.textContent='';caption.textContent='';next.textContent='Далее';pause.textContent=paused?'Автовоспроизведение':'Пауза';
+    chapterLabel.textContent=mode==='report'?'ПТАШКА · ДОКЛАД ИМПЕРАТОРУ':'ПТАШКА · ПОКОИ ШИН ХЕ';
+   dialog.setAttribute('aria-label',mode==='report'?'Доклад императору':'Сюжетная сцена');
+   dialog.dataset.sequence=mode;dialog.showModal();next.focus();draw();
    }
   };
  }
