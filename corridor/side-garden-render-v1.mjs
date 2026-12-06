@@ -15,11 +15,12 @@ const pool={
  violet:['#4d764b','#6f9259','#566c46','#a389b5','#c1a8ca','#8d629e'],
  pine:['#304e39','#426344','#59784f','#6c8553'],cypress:['#315745','#3c6a51','#567a58','#739271'],
  ginkgo:['#4c6942','#698754','#84a75e','#a6b468'],magnolia:['#335a47','#4f7754','#688b5a','#e4d1ad','#f1dfca','#c9a992'],
+ willow:['#3d6244','#5b8154','#729566','#8ea874'],
  bamboo:['#58814d','#729355','#92ad60','#456747'],wood:['#65543f','#766148','#957b58','#504837']
 };
 const palettes=Object.fromEntries(Object.entries(pool).map(([k,v])=>[k,v.map(c=>new Color(c))]));
 const pick=(p,n)=>p[Math.min(p.length-1,Math.floor(R(n)*p.length))];
-function makeAtlas(){
+export function makeGardenAtlas(){
  const c=document.createElement('canvas');c.width=c.height=256;
  const g=c.getContext('2d');g.fillStyle='#b9bca6';g.fillRect(0,0,256,256);
  for(let i=0;i<1950;i++){
@@ -102,6 +103,26 @@ export function courtyardTileGeometry(contents){
      }
     }
    }
+  }else if(k==='willow'){
+   // An open crown with layered, hanging sprays. All the silhouettes are 3-D,
+   // so the tree does not turn with the camera.
+   const W=palettes.wood,tr=.20+h*.015,bend=.46*(R(q+46)-.18);
+   stem([[x,-.06,z],[x+bend,h*.25,z+.10],[x+bend*1.8,h*.51,z-.22],[x+bend*1.47,h*.81,z-.30]],[tr,tr*.79,tr*.51,.053],W,q);
+   for(let j=0;j<13;j++){
+    const a=G*j+q*.17,cs=Math.cos(a),sn=Math.sin(a),s=.54+.42*R(q+j*13),l=h*(.12+R(q+j*51)*.17),Y=h*(.69+.20*R(q+j*7));
+    const X=x+cs*l+bend,Z=z+sn*l;
+    stem([[x+bend*.8,h*s*.63,z],[x+bend+cs*l*.55,Y-.34,z+sn*l*.60],[X,Y,Z],[X+cs*l*.3,Y-.83,Z+sn*l*.29]],[tr*.44,tr*.22,.032,.011],W,q+j*17);
+    crown(X,Y-.07,Z,.66+l*.20,.52+l*.10,p,q+j*43);
+    for(let i=0;i<8;i++){
+     const a2=G*i+j*.7,rad=.24+R(q+i*73+j*41)*(.63+l*.27),
+           U=X+Math.cos(a2)*rad,V=Z+Math.sin(a2)*rad,drop=.71+R(q+i*91+j*19)*h*.29;
+     for(let k=0;k<8;k++){
+      const n=k/8,phase=a2+n*.92,dx=Math.cos(phase)*.36*n,dz=Math.sin(phase)*.34*n,
+            l0=.19+R(q+k*17+i*29)*.29;
+      leaf(U+dx,Y-drop*n,V+dz,phase+(k%2?1.12:-.94),l0,.047+l0*.10,-.18-l0*.24,pick(p,q+k*73+i*12+j));
+     }
+    }
+   }
   }else if(['pine','cypress','ginkgo','magnolia'].includes(k)){
    const trunk=.14+h*.012, bend=(R(q+10)-.5)*.8,lean=(R(q+11)-.5)*.95,W=palettes.wood;
    stem([[x,-.06,z],[x+bend*.2,h*.33,z+lean*.24],[x+bend*.64,h*.72,z+lean*.57],[x+bend,h*.97,z+lean]],[trunk,trunk*.78,trunk*.48,.023],W,q);
@@ -166,7 +187,7 @@ export function addCourtyardGardens(scene,finish,desktop,stream,main){
    const a={plan:plan.id,bounds,mesh:null};cells.push(a);
    stream.add(bounds,()=>{
     if(!mat){
-     mat=new MeshStandardMaterial({map:makeAtlas(),vertexColors:true,side:DoubleSide,roughness:.89});
+     mat=new MeshStandardMaterial({map:makeGardenAtlas(),vertexColors:true,side:DoubleSide,roughness:.89});
      finish.register('plain',[mat]);finish.refresh();
     }
     if(!mesh){mesh=new Mesh(courtyardTileGeometry(rows),mat);mesh.receiveShadow=desktop;}

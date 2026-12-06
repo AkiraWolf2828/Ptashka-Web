@@ -64,3 +64,19 @@ export function channelShoals(id,b){
   ]
  }));
 }
+export function pondBankFlowers(id,rx,rz){
+ const themes={
+  'cining-garden:pond':['#efdcb8','#f3e5cc','#d2979e','#f2d3b3'],
+  'qianlong-garden:pond':['#c3839e','#ad607f','#dc9bb8','#e8bdba'],
+  'east-garden-court:pond':['#d998ae','#f3dfc5','#cf7799','#f4dac5']
+ };
+ if(!themes[id])return [[-rx*.65,-rz*.54,.76,0],[rx*.48,rz*.50,.69,1]];
+ const palette=themes[id];
+ const n=id==='east-garden-court:pond'?8:12;
+ return Array.from({length:n},(_,i)=>{
+  const side=i%2?1:-1,k=(Math.floor(i/2)+.32)/(n/2),edge=i%4<2;
+  const u=edge?(k*2-1)*rx*.72:side*rx*(id==='east-garden-court:pond'?.72:.84);
+  const v=edge?side*rz*(.76+(i%3)*.039):side*rz*(.32+k*.53);
+  return [u,v,(id==='east-garden-court:pond'?.68:1.04)+(i%3)*.13,palette[i%4]];
+ });
+}

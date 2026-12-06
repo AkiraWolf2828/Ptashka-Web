@@ -9,12 +9,14 @@ assert a in f
 f=f.replace(a,"day:{sky:['#6b9db6','#94b6c8','#c5d3d5','#acb4a9','#77828a'],fog:'#aab9bd'",1)
 (w/'palace-finish-garden-study.mjs').write_text(f)
 g=(w/'grounds-v1.mjs').read_text()
+g=g.replace("const closedAt=index", "const configuredGardenTrees=['cining-garden','qianlong-garden','east-garden-court'].map(id=>courts.find(c=>c.id===id).b);\nconst closedAt=index",1)
+g=g.replace("treeAt=index(trees.map(t=>", "treeAt=index(trees.filter(t=>!configuredGardenTrees.some(b=>contains(b,t.x,t.z))).map(t=>",1)
 a='const closed=collisionWalls'
 assert a in g
 g=g.replace(a,"const studyGarden=(x,z)=>x>17&&x<227&&z> -388&&z< -289;\n"+a,1)
 g=g.replace('rockeries.map(({x,z,r})=>rect(x-r*.65,z-r*.57,x+r*.65,z+r*.57))',
             'rockeries.filter(r=>!studyGarden(r.x,r.z)).map(({x,z,r})=>rect(x-r*.65,z-r*.57,x+r*.65,z+r*.57))')
-g=g.replace('treeAt=index(trees.map(t=>','treeAt=index(trees.filter(t=>!studyGarden(t.x,t.z)).map(t=>')
+g=g.replace('treeAt=index(trees.filter(t=>','treeAt=index(trees.filter(t=>!studyGarden(t.x,t.z)).filter(t=>')
 (w/'grounds-garden-study.mjs').write_text(g)
 geo=(w/'layout.mjs').read_text().replace("from './grounds-v1.mjs';","from './grounds-garden-study.mjs';")
 (w/'layout-garden-study.mjs').write_text(geo)
@@ -24,14 +26,20 @@ r=r.replace('const sortedPaving=pavingRuns(paved,[...openHoles,...grounds.formal
             'const sortedPaving=pavingRuns(paved,[...openHoles,...grounds.formal.paving,grounds.courts.find(c=>c.id===\'imperial-garden\').b]);')
 r=r.replace(" for(const [i,r] of grounds.rockeries.entries()){"," for(const [i,r] of grounds.rockeries.entries()){\n  if(r.x>17&&r.x<227&&r.z> -388&&r.z< -289)continue;")
 r=r.replace(" for(const [i,t] of grounds.trees.entries()){"," for(const [i,t] of grounds.trees.entries()){\n  if(t.x>17&&t.x<227&&t.z> -388&&t.z< -289)continue;")
+r=r.replace(" for(const [i,t] of grounds.trees.entries()){"," for(const [i,t] of grounds.trees.entries()){\n  if(revisedGardens.some(({b})=>t.x>b.x0&&t.x<b.x1&&t.z>b.z0&&t.z<b.z1))continue;")
+
+r=r.replace(" tiles([sceneBox],[...grounds.reserves,...inWater],-.057,earth);",
+ """ tiles([sceneBox],[...grounds.reserves,...inWater],-.057,earth);
+ const revisedGardens=grounds.courts.filter(c=>['cining-garden','qianlong-garden','east-garden-court'].includes(c.id));
+ tiles(revisedGardens.map(c=>c.b),[...inWater,...grounds.paths],-.012,grass);""",1)
 a='const {x,z,a,b,w,pavilion,carved:etched,L,trimStart,trimEnd}=trimGallery(source,cornerKits);'
 assert a in r
 r=r.replace(a,a+"\n  if(pavilion&&Math.abs(z+338.5)<.01&&Math.abs(x-180)<.15)continue;")
 a="   pondFx.push(addGardenPondLife(scene,{x,z,rx,rz,y:-.18,clusters:[[-rx*.65,-rz*.54,.76,0],[rx*.48,rz*.50,.69,1]],lanes:courtyardFish(rx,rz,id,!!a.span)},waterMap,{lit:false}));"
 assert a in r
-r="import {POND_WATER_Y,POND_FLOWERS,POND_FISH} from './imperial-pond-craft-v1.mjs';\n"+r
+r="import {POND_WATER_Y,POND_FLOWERS,POND_FISH} from './imperial-pond-craft-v1.mjs';\nimport {pondBankFlowers} from './pond-fish-plan-v1.mjs';\n"+r
 r=r.replace(a,"""   const decorated=id==='imperial-garden:pond';
-   const clusters=decorated?POND_FLOWERS:[[-rx*.65,-rz*.54,.76,0],[rx*.48,rz*.50,.69,1]];
+   const clusters=decorated?POND_FLOWERS:pondBankFlowers(id,rx,rz);
    const lanes=decorated?POND_FISH:courtyardFish(rx,rz,id,!!a.span);
    pondFx.push(addGardenPondLife(scene,{x,z,rx,rz,y:decorated?POND_WATER_Y:-.18,clusters,lanes,decorated},waterMap,{lit:false}));""")
 r=r.replace('   for(const [u,v,p,q] of [[b.x0,b.z0,b.x1,b.z0]', '   if(!decorated)for(const [u,v,p,q] of [[b.x0,b.z0,b.x1,b.z0]',1)

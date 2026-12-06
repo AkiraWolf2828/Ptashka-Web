@@ -34,6 +34,7 @@ const local=[
  ['emperor','emperor:garden','Сад при покоях',54.34,-54.39,0],
  ['emperor','emperor:east','Восточный сад',72.58,-66.52,-Math.PI/2],
  ['emperor','emperor:gallery','Боковая галерея',95.94,-71.7,0],
+ ['east-palaces','east-garden-court','Садовый двор Восточного крыла',358.5,-158,0],
  ['east-palaces','shin:entrance','Вход во двор младших наложниц',244.7,-87.5,0],
  ['east-palaces','shin:waiting','Двор сопровождения',274,-122,0],
 ];

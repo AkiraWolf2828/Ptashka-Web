@@ -76,11 +76,11 @@ for(const [x,z,h] of rows){
 assert.equal(n,STREET_LAMP_MOVES.length);
 assert.equal(n,84);
 const travel=destinations(context.window.PT_PALACE_PLAN.zones,(x,z,upper)=>movedStreetLampClear(x,z,upper)&&courtyardGreenClear(x,z));
-assert.equal(travel.length,74);
+assert.equal(travel.length,75);
 for (const [x0,z0] of [[56.42,-64.35],[51.54,-55.89]]){
  const [x,z]=streetLampPosition(x0,z0);
  assert(gardenPlan.lamps.some(([u,v])=>Math.hypot(x-u,z-v)<.008));
  assert(gardenPlan.paths.every(line=>distanceToRun(x,z,line)>gardenPlan.pathHalfWidth+.27));
  assert(gardenAt(x0,z0)&&walkable(x0,z0,false));
 }
-console.log(rows.length,'street lights surveyed;',n,'moved outside protected lanes; six gardens/yard branches and 74 map destinations preserved');
+console.log(rows.length,'street lights surveyed;',n,'moved outside protected lanes; six gardens/yard branches and 75 map destinations preserved');
