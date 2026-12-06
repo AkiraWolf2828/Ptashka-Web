@@ -41,7 +41,7 @@ r="import {POND_WATER_Y,POND_FLOWERS,POND_FISH} from './imperial-pond-craft-v1.m
 r=r.replace(a,"""   const decorated=id==='imperial-garden:pond';
    const clusters=decorated?POND_FLOWERS:pondBankFlowers(id,rx,rz);
    const lanes=decorated?POND_FISH:courtyardFish(rx,rz,id,!!a.span);
-   pondFx.push(addGardenPondLife(scene,{x,z,rx,rz,y:decorated?POND_WATER_Y:-.18,clusters,lanes,decorated},waterMap,{lit:false}));""")
+   pondFx.push(addGardenPondLife(scene,{x,z,rx,rz,y:decorated?POND_WATER_Y:-.18,clusters,lanes,decorated,bridgeGap:a.span&&[a.span.z0-z,a.span.z1-z]},waterMap,{lit:false}));""")
 r=r.replace('   for(const [u,v,p,q] of [[b.x0,b.z0,b.x1,b.z0]', '   if(!decorated)for(const [u,v,p,q] of [[b.x0,b.z0,b.x1,b.z0]',1)
 r=r.replace('  box(x,-.17,z,w,.36,d,foot);tiles([b],[],.023,paving);','  box(x,-.17,z,w,.36,d,foot);tiles([b],[],.023,paving);\n  if(id===\'imperial-garden:pond:bridge\')continue;',1)
 (w/'grounds-render-garden-study.mjs').write_text(r)

@@ -1,5 +1,6 @@
 import {SRGBColorSpace,CanvasTexture,LinearMipmapLinearFilter,MeshBasicMaterial,BufferGeometry,Float32BufferAttribute,Group,Mesh,MeshStandardMaterial,PlaneGeometry,CircleGeometry,RingGeometry,SphereGeometry,Color,DoubleSide} from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {pondFlowerPockets,pondViewingStock} from './pond-vistas-v1.mjs';
 import {pondFishPose} from './imperial-pond-craft-v1.mjs';
 import {KOI_VARIETIES,koiPattern} from './koi-varieties-v1.mjs';
 import {FIRST_POND_FISH,FISH_PROFILES} from './pond-fish-plan-v1.mjs';
@@ -100,7 +101,7 @@ function fishGroup(scene,b,lanes,{ripples=true,decorated=false}={}){
   d.fish.scale.setScalar(lane[4]);
   if(d.species==='koi')Object.assign(d.fish.userData,{variety:lane[7],lengthCm:lane[10]});
   group.add(d.fish);
-  const wake=(ripples&&d.species!=='gudgeon')
+  const wake=(ripples&&i%3===0&&d.species!=='gudgeon')
    ?new Mesh(ringGeo,new MeshBasicMaterial({color:'#b8d1c5',transparent:true,opacity:.08,depthWrite:false,side:DoubleSide})):null;
   if(wake){wake.rotation.x=-Math.PI*.5;wake.position.y=y+.005;wake.renderOrder=2;group.add(wake);}
   return {...d,wake,lane};
@@ -112,6 +113,9 @@ function fishGroup(scene,b,lanes,{ripples=true,decorated=false}={}){
   const reduced=time===null,t=time??0;
   for(const [i,{fish:model,tail,wake,lane,species}] of rows.entries()){
    const [u,v,w,a]=pondFishPose(x,z,y,lane,t,i,decorated),s=species==='gudgeon',g=species==='goldfish';
+   const cameraNear=Math.hypot(cx-u,cz-w)<(b.fishOnly?26:decorated?27:24);
+   model.visible=cameraNear;if(wake)wake.visible=cameraNear;
+   if(!cameraNear)continue;
    model.position.set(u,v,w);model.rotation.y=a;
    model.rotation.z=reduced?0:Math.sin(t*.002+i)*.047;
    tail.rotation.y=reduced?.08:Math.sin(t*(s?.015:g?.0093:.0069)+i*1.1)*(s?.37:g?.24:.29);
@@ -160,17 +164,18 @@ function packPondParts(parts,material){
  return new Mesh(joined,material);
 }
 function waterLily(tint='#d68698',detail=true){
+ const pocket=detail===0;
  const group=new Group(),flower=new Group();
  const petals=mat('#fff',{vertexColors:true,side:DoubleSide,roughness:.65,emissive:'#624144',emissiveIntensity:.18});
  const seedMat=mat('#c5a75f',{emissive:'#775026',emissiveIntensity:.13});
  const foot=new Mesh(new SphereGeometry(.032,17,10),seedMat);foot.scale.y=.48;foot.position.y=.053;flower.add(foot);
- for(let i=0;i<(detail?21:6);i++){
+ for(let i=0;i<(pocket?3:detail?21:6);i++){
   const a=i*2.39996,r=.018+.009*(i%3),node=new Mesh(new SphereGeometry(.0037,7,5),seedMat);
   node.scale.y=1.38;node.position.set(Math.sin(a)*r,.067+.004*(i%3),Math.cos(a)*r);flower.add(node);
  }
  const pale=new Color('#f6e5cb'),rose=new Color(tint),inner=new Color('#e9b69f');
- for(const [count,length,width,rise,angle] of [[11,.200,.049,.061,0],[10,.149,.046,.078,.23],[8,.103,.029,.108,.41]]){
-  const v=[],idx=[],c=[],ROWS=detail?12:8,ACROSS=detail?6:5;
+ for(const [count,length,width,rise,angle] of [[pocket?9:11,.200,.049,.061,0],[pocket?7:10,.149,.046,.078,.23],[pocket?5:8,.103,.029,.108,.41]]){
+  const v=[],idx=[],c=[],ROWS=pocket?5:detail?12:8,ACROSS=pocket?4:detail?6:5;
   for(let k=0;k<count;k++){
    const a=angle+k/count*Math.PI*2+.046*Math.sin(k*2.3),base=v.length/3,cs=Math.cos(a),sn=Math.sin(a);
    const variation=1+.088*Math.sin(k*2.41);
@@ -181,7 +186,7 @@ function waterLily(tint='#d68698',detail=true){
      const y=.017+rise*u**1.18+side*side*.021*Math.sin(u*Math.PI)-.017*Math.pow(u,6);
      v.push(cs*L-sn*W*side,y,sn*L+cs*W*side);
      const mid=Math.exp(-side*side*62)*.07;
-     const tone=pale.clone().lerp(inner,(1-u)**3*.52).lerp(rose,.06+.40*Math.pow(u,2.1)+Math.abs(side)**3*.25+mid);
+     const tone=pale.clone().lerp(inner,(1-u)**3*.52).lerp(rose,.06+(pocket?.61:.40)*Math.pow(u,2.1)+Math.abs(side)**3*.25+mid);
      c.push(tone.r,tone.g,tone.b);
      if(j&&i){const q=base+j*(ACROSS+1)+i,w=q-(ACROSS+1);idx.push(w-1,w,q-1,w,q,q-1);}
     }
@@ -226,8 +231,8 @@ function pondSurface(scene,shape,x,z,y,waterMap,lit,decorated=false){
    shader.fragmentShader='varying vec3 ptWaterWorld; uniform float ptWaterClock;\n'+shader.fragmentShader;
   }
   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
-   float skim = pow(1.0 - clamp(abs(dot(normal, normalize(vViewPosition))),0.0,1.0),2.35);
-   diffuseColor.a = mix(${decorated?'0.26,0.60':'0.31,0.77'},skim);
+   float skim = pow(1.0 - clamp(abs(dot(normal, normalize(vViewPosition))),0.0,1.0),2.62);
+   diffuseColor.a = mix(${decorated?'0.17,0.50':'0.17,0.57'},skim);
    outgoingLight = mix(outgoingLight,vec3(0.085,0.154,0.187),skim*0.36);
    ${decorated?`
     vec2 p=ptWaterWorld.xz;
@@ -241,7 +246,7 @@ function pondSurface(scene,shape,x,z,y,waterMap,lit,decorated=false){
    #include <opaque_fragment>
   `);
  };
- if(decorated){skin.material.customProgramCacheKey=()=> 'imperial-pond-clear-depth-v2';skin.material.color.set('#84b0aa');}
+ if(decorated){skin.material.customProgramCacheKey=()=> 'imperial-pond-clear-depth-v3';skin.material.color.set('#84b0aa');}
  skin.position.set(x,y,z);skin.rotation.x=-Math.PI*.5;skin.renderOrder=1;scene.add(skin);
  const bed=new Mesh(shape(),mat('#263b3b',{emissive:'#142c2c',emissiveIntensity:.26}));
  bed.position.set(x,y-.475,z);bed.rotation.x=-Math.PI*.5;bed.receiveShadow=lit;scene.add(bed);
@@ -249,29 +254,50 @@ function pondSurface(scene,shape,x,z,y,waterMap,lit,decorated=false){
 }
 export function addFirstPondLife(scene,b,waterMap,{lit=false}={}){
  const x=(b.x0+b.x1)*.5,z=(b.z0+b.z1)*.5,y=-.095;
- pondSurface(scene,()=>new PlaneGeometry(b.x1-b.x0,b.z1-b.z0),x,z,y,waterMap,lit);
+ const life=addGardenPondLife(scene,{x,z,y,rx:(b.x1-b.x0)*.5,rz:(b.z1-b.z0)*.5,
+  bridgeGap:[-14.17-z,-11.73-z],clusters:[[-1.24,3.35,.93,'#dc9ea4'],[1.16,-3.69,.92,'#ead2a4']],
+  lanes:FIRST_POND_FISH.map(l=>[l[0]+21.50-x,l[1]-13.23-z,...l.slice(2)])},waterMap,{lit});
  const glints=pondGlints(scene,b,y);
- const offsets=[[20.1,-10.51,.246,.30],[20.47,-10.21,.294,2.1],[20.11,-9.82,.226,-1.7],[22.75,-17.23,.261,1.9],[22.43,-17.05,.212,3.8]];
- const plants=offsets.map(([x,z,r,a],i)=>{
-  const p=leaf(r,a,i);p.position.set(x,y+.012,z);scene.add(p);return p;
- });
- const flower=waterLily();flower.position.set(20.24,y+.025,-10.14);scene.add(flower);
- const fishMotion=fishGroup(scene,{x:21.50,z:-13.23,y},FIRST_POND_FISH,{ripples:false});
  return (t,cx=x,cz=z)=>{
-  const reduced=t===null,t0=t??0;
-  fishMotion(t,cx,cz);
-  if(Math.hypot(cx-x,cz-z)>34)return;
-  glints(t0,reduced);
-  for(let i=0;i<plants.length;i++)plants[i].position.y=y+.013+(reduced?0:Math.sin(t0*.0012+i)*.005);
-  flower.position.y=y+.026+(reduced?0:Math.sin(t0*.00135+.7)*.006);
+  life(t,cx,cz);
+  if(Math.hypot(cx-x,cz-z)<34)glints(t??0,t===null);
  };
+}
+
+const pocketPads=new Map(),pocketBlossoms=new Map();
+let pocketMaterial;
+function addBloomPockets(scene,b,existing=[]){
+ const pockets=pondFlowerPockets(b,existing);
+ if(!pockets.length)return [];
+ pocketMaterial??=mat('#fff',{vertexColors:true,side:DoubleSide,roughness:.72,emissive:'#5c4836',emissiveIntensity:.18});
+ const pushed=[];
+ for(const [i,{x,z,blooms,pads}] of pockets.entries()){
+  const parts=[];
+  for(const [j,[u,v,r,a]] of pads.entries()){
+   const key=(i+j)%6;let g=pocketPads.get(key);
+   if(!g){const src=leaf(1,0,key,false).children[0];g=src.geometry;src.material.dispose();pocketPads.set(key,g);}
+   const p=new Mesh(g,pocketMaterial);p.scale.set(r,1,r);p.rotation.y=a;p.position.set(u,0,v);parts.push(p);
+  }
+  for(const [j,[u,v,scale,tint,raise]] of blooms.entries()){
+   let g=pocketBlossoms.get(tint);
+   if(!g){const src=waterLily(tint,0);g=src.geometry;src.material.dispose();pocketBlossoms.set(tint,g);}
+   const p=new Mesh(g,pocketMaterial);p.scale.setScalar(scale);p.rotation.y=-j*.887;p.position.set(u,raise,v);parts.push(p);
+  }
+  const raft=packPondParts(parts,pocketMaterial);raft.name='pond bloom pocket';raft.userData.flowers=blooms.length;
+  raft.position.set(b.x+x,b.y+.019,b.z+z);scene.add(raft);pushed.push(raft);
+ }
+ return pushed;
 }
 
 // Shared botanical and fish models, composed differently for each basin.
 // Distances use world metres. Flowers stay off bridge decks and their approaches.
 export function addGardenPondLife(scene,b,waterMap,{lit=false}={}){
  const {x,z,rx,rz,y,oval=false,clusters,lanes,decorated=false}=b;
- if(b.fishOnly)return fishGroup(scene,b,lanes,{ripples:false});
+ if(b.fishOnly){
+  const run=fishGroup(scene,b,lanes,{ripples:false});
+  if(b.waterFlowers)addBloomPockets(scene,b,[]);
+  return run;
+ }
  const shape=()=>{
   const geometry=oval?new CircleGeometry(1,72):new PlaneGeometry(2,2);
   geometry.scale(rx,rz,1);return geometry;
@@ -290,7 +316,7 @@ export function addGardenPondLife(scene,b,waterMap,{lit=false}={}){
  scene.add(wetBank);
 
  const plants=[],flowers=[];
- const greenMat=decorated?mat('#fff',{vertexColors:true,side:DoubleSide,roughness:.72,emissive:'#182a20',emissiveIntensity:.13}):null;
+ const greenMat=mat('#fff',{vertexColors:true,side:DoubleSide,roughness:.72,emissive:'#182a20',emissiveIntensity:.13});
  if(decorated){
   // Selected pockets of shore grasses catch the light; leave open water around the bridge.
   const v=[],idx=[],col=[],bladeColors=['#48614a','#748354','#9b9d65','#566e42','#8a8e55'].map(c=>new Color(c));
@@ -314,7 +340,6 @@ export function addGardenPondLife(scene,b,waterMap,{lit=false}={}){
  }
  const leafArt=new Map();
  function art(radius,a,i){
-  if(!decorated)return leaf(radius,a,i);
   const variant=i%6;let g=leafArt.get(variant);
   if(!g){g=leaf(1,0,variant,false).children[0].geometry;leafArt.set(variant,g);}
   const p=new Mesh(g,greenMat);p.scale.set(radius,1,radius);p.rotation.y=-a;return p;
@@ -326,13 +351,10 @@ export function addGardenPondLife(scene,b,waterMap,{lit=false}={}){
   const mats=[];
   for(const [j,[u,v,r]] of padRows){
    const p=art(r*size,1.3*(index+j),index+j);
-   if(decorated){p.position.set(u*size,0,v*size);mats.push(p);}
-   else{p.position.set(x+dx+u*size,y+.012,z+dz+v*size);scene.add(p);plants.push(p);}
+   p.position.set(u*size,0,v*size);mats.push(p);
   }
-  if(decorated){
-   const raft=packPondParts(mats,greenMat);raft.position.set(x+dx,y+.012,z+dz);scene.add(raft);plants.push(raft);
-  }
-  const blossom=waterLily(tint,!decorated);blossom.scale.setScalar(size);
+  const raft=packPondParts(mats,greenMat);raft.position.set(x+dx,y+.012,z+dz);scene.add(raft);plants.push(raft);
+  const blossom=waterLily(tint,false);blossom.scale.setScalar(size);
   const raise=decorated&&index%6===1?.17:0;
   if(raise){
    const X=x+dx,Z=z+dz;
@@ -352,7 +374,9 @@ export function addGardenPondLife(scene,b,waterMap,{lit=false}={}){
    const raft=packPondParts(mats,greenMat);raft.position.set(x+dx,y+.012,z+dz);scene.add(raft);plants.push(raft);
   }
  }
- const fishMotion=fishGroup(scene,b,lanes,{decorated});
+ const nearFlowers=addBloomPockets(scene,b,clusters);
+ const moreFish=pondViewingStock(b);
+ const fishMotion=fishGroup(scene,b,[...lanes,...moreFish.lanes],{decorated});
  let initialized=false;
  return (t,cx=x,cz=z)=>{
   fishMotion(t,cx,cz);
@@ -360,6 +384,10 @@ export function addGardenPondLife(scene,b,waterMap,{lit=false}={}){
   initialized=true;
   const reduced=t===null,t0=t??0;waterMotion(t0);
   for(const [i,v] of plants.entries())v.position.y=y+.013+(reduced?0:Math.sin(t0*.0012+i)*.005);
+  for(const [i,v] of nearFlowers.entries()){
+   v.visible=Math.hypot(cx-v.position.x,cz-v.position.z)<(decorated?48:36);
+   if(v.visible)v.position.y=y+.019+(reduced?0:Math.sin(t0*.0012+i)*.006);
+  }
   for(const [i,[v,raise]] of flowers.entries())v.position.y=y+.035+raise+(reduced?0:Math.sin(t0*.00135+i*.7)*.006);
  };
 }

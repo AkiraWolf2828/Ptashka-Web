@@ -964,7 +964,7 @@ function start(){
  grassRect(E.x0,ew.x0,E.z0,E.z1);grassRect(ew.x1,E.x1,E.z0,E.z1);
  grassRect(ew.x0,ew.x1,E.z0,ew.z0);grassRect(ew.x0,ew.x1,ew.z1,E.z1);
  const eastPondLife=addGardenPondLife(scene,{
-  x:(ew.x0+ew.x1)*.5,z:(ew.z0+ew.z1)*.5,rx:(ew.x1-ew.x0)*.5,rz:(ew.z1-ew.z0)*.5,y:-.115,
+  x:(ew.x0+ew.x1)*.5,z:(ew.z0+ew.z1)*.5,rx:(ew.x1-ew.x0)*.5,rz:(ew.z1-ew.z0)*.5,y:-.115,bridgeGap:[eb.z0-(ew.z0+ew.z1)*.5,eb.z1-(ew.z0+ew.z1)*.5],
   clusters:[[-.54,-4.75,.9,'#e1a1aa'],[.54,-2.9,.88,'#f1e2c6'],[-.48,2.61,.92,'#c97e92'],[.50,4.59,.78,'#e6b3ab']],
   lanes:[koiLane('asagi',6,0,-3.96,.62,1.93,1.32,.00025),koiLane('kohaku',4,-.24,-3.90,.57,1.39,3.9,.00044,.117),[0,3.54,.58,1.87,.81,3.14,.00042,'apricot','goldfish',.109],[.15,3.56,.54,1.58,.65,4.7,.00046,'vermilion','goldfish',.099],...school(.10,-3.61,.39,1.52,{scale:.36,phase:.83})]
  },waterMap,{lit:litDesktop});

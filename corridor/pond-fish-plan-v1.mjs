@@ -60,6 +60,8 @@ export function channelShoals(id,b){
   lanes:[
    koiLane(KOI_VARIETY_KEYS[(i+(id==='bridges'?2:9)+Math.abs(Math.round(x/40+z/55)))%KOI_VARIETY_KEYS.length],
     3+(i+Math.abs(Math.round(x/25)))%7,-.4,-.17,vert?1.46:3.9,vert?3.9:1.55,i*.93,.00033,.161),
+   koiLane(KOI_VARIETY_KEYS[(i+5+Math.abs(Math.round(z/29)))%KOI_VARIETY_KEYS.length],
+    2+i%5,.45,-.19,vert?1.15:2.86,vert?3.2:1.25,2.75+i*.53,.00039,.144),
    ...school(.51,.44,vert?1.19:3.0,vert?3.3:1.10,{scale:.39,phase:i*1.23+.6,depth:.11,count:4})
   ]
  }));

@@ -20,7 +20,7 @@ export function renderGrounds(d){
  const paper=surface('#d79b5e',null,.94,0,{emissive:'#d18136',emissiveIntensity:.85});
  const bark=surface('#4d4438',wood,1),leaves=['#455c45','#54684c','#69765a','#747851'].map(c=>surface(c,null,1));
  const flatWater=surface('#3c6063',waterMap,.34,.19,{emissive:'#132829',emissiveIntensity:.25});
- const channelWater=surface('#466c6d',waterMap,.34,.19,{emissive:'#132829',emissiveIntensity:.25,transparent:true,opacity:.49,depthWrite:false});
+ const channelWater=surface('#466c6d',waterMap,.34,.19,{emissive:'#132829',emissiveIntensity:.25,transparent:true,opacity:.41,depthWrite:false});
  const tiles=(areas,holes,y,mat)=>{
   const v=[],idx=[];
   for(const a of pavingRuns(areas,holes)){
