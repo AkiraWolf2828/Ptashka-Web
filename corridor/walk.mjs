@@ -7,6 +7,7 @@ import {makeGuardClearance} from './guard-distance-v1.mjs';
 import {galleryCover,legacyCovered} from './gallery-cover-v1.mjs';
 import {recoverResidential} from './residential-blocks-v1.mjs';
 import {safeRitualPoint} from './formal-v1.mjs';
+import {makeCourtGallery} from './court-gallery-v1.mjs';
 import {makeLadiesGalleryStyle} from './ladies-gallery-v1.mjs';
 import {makeStreetLantern,makeGalleryLantern} from './street-lantern-v1.mjs';
 import {streetLampPosition,movedStreetLampClear} from './street-lantern-placement-v1.mjs';
@@ -267,6 +268,7 @@ function start(){
  const galleryModel=makeGalleryLantern({block,surface:lampSurface,wood});
  function galleryLamp(x,z,height){finishLamps.push([x,z,3.8,.87]);galleryModel(x,z,height);}
  const ladiesStyle=makeLadiesGalleryStyle({box,block,cyl,surface,wood,stone,boxG});
+ const courtGallery=makeCourtGallery({box,block,surface,wood,finish});
  function lantern(x,z,j){
   galleryLamp(x,z,3.98);
   overlay(x-.12,.022,z,3.52,glow,true,.86);
@@ -514,16 +516,8 @@ function start(){
  }
  // Exposed coffers, painted edge bands and roof screens.
  box(0,4.56,-2.66,4.7,.26,24.8,mahogany);box(6.26,4.56,-12.95,8.1,.26,4.6,mahogany);
- ceilingTrim(0,-2.57,4.404,23.72,4.40);ceilingTrim(6.36,-12.95,4.396,7.66,4.31,true);
- for(let j=0;j<34;j++){
-  const z=9.18-.714*j;
-  box(0,4.35,z,4.66,.136,.105,j%4===0?teal:timber);
-  if(j%4===0)box(0,4.22,z,4.68,.07,.25,mahogany);
- }
- for(let j=0;j<12;j++){
-  const x=2.24+j*.707;box(x,4.35,-12.95,.10,.133,4.64,j%4===0?teal:timber);
-  if(j%4===0)box(x,4.24,-12.95,.19,.09,4.56,mahogany);
- }
+ courtGallery.segment(0,9.30,0,-12.94,2.095,4.427,'cabinet');
+ courtGallery.segment(2.16,-12.95,10.22,-12.95,2.091,4.427,'cabinet');
  const courtFloor=surface('#737d81',stone);loadTex('stone.webp',[courtFloor],{bump:.012,repeatX:8,repeatY:8});
  box(6.8,-.52,3.6,8.9,.61,20.5,courtFloor);
  box(6.77,-.534,-8.70,8.91,.54,4.35,courtFloor);
@@ -823,13 +817,9 @@ function start(){
  const covered=residencePlan.approach.slice(0,4);
  groundPaving.push(...residencePlan.approach);
  layerUnion(covered,4.14,.28,mahogany);
- ceilingTrim(37.22,-12.95,4.017,4.77,2.45,true);ceilingTrim(40.74,-16.35,4.019,4.30,2.62);
- for(let j=0;j<10;j++)for(let k=0;k<8;k++){
-  const x=34.55+(j+.50)*1.01,z=-19.12+(k+.5)*1.00;
-  if(!covered.some(a=>inRect(a,x,z)))continue;
-  const y=4.0;
-  box(x,y,z,1.02,.105,.17,(k+j)%4===0?red:timber);
- }
+ courtGallery.segment(34.85,-12.95,39.19,-12.95,1.23,3.997,'first-court');
+ courtGallery.segment(40.74,-11.72,40.74,-18.95,1.44,3.997,'first-court');
+ courtGallery.segment(42.29,-17.45,44.45,-17.45,1.16,3.997,'first-court');
  for(const [x,z,i] of [[36.77,-12.95,12],[40.72,-13.21,13],[40.72,-17.29,14],[43.9,-17.44,15]])lantern(x,z,i);
  groundPaving.push(R);pavingHoles.push(...residencePlan.lawns);
  for(const a of residencePlan.lawns)boxArea(a,-.045,.106,lawnMaterial);
@@ -849,12 +839,8 @@ function start(){
  // The north passage starts at precisely the old court's open gate.
  groundPaving.push(...northResidence.approach);
  layerUnion(northResidence.approach,4.18,.24,mahogany);
- ceilingTrim(narrowX,-28.05,4.061,5.27,2.67);
+ courtGallery.segment(narrowX,-25.1,narrowX,-30.94,1.26,4.057,'north-court');
  for(const x of [doorLeft,doorRight])passageWall(x,-31.0,x,-24.83);
- for(let i=0;i<6;i++){
-   const z=-30.61+i*1.03;
-   box(narrowX,4.03,z,2.91,.132,.179,i%2?timber:teal);
- }
  lantern(narrowX,-28.16,18);
  groundPaving.push(N);pavingHoles.push(...northResidence.lawns);
  for(const a of northResidence.lawns)boxArea(a,-.045,.106,lawnMaterial);
@@ -870,7 +856,7 @@ function start(){
   column(46.10,z,3.81);column(47.24,z,3.81);
   if(northResidence.arcade[i+1]-z<2.1){
    const mid=z+.98;
-   carvedBeam(46.14,mid,1.96);
+   courtGallery.segment(46.64,z+.085,46.64,z+1.88,.84,4.21,'north-court');
    box(46.64,4.35,mid,1.73,.27,2.00,mahogany);
    box(46.64,4.52,mid,2.06,.17,2.05,darkRoof);
   }
@@ -882,12 +868,8 @@ function start(){
  // Short passage keeps its floor, camera and route contiguous with the old gate.
  groundPaving.push(...gardenPlan.approach);
  layerUnion(gardenPlan.approach,4.23,.23,mahogany);
- ceilingTrim(gardenCenter,-48.46,4.114,6.37,2.63);
+ courtGallery.segment(gardenCenter,-45.14,gardenCenter,-51.20,1.29,4.111,'chamber-garden');
  for(const x of [leftMouth,rightMouth])passageWall(x,-51.32,x,-44.5);
- for(let i=0;i<7;i++){
-  const z=-50.94+i*1.03;
-  box(gardenCenter,4.07,z,2.87,.135,.178,i%3?timber:teal);
- }
  lantern(gardenCenter,-48.23,21);
  wallZ(G.z1+.15,G.x0,leftMouth);wallZ(G.z1+.15,rightMouth,G.x1);
  shutGate(gardenCenter,G.z1+.114,Math.PI,true,{id:"gardenSouth",label:"Ворота сада"});
@@ -952,6 +934,7 @@ function start(){
  ring(.01,2.35,2.39,.06,plinth);
  for(const [x,z] of pav.columns){column(x,z);}
  ring(4.24,2.61,2.62,.16,ornament);
+ courtGallery.segment(pavX-1.42,pavZ,pavX+1.42,pavZ,1.46,4.154,'chamber-garden',{edges:false});
  ring(4.38,2.86,2.89,.12,edgeRoof);
  ring(4.55,2.98,3.12,.213,darkRoof);
  ring(4.89,2.35,2.98,.49,darkRoof);
@@ -1057,10 +1040,6 @@ function start(){
   const count=Math.floor(len/.47);
   for(let i=0;i<count;i++)box(railAt,.57,a+(i+.5)*len/count,.10,.46,.104,i%5===0?red:carved);
  }
- for(let i=0;i<15;i++){
-  const z=F.north+.54+i*1.22;
-  box(F.center,4.21,z,3.54,.15,.143,i%3?timber:teal);
- }
  for(const [i,z] of S.lanterns.entries())lantern(F.center,z,31+i);
  lantern(91.37,ee.z,30);
  const rz=F.south-F.north+.52,cz=(F.north+F.south)/2;
@@ -1071,7 +1050,8 @@ function start(){
   box(91.91,4.64,ee.z+sign*1.72,4.95,.15,.16,darkRoof);
  }
  box(F.center,5.25,cz,.198,.16,rz+.20,edgeRoof);
- ceilingTrim(F.center,cz,4.343,F.south-F.north-.49,F.east-F.west-.19);
+ courtGallery.segment(F.center,F.north+.16,F.center,F.south-.16,(F.east-F.west)*.5-.14,4.403,'side-gallery');
+ courtGallery.segment(ee.x+.02,ee.z,F.west+.09,ee.z,(F.neckSouth-F.neckNorth)*.5-.12,4.403,'side-gallery');
  wallZ(F.north,F.west-.05,S.end.x-1.42);wallZ(F.north,S.end.x+1.42,F.east+.05);
  shutGate(S.end.x,S.end.z,Math.PI,S.end.open,{id:"sideGalleryNorth",label:S.end.label});
  // The foliage outside the railing is deliberately separate from the walking floor.
@@ -1135,12 +1115,18 @@ function start(){
   }
   for(let i=1;i<l.line.length;i++){
    const [x,z]=l.line[i-1],[a,b]=l.line[i],d=Math.hypot(x-a,z-b),n=Math.max(1,Math.floor(d/1.30));
-   for(let j=0;j<n;j++){
+   if(ladies)for(let j=0;j<n;j++){
     const t=(j+.5)/n,u=x+(a-x)*t,v=z+(b-z)*t;
     box(u,4.14,v,x===a?l.w*2+.12:.17,.14,x===a?.17:l.w*2+.12,j%3===0?teal:timber);
    }
    if(ladies)ladiesStyle.segment(x,z,a,b,l.w-.08,4.08,{blush:true});
-   else if(d>1.4)ceilingTrim((x+a)/2,(z+b)/2,4.192,d-.39,l.w*2-.21,x!==a);
+   else if(d>1.4){
+    const id={southPassage:'inner-south',southLink:'first-court',readingPassage:'reading-court',archiveLink:'archive-court',
+     chamberSouth:'private-court',chamberNorth:'private-court',upperWest:'upper-court',upperEast:'inner-east'}[l.id];
+    const pad0=i===1?.03:l.w+.075,pad1=i===l.line.length-1?.03:l.w+.075;
+    if(d>pad0+pad1+.56)courtGallery.segment(x+(a-x)*pad0/d,z+(b-z)*pad0/d,a-(a-x)*pad1/d,b-(b-z)*pad1/d,l.w-.08,4.202,id);
+    if(i<l.line.length-1)courtGallery.corner(a,b,l.w+.015,[1,1,1,1],4.202,id);
+   }
    const k=Math.max(1,Math.floor(d/5.6));
    for(let j=0;j<k;j++){
     const t=(j+.5)/k;
@@ -1265,11 +1251,16 @@ function start(){
   for(let i=1;i<route.line.length;i++){
    const [x,z]=route.line[i-1],[a,b]=route.line[i],d=Math.hypot(a-x,b-z);
    const n=Math.max(1,Math.ceil(d/2.42));
-   for(let j=0;j<n;j++){
+   if(i===route.line.length-1)for(let j=0;j<n;j++){
     const t=(j+.5)/n,u=x+(a-x)*t,v=z+(b-z)*t;
     box(u,4.16,v,x===a?route.w*2+.18:.128,.133,x===a?.128:route.w*2+.18,j%3?timber:teal);
    }
    if(i===route.line.length-1)ladiesStyle.segment(x,z,a,b,route.w-.10,4.09,{blush:true});
+   else{
+    const p0=i===1?.06:route.w+.08,p1=route.w+.08;
+    if(d>p0+p1+.56)courtGallery.segment(x+(a-x)*p0/d,z+(b-z)*p0/d,a-(a-x)*p1/d,b-(b-z)*p1/d,route.w-.12,4.20,'inner-east');
+    if(i<route.line.length-2)courtGallery.corner(a,b,route.w-.02,[1,1,1,1],4.20,'inner-east');
+   }
    const lights=Math.max(1,Math.round(d/8.1));
    for(let j=0;j<lights;j++){const t=(j+.50)/lights;lantern(x+(a-x)*t,z+(b-z)*t,60+i*7+j);}
   }
@@ -1357,7 +1348,7 @@ function start(){
  flushWallSkirts();
  const legacyItemCount=items.length;
  const fullTrees=[];
- const fullPondLife=renderGrounds({box,block,cyl,meshPaving,surface,stone,wood,meadowMap,waterMap,boxG,sphere,shutGate,door,streetLamp,galleryLamp,ladiesStyle,guardModel,red,plinth,pavingMat,scene,addGardenPondLife,fullTrees,rockShape,finish,planting});
+ const fullPondLife=renderGrounds({box,block,cyl,meshPaving,surface,stone,wood,meadowMap,waterMap,boxG,sphere,shutGate,door,streetLamp,galleryLamp,ladiesStyle,courtGallery,guardModel,red,plinth,pavingMat,scene,addGardenPondLife,fullTrees,rockShape,finish,planting});
  for(const a of grounds.patrol.segments){
   const posts=[a.lo+34, a.hi-37, a.lo+(a.hi-a.lo)*.36, a.lo+(a.hi-a.lo)*.67];
   for(const [i,t] of posts.entries()){

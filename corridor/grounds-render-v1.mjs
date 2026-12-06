@@ -2,11 +2,12 @@ import {courtyardFish,channelShoals} from './pond-fish-plan-v1.mjs';
 import {galleryRunRoof,galleryCornerRoof} from './gallery-roof-v1.mjs';
 import {grounds,sceneBox} from './grounds-v1.mjs';
 import {galleryJunctions,trimGallery} from './gallery-junction-v1.mjs';
+import {courtGalleryTheme,courtGallerySections} from './court-gallery-v1.mjs';
 import {pavingRuns} from './paving-v1.mjs';
 import {BufferGeometry,DoubleSide,Float32BufferAttribute} from 'three';
 
 export function renderGrounds(d){
- const {box,block,cyl,meshPaving,surface,stone,wood,meadowMap,waterMap,boxG,sphere,shutGate,door,streetLamp,galleryLamp,ladiesStyle,guardModel,red,plinth,pavingMat,scene,addGardenPondLife,fullTrees,rockShape,finish,planting}=d;
+ const {box,block,cyl,meshPaving,surface,stone,wood,meadowMap,waterMap,boxG,sphere,shutGate,door,streetLamp,galleryLamp,ladiesStyle,courtGallery,guardModel,red,plinth,pavingMat,scene,addGardenPondLife,fullTrees,rockShape,finish,planting}=d;
  const earth=surface('#8a8167',meadowMap,1,0,{emissive:'#5c5941',emissiveIntensity:.23});
  const grass=surface('#899a70',meadowMap,1,0,{emissive:'#485438',emissiveIntensity:.30});
  const paving=pavingMat;
@@ -354,6 +355,7 @@ export function renderGrounds(d){
   drawGalleryRoof(galleryCornerRoof(corner),carved?bracket:tile);
   box(x,3.43,z,2*r,.16,2*r,innerCeil);
   if(carved)ladiesStyle.corner(x,z,r,arms);
+  else courtGallery.corner(x,z,r,arms,3.349,courtGalleryTheme(x,z,grounds.courts));
   for(const [sx,ix] of [[-1,0],[1,2]])for(const [sz,iz] of [[-1,3],[1,1]]){
    if(arms[ix]||arms[iz])continue;
    const a=x+sx*(r-.31),b=z+sz*(r-.31);
@@ -368,9 +370,10 @@ export function renderGrounds(d){
   drawGalleryRoof(galleryRunRoof({...source,x,z,a,b,L,trimStart,trimEnd}),etched?bracket:tile);
   box(mx,3.43,mz,L+(trimStart||trimEnd?0:.04),.16,w*2+.37,innerCeil,angle);
   if(etched)ladiesStyle.segment(x,z,a,b,w,3.35,{blush:(x%2)>1});
+  else for(const q of courtGallerySections({x,z,a,b},grounds.courts))courtGallery.segment(q.x,q.z,q.a,q.b,w,3.349,q.id);
   for(const s of [-1,1]){
    const off=(w+.11)*s;
-   box(mx+Math.sin(angle)*off,3.31,mz+Math.cos(angle)*off,L+(trimStart||trimEnd?0:.23),.17,.22,post,angle);
+   box(mx+Math.sin(angle)*off,3.31,mz+Math.cos(angle)*off,L+(trimStart||trimEnd?0:.23),.17,.22,etched?post:courtGallery.style(courtGalleryTheme(mx,mz,grounds.courts)).wood,angle);
   }
   // A tiny terminal link is part of the overhead span, not a second
   // free-standing portico with doubled columns or a hanging lamp.
@@ -379,7 +382,6 @@ export function renderGrounds(d){
   for(let i=0;i<=N;i++){
    const u=(i+.07)/(N+.14);
    const cx=x+(a-x)*u,cz=z+(b-z)*u;
-   if(!etched)box(cx,3.32,cz,.17,.21,w*2+.38,eave,angle);
    if(i%2===0&&i!==N&&L>2.2){
     const k=1.77/L;
     galleryLamp(cx+(a-x)*k,cz+(b-z)*k,3.35);
@@ -388,7 +390,7 @@ export function renderGrounds(d){
     const r=(w+.11)*s;
     const px=x+(a-x)*u+Math.sin(angle)*r,pz=z+(b-z)*u+Math.cos(angle)*r;
     if(etched)ladiesStyle.column(px,pz,3.39,z< -175);
-    else{cyl(px,1.73,pz,.112,3.4,post);box(px,.15,pz,.32,.28,.32,foot);}
+    else{cyl(px,1.73,pz,.112,3.4,courtGallery.style(courtGalleryTheme(cx,cz,grounds.courts)).wood);box(px,.15,pz,.32,.28,.32,foot);}
    }
   }
  }
@@ -447,6 +449,8 @@ export function renderGrounds(d){
  function galleryHall(x,z,w,d,y,angle=0,main=false){
   const at=(u,v)=>[x+Math.cos(angle)*u+Math.sin(angle)*v,z-Math.sin(angle)*u+Math.cos(angle)*v];
   const count=main?11:5,h=main?5.3:3.85;
+  const [a,b]=at(-w*.5,0),[u,v]=at(w*.5,0);
+  courtGallery.segment(a,b,u,v,d*.426,y+h-.075,main?'umen-gate':'umen-towers',{bay:main?4.5:3.7});
   box(x,y+.10,z,w+.70,.21,d+.55,foot,angle);
   box(x,y+h+.035,z,w+.57,.21,d+.52,innerCeil,angle);
   for(const side of [-1,1])for(let i=0;i<=count;i++){
