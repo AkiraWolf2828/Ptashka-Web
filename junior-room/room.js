@@ -53,10 +53,23 @@
  const phase=()=>state.firstNight?.phase;
  const mustDress=()=>phase()==='complete'&&(morningPreview||(playing&&!saved?.ladyHall?.done))&&state.outfit!=='visit';
  const nextVisit=()=>phase()==='complete'&&(morningPreview||(playing&&!saved?.ladyHall?.done));
+ const lunchStory=window.PT_LUNCH_STORY;
+ const lunchReady=Boolean(lunchStory&&playing&&saved?.ladyHall?.done&&phase()==='complete');
+ let lunch=lunchReady?saved.lunch??{phase:'waiting',beat:0}:null;
  const cinematic=window.PT_FIRST_NIGHT.create({
-  onStep(beat){state.firstNight.beat=beat;save();},
+  extra:lunchStory?{lunchRoom:lunchStory.room}:{},
+  titles:lunchStory?{lunchRoom:lunchStory.title}:{},finishLabels:{lunchRoom:'Выйти из покоев'},
+  onStep(beat,mode){
+   if(mode==='lunchRoom'){lunch={phase:'waiting',beat};store.saveLunch(lunch);return;}
+   state.firstNight.beat=beat;save();
+  },
   onEnd(mode){
    busy=false;
+   if(mode==='lunchRoom'){
+    lunch={phase:'journey',beat:0};store.saveLunch(lunch);
+    notice='Шин Хе решила идти к кабинету Ка Мина.';render(true);
+    $('exit-room').click();return;
+   }
    if(mode==='evening'){
     state.outfit='night';previewOutfit='night';state.firstNight.phase='dinner';
     notice='Шин Хе надела белое платье для сна. Теперь можно сесть к столу.';
@@ -87,7 +100,7 @@
   const morning=nextVisit(),todo=morning||(chapterBlocked()&&!['evening','wake','report'].includes(phase()));
   $('night-task').hidden=!todo||!taskOpen;$('night-task-open').hidden=!todo||taskOpen;
   $('exit-room').setAttribute('aria-disabled',String(chapterBlocked()||mustDress()||busy));
-  $('exit-room').textContent=morning?'На утренний поклон':'В галерею';
+  $('exit-room').textContent=morning?'На утренний поклон':lunch?.phase==='journey'?'К кабинету Ка Мина':'В галерею';
   if(chapterBlocked())$('exit-room').title='Сначала завершите первый вечер и утренний осмотр.';
   else if(mustDress())$('exit-room').title='Сначала наденьте пудрово-розовое платье у сундука.';
   else $('exit-room').removeAttribute('title');
@@ -211,7 +224,7 @@
     : 'Шин Хе: '+look+' в полный рост');
    $('fitting-caption').textContent=look+(previewOutfit===state.outfit?' · на Шин Хе':' · примерка');
   }
-  if(!inside){$('object-name').hidden=true;$('hint').textContent=phase()==='complete'?(nextVisit()?(mustDress()?'Пора на утренний поклон. Пудрово-розовое платье лежит в сундуке.':'Шин Хе готова к поклону. Выйди в галерею и направляйся в Чэнцянь-гун.'):state.firstNight.reportSeen?'В покоях Шин Хе ещё не знает, что решил император.':'Осмотр окончен. Лекарь велел ждать в покоях.'):'Нажми на предмет, чтобы взаимодействовать.';if(focus)$('hint').focus({preventScroll:true});return;}
+  if(!inside){$('object-name').hidden=true;$('hint').textContent=lunch?.phase==='journey'?'Подойди к кабинету Ка Мина. Шин Хе попросит передать, что хочет разделить с ним обед.':lunch?'Нажми на предмет, чтобы взаимодействовать.':phase()==='complete'?(nextVisit()?(mustDress()?'Пора на утренний поклон. Пудрово-розовое платье лежит в сундуке.':'Шин Хе готова к поклону. Выйди в галерею и направляйся в Чэнцянь-гун.'):state.firstNight.reportSeen?'В покоях Шин Хе ещё не знает, что решил император.':'Осмотр окончен. Лекарь велел ждать в покоях.'):'Нажми на предмет, чтобы взаимодействовать.';if(focus)$('hint').focus({preventScroll:true});return;}
   $('object-name').hidden=true;$('actions').replaceChildren();$('move-actions').replaceChildren();
   const data={
    table:['У стола','Шин Хе садится за низкий стол. На нём простой ужин и чай.'],
@@ -288,12 +301,14 @@
   const current=store.read(),walk=current.walk;
   const landing={x:254.48,z:-105.65,yaw:Math.PI,pitch:-.03,label:'Общая галерея младших наложниц'};
   store.save('walk',{...walk,...landing},{claim:true});
-  location.assign('../corridor/?resume=1&from=quarters&v=hall-fronts-46');
+  location.assign('../corridor/?resume=1&from=quarters&v=lunch-68');
  };
  if(!playing&&!morningPreview&&!saved?.walk){$('exit-room').href='../';$('exit-room').textContent='К началу игры';}
  document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
  addEventListener('pagehide',()=>save());
  save(true);render();
- if(['evening','wake','report'].includes(phase()))beginScene(phase());
+ if(lunch?.phase==='waiting'){
+  store.saveLunch(lunch);busy=true;render();cinematic.start('lunchRoom',lunch.beat);
+ }else if(['evening','wake','report'].includes(phase()))beginScene(phase());
  else if(chapterBlocked())setTimeout(()=>cinematic.prefetch(phase()==='dress'?'evening':'wake'),450);
 })();

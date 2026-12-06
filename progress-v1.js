@@ -13,12 +13,16 @@ window.PTASHKA_PROGRESS=(()=>{
   walk:x=>object(x)&&[x.x,x.z,x.yaw,x.pitch].every(Number.isFinite)
  };
  const empty=()=>({version:1,active:null,owner:null});
+ const lunchPhases=['waiting','journey','petition','pending'];
+ const goodLunch=x=>object(x)&&lunchPhases.includes(x.phase)&&Number.isSafeInteger(x.beat)&&x.beat>=0;
+
  function read(){
   let existing;
   try{existing=JSON.parse(localStorage.getItem(key)||'null');}catch{}
   if(existing?.version===1){
    const out=empty();
    for(const p of parts)if(valid[p](existing[p]))out[p]=existing[p];
+   if(out.ladyHall?.done&&goodLunch(out.ladyHall.lunch))out.lunch=out.ladyHall.lunch;
    if(parts.includes(existing.active)&&out[existing.active])out.active=existing.active;
    if(out.active&&typeof existing.owner==='string')out.owner=existing.owner;
    return out;
@@ -33,13 +37,22 @@ window.PTASHKA_PROGRESS=(()=>{
   if(!parts.includes(part)||!valid[part](value))return false;
   const before=read();
   if(!claim&&before.owner!==owner)return false;
-  const writing={...before,active:part,owner,[part]:value};
+  const {lunch,...persisted}=before;
+  const writing={...persisted,active:part,owner,[part]:value};
+  // Keep the new milestone in the existing hall record so older versions
+  // of unrelated rooms preserve it when they save.
+  if(part==='ladyHall'&&value.done&&lunch)writing.ladyHall={...value,lunch};
   try{
    if(part==='prologue')writing.prologue={...value,watched:Math.max(Number.isFinite(before.prologue?.watched)?before.prologue.watched:0,Number.isFinite(value.watched)?value.watched:value.time),watchedAll:before.prologue?.watchedAll===true||value.status==='complete'};
    if(part==='walk')writing.walk={...value,visited:[...new Set([...(Array.isArray(before.walk?.visited)?before.walk.visited.filter(v=>typeof v==='string'):[]),value.label].filter(Boolean))].slice(-60)};
    if(before.active===part&&before.owner===owner&&JSON.stringify(before[part])===JSON.stringify(writing[part]))return true;
    localStorage.setItem(key,JSON.stringify(writing));return true;
   }catch{return false;}
+ }
+ function saveLunch(row){
+  const {lunch,...prior}=read();
+  if(prior.ladyHall?.done!==true||!goodLunch(row))return false;
+  try{localStorage.setItem(key,JSON.stringify({...prior,ladyHall:{...prior.ladyHall,lunch:row}}));return true;}catch{return false;}
  }
  const stages=[
   {id:'prologue',name:'Пролог · самое начало',place:'Первый кадр истории'},
@@ -50,7 +63,9 @@ window.PTASHKA_PROGRESS=(()=>{
   {id:'wake',name:'Утро и осмотр лекаря',place:'В покоях Шин Хе',frames:22},
   {id:'report',name:'Доклад лекаря Ка Мину',place:'Начало доклада, затем обратно в покои',frames:14},
   {id:'morning',name:'Дорога на утренний поклон',place:'У дверей покоев Шин Хе'},
-  {id:'ladyHall',name:'Встреча с жёнами императора',place:'В зале Чэнцянь-гуна',frames:23}
+  {id:'ladyHall',name:'Встреча с жёнами императора',place:'В зале Чэнцянь-гуна',frames:23},
+  {id:'lunchRoom',name:'Обед без приглашения · В покоях',place:'В покоях Шин Хе после встречи',frames:2},
+  {id:'lunchPetition',name:'Обед без приглашения · Просьба евнуха',place:'У двери кабинета Ка Мина',frames:4}
  ];
  const nightOrder=['dress','evening','dinner','sleep','wake','report','complete'];
  function chapterInfo(state){
@@ -62,7 +77,9 @@ window.PTASHKA_PROGRESS=(()=>{
    escort:c?.audience?.phase==='released'||c?.ended===true,
    quarters:started,evening:rank>=1,wake:rank>=4,report:rank>=5,
    morning:rank===6&&(q?.outfit==='visit'||!!w?.morningEscort||!!state.ladyHall),
-   ladyHall:rank===6&&!!state.ladyHall
+   ladyHall:rank===6&&!!state.ladyHall,
+   lunchRoom:state.ladyHall?.done===true,
+   lunchPetition:['petition','pending'].includes(state.lunch?.phase)
   }};
  }
  function checkpoints(state=read()){
@@ -105,7 +122,7 @@ window.PTASHKA_PROGRESS=(()=>{
      const escort=oldWalk.escort?.done===true?oldWalk.escort:{version:1,next:4,s:389,waiting:false,done:true};
      next.walk={...oldWalk,escort,x:254.48,z:-105.65,yaw:Math.PI,pitch:-.03,layer:'ground',label:'Общая галерея младших наложниц'};
      const q=state.quarters??{};
-     const early=id==='quarters'||id==='evening',going=id==='morning'||id==='ladyHall';
+     const early=id==='quarters'||id==='evening',lunch=id==='lunchRoom'||id==='lunchPetition',going=lunch||id==='morning'||id==='ladyHall';
      next.quarters={...(early?{tea:'full',servings:0,rests:0,groomed:false}:q),version:1,
       pose:id==='evening'?'wardrobe':id==='wake'?'bed':'entry',outfit:early?'black':going?'visit':'night',
       firstNight:{phase:id==='quarters'?'dress':going?'complete':id,beat:going?0:beat,fed:!early,wakeRevision:3,reportSeen:going}};
@@ -117,6 +134,14 @@ window.PTASHKA_PROGRESS=(()=>{
      if(id==='ladyHall'){
       next.walk={...oldWalk,escort,...(morningEscort?{morningEscort}:{}),x:262,z:-203.6,yaw:0,pitch:-.037,layer:'ground',label:'Чэнцянь-гун · у южных дверей'};
       next.ladyHall={version:1,revision:3,beat,done:false};next.active='ladyHall';href='../lady-hall/?resume=1&v=before-bow-67';
+     }
+     if(lunch){
+      next.ladyHall={version:1,revision:3,beat:0,done:true,lunch:{phase:id==='lunchRoom'?'waiting':'petition',beat}};
+      if(id==='lunchRoom')href='../junior-room/?resume=1&v=lunch-68';
+      else{
+       Object.assign(next.walk,{x:0,z:8.42,yaw:Math.PI,pitch:-.03,label:'Императорский двор · у кабинета'});
+       next.active='walk';href='../corridor/?resume=1&lunch=resume&v=lunch-68';
+      }
      }
     }
    }
@@ -145,5 +170,5 @@ window.PTASHKA_PROGRESS=(()=>{
   location.replace(home);
  }
  showMenuOnRefresh();
- return Object.freeze({key,read,save,checkpoints,rewind});
+ return Object.freeze({key,read,save,saveLunch,checkpoints,rewind});
 })();

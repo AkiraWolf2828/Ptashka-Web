@@ -101,7 +101,7 @@
   }
   function advance(){
    if(!sequence||next.getAttribute('aria-disabled')==='true')return;
-   if(i+1<scenes[sequence].length){i++;onStep(i);draw();return;}
+   if(i+1<scenes[sequence].length){i++;onStep(i,sequence);draw();return;}
    const finished=sequence;sequence='';clear();token++;dialog.close();onEnd(finished);
   }
   pause.onclick=()=>{paused=!paused;pause.textContent=paused?'Автовоспроизведение':'Пауза';if(paused)clear();else draw();};
