@@ -29,18 +29,13 @@ assert a in r
 r=r.replace(a,a+"\n  if(pavilion&&Math.abs(z+338.5)<.01&&Math.abs(x-180)<.15)continue;")
 a="   pondFx.push(addGardenPondLife(scene,{x,z,rx,rz,y:-.18,clusters:[[-rx*.65,-rz*.54,.76,0],[rx*.48,rz*.50,.69,1]],lanes:[[0,0,rx*.57,rz*.58,.68,0,.00063]]},waterMap,{lit:false}));"
 assert a in r
-r=r.replace(a,"""   const garden=id==='imperial-garden:pond';
-   const clusters=garden?
-     [[-25,12.9,1.22,'#cd809b'],[-22,13.8,1.40,'#d491aa'],[-21,12.3,1.33,'#f1ddb1'],
-      [-6.4,14.4,1.28,'#cc8298'],[8.3,13.65,1.33,'#d497aa'],[12.4,13.9,1.18,'#e1aeae'],
-      [25,10,1.18,'#d48797'],[25.9,12.4,1.38,'#efd2c0'],[-26,-8,1.30,'#d28ba5'],
-      [-22.4,-12.1,1.44,'#e0adae'],[-9.8,-13.6,1.29,'#c77396'],
-      [7.6,-14,1.48,'#dea4ac'],[21.2,-11.8,1.33,'#ebdcb1'],[26,-9.6,1.42,'#d98a9e']]:
-     [[-rx*.65,-rz*.54,.76,0],[rx*.48,rz*.50,.69,1]];
-   const lanes=garden?
-      [[-19,10.6,7.8,2.0,1.36,0,.00062],[-17,10,6.6,2.5,1.2,1.9,.00068],
-       [15,-10,8.0,3.8,1.48,.5,.00059],[22,9.3,4.6,3.1,1.30,1.2,.00052]]:[[0,0,rx*.57,rz*.58,.68,0,.00063]];
-   pondFx.push(addGardenPondLife(scene,{x,z,rx,rz,y:-.18,clusters,lanes},waterMap,{lit:false}));""")
+r="import {POND_WATER_Y,POND_FLOWERS,POND_FISH} from './imperial-pond-craft-v1.mjs';\n"+r
+r=r.replace(a,"""   const decorated=id==='imperial-garden:pond';
+   const clusters=decorated?POND_FLOWERS:[[-rx*.65,-rz*.54,.76,0],[rx*.48,rz*.50,.69,1]];
+   const lanes=decorated?POND_FISH:[[0,0,rx*.57,rz*.58,.68,0,.00063]];
+   pondFx.push(addGardenPondLife(scene,{x,z,rx,rz,y:decorated?POND_WATER_Y:-.18,clusters,lanes,decorated},waterMap,{lit:false}));""")
+r=r.replace('   for(const [u,v,p,q] of [[b.x0,b.z0,b.x1,b.z0]', '   if(!decorated)for(const [u,v,p,q] of [[b.x0,b.z0,b.x1,b.z0]',1)
+r=r.replace('  box(x,-.17,z,w,.36,d,foot);tiles([b],[],.023,paving);','  box(x,-.17,z,w,.36,d,foot);tiles([b],[],.023,paving);\n  if(id===\'imperial-garden:pond:bridge\')continue;',1)
 (w/'grounds-render-garden-study.mjs').write_text(r)
 p=w/'walk-garden-variety.mjs'
 s=p.read_text()

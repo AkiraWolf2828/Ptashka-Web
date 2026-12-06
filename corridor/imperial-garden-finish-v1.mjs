@@ -4,6 +4,7 @@ import {GARDEN_ROUTES,GAZEBO,SUMMER_GAZEBO,PAVILION,BENCHES,GARDEN_MONOLITHS,poo
 import {makeGardenPaving} from './imperial-garden-paving-v1.mjs';
 import {placeWallLawns} from './garden-wall-lawns-v1.mjs';
 import {gardenHerbs} from './garden-ground-plants-v1.mjs';
+import {buildImperialPond} from './imperial-pond-craft-v1.mjs';
 import {addWallVistas} from './garden-wall-vistas-v1.mjs';
 
 const TAU=Math.PI*2;
@@ -33,32 +34,7 @@ export function composeImperialGarden({scene,block,box,cyl,surface,stone,wood,fi
  const spun=(x,z,u,v,a)=>[x+Math.cos(a)*u-Math.sin(a)*v,z+Math.sin(a)*u+Math.cos(a)*v];
  const paving=makeGardenPaving(scene,pebble,litDesktop,stream);
  const clearings=placeWallLawns(scene,finish,litDesktop,phase);
- // View rails are broken at the existing bridge entrance; no new crossing.
- const {b,span}=pool;
- for(const q of [[b.x0,b.z0,b.x1,b.z0],[b.x0,b.z1,b.x1,b.z1],
-  [b.x0,b.z0,b.x0,span.z0-.23],[b.x0,span.z1+.23,b.x0,b.z1],
-  [b.x1,b.z0,b.x1,span.z0-.23],[b.x1,span.z1+.23,b.x1,b.z1]]){
-  const [x,z,a,c]=q,L=Math.hypot(a-x,c-z),n=Math.ceil(L/3.2);
-  slat(x,z,a,c,.17,.13,.24,chalk);slat(x,z,a,c,.68,.105,.17,paint);
-  slat(x,z,a,c,.64,.027,.118,nightJade);
-  for(let i=0;i<=n;i++){
-   const t=i/n,u=x+(a-x)*t,v=z+(c-z)*t;
-   box(u,.316,v,.19,.63,.19,chalk);box(u,.64,v,.235,.12,.235,sand);
-   if(i===n)continue;
-   for(const k of [.25,.5,.75]){
-    const s=(i+k)/n,xp=x+(a-x)*s,zp=z+(c-z)*s;
-    box(xp,.418,zp,.074,.42,.074,paint);
-    const dx=(a-x)/L*.145,dz=(c-z)/L*.145;
-    slat(xp-dx,zp-dz,xp+dx,zp+dz,.422,.037,.054,nightJade);
-   }
-  }
- }
- // The bridge is the native single crossing. Keep its deck and add simple,
- // readable posts at its approaches without narrowing the walking lane.
- for(const x of [span.x0+.24,span.x1-.24])for(const z of [span.z0+.13,span.z1-.13]){
-  box(x,.365,z,.35,.72,.35,chalk);box(x,.755,z,.43,.105,.43,sand);
-  cyl(x,.856,z,.135,.15,copper);
- }
+ const pondCraft=buildImperialPond(pool,{box,cyl,surface,stone,finish});
  const stoneGeo=new IcosahedronGeometry(1,2),attr=stoneGeo.attributes.position;
  for(let i=0;i<attr.count;i++){
   const x=attr.getX(i),y=attr.getY(i),z=attr.getZ(i),k=1+.10*Math.sin(x*11+y*8)*Math.cos(z*10)+.06*Math.sin(z*12+x*9);
@@ -238,6 +214,6 @@ export function composeImperialGarden({scene,block,box,cyl,surface,stone,wood,fi
  const h=gardenHerbs(),herbMat=mat('#ffffff',{vertexColors:true,roughness:.71}),irisMat=mat('#ffffff',{vertexColors:true,roughness:.70,emissive:'#30385e',emissiveIntensity:.13});
  finish.register('plain',[herbMat,irisMat]);
  bucketsFor(hostas,h.hosta,herbMat);bucketsFor(irises,h.irisLeaves,herbMat);bucketsFor(irises,h.irisFlowers,irisMat);
- return {paths:GARDEN_ROUTES.length,shrubs:patches.filter(row=>['shrub','heath','spire','redleaf'].includes(row[4])).length,
+ return {pondCraft,paths:GARDEN_ROUTES.length,shrubs:patches.filter(row=>['shrub','heath','spire','redleaf'].includes(row[4])).length,
   grass:grass.length,ferns:fern.length,flowers:flower.length,hostas:hostas.length,irises:irises.length,redleaf:redleaf.length/4,stones:ROCK_PIECES.length,features:9,paving,clearings,wallVistas:wallVistas?.report,plantingTotal:stand.length+patches.length+(wallVistas?.report.newGroups??0)};
 }
