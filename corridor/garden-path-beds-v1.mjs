@@ -39,6 +39,8 @@ const S=[
 const TAU=Math.PI*2;
 const rand=n=>{const f=Math.sin(23.7+n*17.163)*43758.5453;return f-Math.floor(f);};
 const mix=(a,b,t)=>a+(b-a)*t;
+// Ground stays in the bed. The largest projections are soft leaf tips only.
+export const SHRUB_TIP_LIMIT=.24;
 const footprintSafe=(x,z)=>x>B.x0+1&&x<B.x1-1&&z>B.z0+1&&z<B.z1-1&&pathClearance(x,z)>.16&&canPlace(x,z,.29)&&!rockBlocks(x,z)&&!clearingCore(x,z);
 export function planPathBeds(stand,patches=[]){
  const beds=[];
@@ -69,11 +71,11 @@ export function planPathBeds(stand,patches=[]){
   if(group.length>=3)samples.push(group);
   if(samples.length){
    // Fade and round both ends of a break, rather than leaving a cut surface.
-   for(const g of samples)for(const j of [0,g.length-1]){g[j][2]*=.48;g[j][3]*=.64;}
+
    beds.push({id,theme,samples});
   }
  }
- const nearBed=(x,z)=>beds.some(({samples})=>samples.some(g=>g.some(([u,v,w])=>Math.hypot(u-x,v-z)<w*.78)));
+ const nearBed=(x,z)=>beds.some(({samples})=>samples.some(g=>g.some(([u,v,w])=>Math.hypot(u-x,v-z)<w*.96)));
  const broad=new Set(['shrub','heath','spire','redleaf']);
  const rest=patches.filter(row=>!broad.has(row[4])||!nearBed(row[0],row[1]));
  return {beds,rest,replaced:patches.length-rest.length};
@@ -108,6 +110,37 @@ export function buildBedGeometry(bed){
  const leaves=[pal[0],pal[1],pal[2]],tones=pal.slice(3);
  const at=(x,y,z,c,u=x*.9+y*.41,v=z*.9+y*.69)=>{const i=pos.length/3;pos.push(x,y,z);rgb.push(c.r,c.g,c.b);uv.push(u,v);return i;};
  const tr=(...a)=>idx.push(...a);
+ // Find the last safe point continuously from the planted centre. The
+ // limit varies by height, so low woody mass cannot occupy the pavement.
+ const allowed=(u,v,min)=>pathClearance(u,v)>=min&&canPlace(u,v,.24)&&!rockBlocks(u,v)&&!clearingCore(u,v);
+ const reach=(x,z,dx,dz,max,min)=>{
+  let lo=0,hi=max;
+  for(let f=.25;f<=1;f+=.25){
+   const d=max*f;
+   if(!allowed(x+dx*d,z+dz*d,min)){hi=d;break;}
+   lo=d;
+  }
+  if(lo===max)return lo;
+  for(let i=0;i<5;i++){
+   const m=(lo+hi)*.5;
+   if(allowed(x+dx*m,z+dz*m,min))lo=m;else hi=m;
+  }
+  return lo;
+ };
+ function sprig(x,y,z,a,length,w,seed,side){
+  const u=Math.cos(a),v=Math.sin(a),zup=y+.10+.10*rand(seed+7);
+  const c0=new Color('#6a6646'),c1=leaves[(seed+29)%leaves.length];
+  const mid=length*.55, u0=x+u*mid,v0=z+v*mid;
+  const e=at(x,y,z,c0),m=at(u0,zup,v0,c1),q=at(u0-v*.019,zup+.018,v0+u*.019,c0),
+   t=at(x+u*length,zup-.021,z+v*length,c1);
+  tr(e,m,q,q,m,t);
+  for(let i=0;i<4;i++){
+   const tip=length*(.20+i*.18), yy=mix(y,zup,i*.24)+.028,xx=x+u*tip,zz=z+v*tip,d=(i%2===0?1:-1)*side;
+   const la=a+d*(.57+rand(seed+i*13)*.75),ll=length*(.28+rand(seed+i*17)*.14);
+   if(!allowed(xx,zz,-SHRUB_TIP_LIMIT+.02)||!allowed(xx+Math.cos(la)*ll,zz+Math.sin(la)*ll,-SHRUB_TIP_LIMIT+.047))continue;
+   leaf(xx,yy,zz,ll,w*(.72+rand(seed+i*7)*.35),la,.036+rand(seed+i*11)*.064,c1.clone().multiplyScalar(1.05+rand(seed+i*23)*.26));
+  }
+ }
  function leaf(x,y,z,length,width,a,Y,col){
   const u=Math.cos(a),v=Math.sin(a),s=at(x,y,z,col.clone().multiplyScalar(.69)),
    l=at(x+u*length*.44-v*width,y+Y*.64,z+v*length*.44+u*width,col),
@@ -135,15 +168,25 @@ export function buildBedGeometry(bed){
   }
  }
  for(const g of bed.samples){
-  const C=16;let previous=-1;
-  for(const [j,[x,z,w,H,dx,dz,seed]] of g.entries()){
-   const start=pos.length/3;
+  const C=20;let previous=-1;
+  for(const [j,[x,z,oldW,oldH,dx,dz,seed]] of g.entries()){
+   const rem=Math.min(j,g.length-1-j);
+   const tip=Math.min(1,rem/Math.min(3.2,(g.length-1)*.52));
+   const rounded=Math.sin(tip*Math.PI/2);
+   const H=oldH*(.065+.935*rounded**.74)*(.92+.115*Math.sin(j*.68+seed%9)+.06*rand(seed+2));
+   const w=oldW*(.11+.89*rounded**.68), start=pos.length/3;
+   const cloud=(side)=>1.49+.21*Math.sin(j*.41+side*2.7+g[0][6]*.0017)+.15*rand(seed+side*57);
+   const sideWidths=[-1,1].map(side=>reach(x,z,-dz*side,dx*side,w*cloud(side),.055));
+   const crownWidths=[-1,1].map(side=>reach(x,z,-dz*side,dx*side,w*(cloud(side)+.49),-.16));
+   if(rem===0){sideWidths[0]=sideWidths[1]=Math.min(w,.10);crownWidths[0]=crownWidths[1]=Math.min(w,.10);}
    for(let k=0;k<=C;k++){
-    const a=TAU*(k%C)/C,t=Math.sin(a),r=Math.cos(a);
-    const y=t>0?H*t**.78*(.955+.039*Math.cos(j*.88)+.048*rand(seed+k*17)):-.038;
-    const edge=(.92+.045*Math.sin(j*1.26+k*.54)+.035*rand(seed+k*103))*w;
-    const X=x-dz*r*edge,Z=z+dx*r*edge;
-    const c=TONE(leaves,(j+Math.floor(k/3))%leaves.length).clone().multiplyScalar(.67+.34*Math.max(0,t)+.26*rand(seed+k));
+    const kk=k%C,a=TAU*kk/C,t=Math.sin(a),r=Math.cos(a),jitter=rand(seed+kk*83);
+    const y=t>0?H*t**.77*(.922+.083*jitter+.047*Math.sin(j*.85+kk*.74)):-.034;
+    const side=r>=0?1:0,width=y>.16?mix(sideWidths[side],crownWidths[side],Math.min(1,(y-.16)*4)):sideWidths[side]*.93;
+    const contour=Math.min(1,(.94+.045*Math.sin(j*.82+kk*.87)+.04*jitter));
+    const fit=reach(x,z,-dz*Math.sign(r),dx*Math.sign(r),Math.abs(r)*width*contour,y>.16?-.14:.041);
+    const X=x-dz*fit*Math.sign(r),Z=z+dx*fit*Math.sign(r);
+    const c=TONE(leaves,(j+Math.floor(kk/3))%leaves.length).clone().multiplyScalar(.74+.29*Math.max(0,t)+.20*jitter);
     at(X,y,Z,c);
     if(k>0&&previous>=0){const q=start+k,p=previous+k;tr(p-1,p,q-1,p,q,q-1);}
    }
@@ -157,24 +200,33 @@ export function buildBedGeometry(bed){
     const a=(i*2.39996+rand(n+87)*1.5)%TAU;
     leaf(u,H*(.80+.20*Math.sqrt(Math.max(0,1-side**2))),v,Math.min(w*.24,.18)+.035,.051+t*.033,a,.049+t*.06,c);
    }
-   if(j>0&&j<g.length-1)for(const side of [-1,1])for(let i=0;i<5;i++){
-    const n=seed+i*61.6+side*79, p=.30+.63*rand(n), offset=w*Math.sqrt(1-p*p)*.89;
-    const u=x-dz*offset*side+dx*(rand(n+4)-.5)*.37,v=z+dx*offset*side+dz*(rand(n+4)-.5)*.37;
-    const length=.10+.14*rand(n+8);
-    if(pathClearance(u,v)<length+.20)continue;
-    const angle=Math.atan2(dx*side,-dz*side)+(rand(n+9)-.5)*2.2;
-    const color=TONE(leaves,i+1).clone().multiplyScalar(1+.26*rand(n+7));
-    leaf(u,H*p**.77-.032,v,length,.035+.037*rand(n+12),angle,.043+.083*rand(n+28),color);
+   if(rem>0)for(const side of [-1,1]){
+    const sideWidth=crownWidths[side>0?1:0];
+    for(let i=0;i<6;i++){
+     const n=seed+i*61.6+side*79, p=.30+.63*rand(n), offset=sideWidth*Math.sqrt(1-p*p)*.86;
+     const u=x-dz*offset*side+dx*(rand(n+4)-.5)*.37,v=z+dx*offset*side+dz*(rand(n+4)-.5)*.37;
+     const length=.10+.16*rand(n+8);
+     if(pathClearance(u,v)<length-.123||H*p**.77<.13)continue;
+     const angle=Math.atan2(dx*side,-dz*side)+(rand(n+9)-.5)*2.12;
+     const color=TONE(leaves,i+1).clone().multiplyScalar(1+.26*rand(n+7));
+     leaf(u,H*p**.77-.032,v,length,.035+.037*rand(n+12),angle,.043+.083*rand(n+28),color);
+    }
+    const n=seed+391+side*107, vx=-dz*side,vz=dx*side;
+    const s=sideWidth*(.78+.11*rand(n)), u=x+vx*s,v=z+vz*s;
+    const length=reach(u,v,vx,vz,.28+.28*rand(n+19),-SHRUB_TIP_LIMIT+.035);
+    if(rem>1&&length>.17&&H>.38&&rand(n+71)>.22&&allowed(u,v,-.115))
+     sprig(u,.40*H+.06,v,Math.atan2(vz,vx),length,.048,Math.floor(n),side);
    }
-   if(bloom&&(j>0&&j<g.length-1)){
+   if(bloom&&rem>0&&H>.31){
     const large=bed.theme==='peony',N=large?(j%2?0:3):(bed.theme==='rose'?5:4);
     for(let i=0;i<N;i++){
-     const n=seed+i*183.9,side=large?[-.47,-.05,.46][i]+(rand(n+15)-.5)*.12:(2*rand(n+14)-1)*.7;
+     const n=seed+i*183.9,side=large?[-.57,-.05,.56][i]+(rand(n+15)-.5)*.17:(2*rand(n+14)-1)*.8;
      const r=(large?.125:.075)+(large?.081:.060)*rand(n+31);
      const off=(rand(n+52)-.5)*.33;
-     const u=x-dz*side*w+dx*off,v=z+dx*side*w+dz*off;
-     if(pathClearance(u,v)<r+.19||!canPlace(u,v,.24))continue;
-     const h=H*(.82+.15*Math.sqrt(1-side**2))+(large?.063:.028);
+     const width=crownWidths[side>0?1:0];
+     const u=x-dz*side*width+dx*off,v=z+dx*side*width+dz*off;
+     if(pathClearance(u,v)<r-.115||!canPlace(u,v,.24))continue;
+     const h=H*(.78+.15*Math.sqrt(1-side**2))+(large?.066:.044)+(rand(n+111)-.4)*.105;
      flower(u,h,v,r,n,large);
     }
    }
@@ -192,8 +244,8 @@ export function addPathBeds(scene,finish,desktop,stream,stand,patches){
  finish.register('plain',[mat]);
  for(const bed of beds){
   const samples=bed.samples.flat();
-  const bounds={x0:Math.min(...samples.map(q=>q[0]-q[2]-.16)),x1:Math.max(...samples.map(q=>q[0]+q[2]+.16)),
-   z0:Math.min(...samples.map(q=>q[1]-q[2]-.16)),z1:Math.max(...samples.map(q=>q[1]+q[2]+.16))};
+  const bounds={x0:Math.min(...samples.map(q=>q[0]-q[2]*2.07-.55)),x1:Math.max(...samples.map(q=>q[0]+q[2]*2.07+.55)),
+   z0:Math.min(...samples.map(q=>q[1]-q[2]*2.07-.55)),z1:Math.max(...samples.map(q=>q[1]+q[2]*2.07+.55))};
   let mesh=null;
   const mount=()=>{if(!mesh){mesh=new Mesh(buildBedGeometry(bed),mat);mesh.receiveShadow=desktop;}scene.add(mesh);return()=>mesh.removeFromParent();};
   if(stream)stream.add(bounds,mount,64,bed.id.startsWith('bridge')?110:76);else mount();
