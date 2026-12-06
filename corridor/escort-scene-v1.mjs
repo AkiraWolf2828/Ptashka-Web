@@ -1,4 +1,6 @@
 import {CanvasTexture,Color,DoubleSide,Group,Mesh,MeshBasicMaterial,PlaneGeometry,SRGBColorSpace} from 'three';
+import {escortVista,wrapEscortAngle} from './escort-sights-v1.mjs';
+import {FAN_LAYOUT,MIN_MIN_FAN_COUNT,bindMinMinFan} from './escort-fan-v1.mjs';
 import {ESCORT_STEPS,escortLength,escortPoint,escortProject,escortHeading,escortLead,escortStops,acceptEscortLine,readEscort,spawnEscort} from './escort-route-v1.mjs';
 const artURL='story/min-min-reference.webp';
 // Fine atlas outlines follow the actual studio-image boundary in both views.
@@ -13,6 +15,9 @@ function guideArt(scene){
  const root=new Group();root.name='Минь Минь';
  const figure=new Mesh(new PlaneGeometry(.503,1.63),mats[0]);figure.position.y=.80;root.add(figure);
  root.visible=false;scene.add(root);
+ const fan=bindMinMinFan(figure,()=>{
+  const {w,h,pad}=FAN_LAYOUT;figure.scale.x=1.63*(w-2*pad)/(.503*(h-2*pad));
+ });
  const light=new Color('#e7cdb5');
  let available=false;
  const img=new Image();
@@ -32,16 +37,18 @@ function guideArt(scene){
   dummy.dispose();available=true;
  };
  img.src=artURL;
- return {root,figure,mats,light,loaded:()=>available};
+ return {root,figure,mats,fan,light,loaded:()=>available||fan.ready()};
 }
 export function attachEscort({scene,main,state,preview,terrain,save,stop,light,room}){
  const panel=document.querySelector('#story-escort'),title=document.querySelector('#story-title'),caption=document.querySelector('#story-line'),
   reply=document.querySelector('#story-reply'),next=document.querySelector('#story-next'),toggle=document.querySelector('#story-toggle'),
-  task=document.querySelector('#story-task'),distance=document.querySelector('#story-distance');
+  task=document.querySelector('#story-task'),distance=document.querySelector('#story-distance'),
+  aside=document.querySelector('#story-aside'),asideLine=document.querySelector('#story-aside-line');
  const initial=readEscort(state)||spawnEscort(),art=initial.done?null:guideArt(scene);
- let row=initial,autowalk=false,talking=row.waiting,last='',side=0,lastPaint=-200;
+ let row=initial,autowalk=false,talking=row.waiting,last='',side=0,lastPaint=-200,actorYaw=null,asideUntil=0;
+ const vistas=new Set(initial.vistas??[]);
  const close=()=>Boolean(document.querySelector('dialog[open]'))||Boolean(window.PTPalaceMap?.isOpen);
- const snapshot=()=>({...row});
+ const snapshot=()=>({...row,vistas:[...vistas]});
  const paint=(x,z,t,force=false)=>{
   if(t-lastPaint<100&&!force)return;lastPaint=t;
   const line=ESCORT_STEPS[row.next],p=escortPoint(row.s);
@@ -59,6 +66,7 @@ export function attachEscort({scene,main,state,preview,terrain,save,stop,light,r
    task.textContent='Следуй за Минь Минь';
    panel.setAttribute('aria-label',row.waiting&&talking?'Разговор с Минь Минь':'Дорога к покоям');
   }
+  aside.hidden=row.done||row.waiting||close()||t>=asideUntil;
   distance.textContent=d>7?'Минь Минь ждёт в галерее'+(d>15?' · '+Math.round(d)+' м':''):d>3?'Минь Минь впереди':'Минь Минь рядом';
  };
  function advance(){
@@ -83,7 +91,14 @@ export function attachEscort({scene,main,state,preview,terrain,save,stop,light,r
    if(p.distance>8.5){autowalk=false;paint(x,z,lastPaint,true);return null;}
    const q=escortPoint(Math.min(target,p.s+.47,row.s+.36));
    // Touch and keyboard share the same normal door/collision integrator.
-   return {x:q.x,z:q.z,pace:Math.min(4.65/Math.max(.35,Math.hypot(q.x-x,q.z-z)),8),yaw:escortHeading(p.s)};
+   const heading=escortHeading(p.s),guide=escortPoint(row.s);
+   const targetYaw=Math.atan2(x-guide.x,z-guide.z),d=Math.hypot(x-guide.x,z-guide.z);
+   // Follow the attendant with a bit of anticipation towards the next turn.
+   // Where a sight is visible, allow a brief head turn while she's still in frame.
+   const following=d>1.15?heading+wrapEscortAngle(targetYaw-heading)*.81:heading;
+   const vista=escortVista(p.s,x,z,following);
+   return {x:q.x,z:q.z,pace:Math.min(4.65/Math.max(.35,Math.hypot(q.x-x,q.z-z)),8),
+    yaw:vista?.focus??following,pitch:-.025+(vista?vista.weight*(vista.pitch+.025):0)};
   },
   tick(x,z,cam,dt,t){
    lastX=x;lastZ=z;
@@ -94,18 +109,37 @@ export function attachEscort({scene,main,state,preview,terrain,save,stop,light,r
     if(updated.waiting&&!row.waiting){stop();talking=true;row=updated;save();}
     else row=updated;
     const p=escortPoint(row.s),d=Math.hypot(x-p.x,z-p.z);
+    if(!row.waiting){
+     const at=escortProject(x,z,row.s-11,row.s+3);
+     const vista=at.distance<4.2&&escortVista(at.s,x,z,escortHeading(at.s));
+     if(vista&&vista.weight>.36&&!vistas.has(vista.id)&&(autowalk||Math.abs(wrapEscortAngle(vista.yaw-cam.rotation.y))<.75)){
+      vistas.add(vista.id);asideUntil=t+6600;asideLine.textContent=vista.line;main.dataset.escortVista=vista.id;
+     }
+    }
     const start=row.next===0,dialogue=row.waiting;
     const back=!dialogue&&!start&&(x-p.x)*(-Math.sin(p.yaw))+(z-p.z)*(-Math.cos(p.yaw))<0;
     if(art.loaded()){
      const fx=start?-0.13:dialogue?Math.cos(p.yaw)*.48:0;
      const fz=start?-2.35:dialogue?-Math.sin(p.yaw)*.48:0;
-     if(back!==Boolean(side)){side=Number(back);art.figure.material=art.mats[side];}
-     art.root.rotation.y=cam.rotation.y;
-     art.root.position.set(p.x+fx,terrain(p.x,p.z,false)+(moving&&!dialogue?.007*Math.sin(row.s*9):0),p.z+fz);
+     const wx=p.x+fx,wz=p.z+fz,viewYaw=Math.atan2(wx-x,wz-z);
+     if(art.fan.ready()){
+      const aim=start?Math.PI:dialogue?p.yaw+Math.PI:escortHeading(row.s);
+      actorYaw??=aim;
+      const delta=Math.atan2(Math.sin(aim-actorYaw),Math.cos(aim-actorYaw));
+      actorYaw+=delta*(1-Math.exp(-dt*5.2));
+      const f=art.fan.frame(actorYaw,viewYaw);
+      main.dataset.escortArt='directional';
+      main.dataset.escortArtFrame=String(f.frame);
+      main.dataset.escortArtViews=String(MIN_MIN_FAN_COUNT);
+     }else{
+      if(back!==Boolean(side)){side=Number(back);art.figure.material=art.mats[side];}
+     }
+     art.root.rotation.y=viewYaw+Math.PI;
+     art.root.position.set(wx,terrain(p.x,p.z,false)+(moving&&!dialogue?.007*Math.sin(row.s*9):0),wz);
      const palette=light?.(p.x,p.z);if(palette)art.figure.material.color.setRGB(palette[0],palette[1],palette[2]);
      // When the player gets too close, leave the dialogue portrait rather
      // than upscaling a billboard across the camera at the doorway.
-     art.root.visible=d<27&&Math.hypot(x-p.x-fx,z-p.z-fz)>1.05;
+     art.root.visible=d<27&&Math.hypot(x-wx,z-wz)>1.05;
     }
    }
    paint(x,z,t);

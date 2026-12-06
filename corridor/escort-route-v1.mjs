@@ -19,7 +19,7 @@ const clamp=(t,a,b)=>Math.max(a,Math.min(t,b));
 export function readEscort(row){
  if(row?.version!==1||!Number.isInteger(row.next)||row.next<0||row.next>=ESCORT_STEPS.length||!Number.isFinite(row.s))return null;
  const lo=escortStops[Math.max(0,row.next-1)],hi=escortStops[row.next];
- return {version:1,next:row.next,s:clamp(row.s,lo,hi),waiting:row.waiting===true,done:row.done===true};
+ return {version:1,next:row.next,s:clamp(row.s,lo,hi),waiting:row.waiting===true,done:row.done===true,...(Array.isArray(row.vistas)?{vistas:row.vistas.filter(x=>typeof x==='string').slice(0,8)}:{})};
 }
 export function escortPoint(s){
  s=clamp(s,0,escortLength);

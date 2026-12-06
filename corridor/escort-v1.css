@@ -20,3 +20,7 @@
  .story-lines h2{font-size:17px}
  .story-lines p{font-size:13px}.story-lines .story-reply{font-size:12px}
 }
+
+#story-aside{pointer-events:none;position:absolute;z-index:6;left:50%;bottom:max(47px,calc(env(safe-area-inset-bottom) + 35px));transform:translateX(-50%);width:min(540px,calc(100% - 115px));box-sizing:border-box;padding:8px 13px;background:#1f1814ea;color:#f6e5c7;border:1px solid #9a7958;border-radius:8px;box-shadow:0 6px 21px #0006;font:14px/1.35 system-ui,sans-serif}
+#story-aside[hidden]{display:none}#story-aside strong{color:#d7ad79;font-size:12px;display:block;margin-bottom:2px}
+@media(max-width:680px){#story-aside{bottom:max(109px,calc(env(safe-area-inset-bottom) + 94px));width:calc(100% - 32px);max-width:380px;font-size:13px}}

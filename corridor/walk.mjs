@@ -1632,7 +1632,7 @@ function start(){
     if(!look&&t>=escortHandLookUntil){
      const cam=approachEscortCamera(yaw,escortAngular,storyIntent.yaw,dt);
      yaw=cam.yaw;escortAngular=cam.angular;
-     pitch+=(-.025-pitch)*(1-Math.exp(-dt*1.35));
+     pitch+=(storyIntent.pitch-pitch)*(1-Math.exp(-dt*1.65));
     }else escortAngular=0;
     desired.set(0,1);
    }else escortAngular=0;
