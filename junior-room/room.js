@@ -13,6 +13,10 @@
   if(query.get('from')==='corridor')sessionStorage.removeItem(entryKey);
   previewSaved=JSON.parse(sessionStorage.getItem(previewKey)||'null');
  }catch{}
+ if(storyPreview&&query.get('replay')==='1'){
+  previewSaved=null;query.delete('replay');
+  history.replaceState(null,'',location.pathname+(query.size?'?'+query:''));
+ }
  const playing=!storyPreview&&query.get('preview')!=='1'&&((query.get('from')==='corridor'&&ticket)||saved?.active==='quarters');
  const initial=playing?saved?.quarters:previewSaved;
  const nightPhases=['dress','evening','dinner','sleep','wake','complete'];
