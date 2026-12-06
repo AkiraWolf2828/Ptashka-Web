@@ -22,9 +22,10 @@ import {outerGardenClear,onOuterGardenWalk} from './outer-gardens-v1.mjs';
 import {addOuterGardens} from './outer-garden-render-v1.mjs';
 import {addPalaceGardenBlooms} from './palace-garden-bloom-v1.mjs';
 import {addCourtIslands} from './court-islands-render-v1.mjs';
+import {ladyHallSightClear} from './hall-fronts-v1.mjs';
 import {courtIslandClear} from './court-islands-v1.mjs';
 import {makePalaceStaff} from './palace-staff-v1.mjs';
-const streamGardenClear=(x,z)=>gardenTreeClear(x,z)&&gardenClear(x,z)&&courtyardGreenClear(x,z)&&outerGardenClear(x,z)&&courtIslandClear(x,z);""")
+const streamGardenClear=(x,z)=>gardenTreeClear(x,z)&&gardenClear(x,z)&&courtyardGreenClear(x,z)&&outerGardenClear(x,z)&&courtIslandClear(x,z)&&ladyHallSightClear(x,z);""")
 sub("import {destinations,walkingSpeed} from './fast-travel-v1.mjs';","import {destinations,walkingSpeed} from './fast-travel-stream.mjs';")
 for k,v in [('grounds-v1','grounds-garden-study'),('layout','layout-garden-study')]:
  f=(w/'fast-travel-v1.mjs').read_text() if k=='grounds-v1' else f
@@ -79,7 +80,7 @@ sub(" const fullPondLife=renderGrounds({",""" // Keep water decoration tied to t
   return (time,x,z)=>{if(group?.parent)animate(time,x,z);};
  }
  const fullPondLife=renderGrounds({""")
-sub("scene,addGardenPondLife,fullTrees,rockShape,finish,planting});","scene,addGardenPondLife:streamPond,fullTrees,rockShape,finish,planting});")
+sub("scene,addGardenPondLife,fullTrees,rockShape,finish,planting});","scene,addGardenPondLife:streamPond,fullTrees,rockShape,finish,planting,stream});")
 
 # Existing water art, fish and lily animation use the same local scheduler.
 sub(" const gardenPondLife=addGardenPondLife(scene,{"," const gardenPondLife=streamPond(scene,{")

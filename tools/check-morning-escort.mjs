@@ -11,12 +11,13 @@ import {shinWing,waitingCourtAt,approachGate,gateMotion} from '../corridor/shin-
 import {grounds} from '../corridor/grounds-garden-study.mjs';
 import {postKit} from '../corridor/guard-roster-v1.mjs';
 import {guardPostPosition} from '../corridor/guard-post-position-v1.mjs';
+import {ladyHallSightClear} from '../corridor/hall-fronts-v1.mjs';
 import {makeGuardClearance} from '../corridor/guard-distance-v1.mjs';
 
-const needed=['shinShared','shinSide','waitingYard','waitingGarden:e:-131.2','east-palaces-2:e','east-palaces-2:garden'];
+const needed=['shinShared','shinSide','waitingYard','waitingGarden:e:-131.2','east-palaces-2:e'];
 const gates=[...shinWing.gates,...grounds.thresholds,...grounds.gates].filter((g,i,a)=>needed.includes(g.id)&&a.findIndex(v=>v.id===g.id)===i);
 assert.deepEqual(gates.map(g=>g.id).sort(),[...needed].sort());
-const plants=[movedStreetLampClear,gardenTreeClear,gardenClear,courtyardGreenClear,outerGardenClear,courtIslandClear];
+const plants=[movedStreetLampClear,gardenTreeClear,gardenClear,courtyardGreenClear,outerGardenClear,courtIslandClear,ladyHallSightClear];
 const clear=(x,z)=>plants.every(f=>f(x,z,false))&&waitingCourtAt(x,z)?.surface!=='grass';
 const migrated=restoreMorningEscort({version:1,next:2,s:60,waiting:false,done:false},{x:280,z:-124.5});
 assert(migrated.auto&&migrated.landing&&waitingCourtAt(migrated.landing.x,migrated.landing.z)?.surface==='stone');

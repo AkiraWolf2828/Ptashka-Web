@@ -1,3 +1,4 @@
+import {LADY_HALL_VISTA} from './hall-fronts-v1.mjs';
 const rect=(x0,z0,x1,z1)=>({x0,z0,x1,z1});
 const has=(b,x,z)=>x>=b.x0&&x<=b.x1&&z>=b.z0&&z<=b.z1;
 const themes=['Сад пионов','Каменный двор','Сад у пруда','Бамбуковый сад','Двор с беседкой','Сад с лотосами'];
@@ -10,9 +11,15 @@ export function ladiesCourt(id,name,b,{wall,edge,gate,hall,track,lawn,trees,lant
  rows.push(row);
  const w=b.x1-b.x0;
  hall(id+':main',rect(x-w*.255,b.z0+2.68,x+w*.255,b.z0+8.13),'ladies','s',true);
- hall(id+':chamber',rect(x+sx*w*.13-3.1,b.z1-5.0,x+sx*w*.13+3.1,b.z1-1.6),'ladies','n',false);
- edge(b.x0,mid,b.x1,mid,[{at:x,half:1.43}],2.19,.42);
- gate(id+':garden',name+' · проход в сад',x,mid,'z',1,false);
+ const matched=id===LADY_HALL_VISTA.court;
+ if(matched){
+  hall(id+':chamber',rect(x-5.25,b.z1-5,x+5.25,b.z1-1.6),'ladies','n',false);
+  for(const bed of LADY_HALL_VISTA.beds)lawn(bed,0);
+ }else{
+  hall(id+':chamber',rect(x+sx*w*.13-3.1,b.z1-5.0,x+sx*w*.13+3.1,b.z1-1.6),'ladies','n',false);
+  edge(b.x0,mid,b.x1,mid,[{at:x,half:1.43}],2.19,.42);
+  gate(id+':garden',name+' · проход в сад',x,mid,'z',1,false);
+ }
  const frontPath=[[row.entryX,frontZ],[x,frontZ],[x,mid],[x,backZ],[wx,backZ]];
  track(frontPath,1.34,'residence');
  track([[x,b.z0+8.14],[x,backZ]],1.18,'residence');
@@ -36,7 +43,8 @@ export function ladiesCourt(id,name,b,{wall,edge,gate,hall,track,lawn,trees,lant
  for(const s of [-1,1]){
   const bx=x+s*w*.25;
   decor.benches.push({x:bx,z:b.z1-2.0,w:1.9,d:.56});
-  lanterns.push([x+s*2.35,mid-1.55],[x+s*2.43,b.z0+8.8]);
+  if(matched)lanterns.push([x+s*9.30,mid-1.2],[x+s*6.8,b.z0+8.8]);
+  else lanterns.push([x+s*2.35,mid-1.55],[x+s*2.43,b.z0+8.8]);
  }
  keypoints.push({id:id+':forecourt',x,z:frontZ},{id:id+':back-garden',x,z:backZ});
  return row;

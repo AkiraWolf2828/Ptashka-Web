@@ -3,9 +3,11 @@ import {galleryRunRoof,galleryCornerRoof} from './gallery-roof-v1.mjs';
 import {grounds,sceneBox} from './grounds-v1.mjs';
 import {galleryJunctions,trimGallery} from './gallery-junction-v1.mjs';
 import {courtGalleryTheme,courtGallerySections} from './court-gallery-v1.mjs';
-import {hallFront,LADY_HALL_PORTAL} from './hall-fronts-v1.mjs';
+import {hallFront,LADY_HALL_PORTAL,LADY_HALL_VISTA} from './hall-fronts-v1.mjs';
+import {buildVarietyWood} from './planting-study-core.mjs';
+import {attachGardenOrnament} from './garden-botanical-detail-v1.mjs';
 import {pavingRuns} from './paving-v1.mjs';
-import {BufferGeometry,DoubleSide,Float32BufferAttribute} from 'three';
+import {BufferGeometry,DoubleSide,Float32BufferAttribute,Group} from 'three';
 
 export function renderGrounds(d){
  const {box,block,cyl,meshPaving,surface,stone,wood,meadowMap,waterMap,boxG,sphere,shutGate,door,streetLamp,galleryLamp,ladiesStyle,courtGallery,guardModel,red,plinth,pavingMat,scene,addGardenPondLife,fullTrees,rockShape,finish,planting}=d;
@@ -52,6 +54,46 @@ export function renderGrounds(d){
  }
  tiles(sortedPaving,[],-.008,paving);
  tiles(grounds.formal.paving,openHoles,-.009,forecourtStone);
+ // Cool rectangular stone at the hall exit, instead of the generic ochre yard.
+ const cv=LADY_HALL_VISTA,slabColors=['#68727a','#727c82','#5d686f'].map(c=>surface(c,stone,.90));
+ const stoneJoints=surface('#51575a',stone,.95),paleEdging=surface('#79827f',stone,.92);
+ tiles([cv.path],[],.011,stoneJoints);
+ const width=cv.path.x1-cv.path.x0;
+ const depth=(cv.path.z1-cv.path.z0)/18;
+ for(let i=0;i<slabColors.length;i++){
+  const group=[];
+  for(let z=0;z<18;z++)for(let x=0;x<5;x++)if((x*5+z*2)%3===i){
+   const u=cv.path.x0+width*x/5,v=cv.path.z0+z*depth;
+   group.push({x0:u+.012,x1:u+width/5-.012,z0:v+.012,z1:v+depth-.012});
+  }
+  tiles(group,[],.017,slabColors[i]);
+ }
+ for(const sx of [-1,1])box(cv.x+sx*(width/2+.065),.035,(cv.path.z0+cv.path.z1)/2,.12,.068,cv.path.z1-cv.path.z0,paleEdging);
+ const blossomGrove=()=>{
+  const group=new Group();
+  for(const [x,z,height,seed] of cv.plum){
+   const nodes=buildVarietyWood(group,finish,'plum',x,z,height,seed,1.24);
+   attachGardenOrnament(group,finish,'plum',nodes,seed,null);
+  }
+  return group;
+ };
+ if(d.stream){
+  let group;
+  d.stream.add({x0:252,x1:273,z0:-204,z1:-185},()=>{group??=blossomGrove();scene.add(group);return ()=>group.removeFromParent();},61,80);
+ }else scene.add(blossomGrove());
+ for(const [x,z,height,seed] of cv.canopy)planting?.record('pine',x,z,height,seed);
+ for(const [x,z,r,h] of cv.rocks){
+  block(x,h*.30,z,r,h*.76,r*.78,forecourtStone,.83,rockShape,.19,.09);
+  for(let j=0;j<4;j++){
+   const a=j*2.39,x0=x+Math.cos(a)*r*.74,z0=z+Math.sin(a)*r*.74;
+   planting?.record('shrub',x0,z0,.48+j*.07,Math.round(x+z+j+400));
+  }
+ }
+ for(const bed of cv.beds)for(let j=0;j<12;j++){
+  const x=bed.x0+(bed.x1-bed.x0)*(.09+((j*5)%13)/15),z=bed.z0+(bed.z1-bed.z0)*(.13+((j*7)%13)/17);
+  planting?.record(j%3===0?'flower':'shrub',x,z,.44+(j%4)*.085,980+j);
+ }
+
  tiles(grounds.thresholds.flatMap(o=>o.line.slice(1).map(([x,z],i)=>{
   const [a,b]=o.line[i];
   return {x0:Math.min(x,a)-(x===a?1.31:0),x1:Math.max(x,a)+(x===a?1.31:0),z0:Math.min(z,b)-(z===b?1.31:0),z1:Math.max(z,b)+(z===b?1.31:0)};
@@ -361,7 +403,7 @@ export function renderGrounds(d){
    for(const s of [-1,1]){box(x,yy-.03,z+s*d*.527,w*1.065,.16,.28,eave);box(x+s*w*.527,yy-.03,z,.28,.16,d*1.065,eave);}
    cyl(x,yy+4.22,z,.27,.39,eave);cyl(x,yy+4.49,z,.13,.20,roofGold);
   }else{
-   roof(x,z,w,d,ys+h+.12,(north?3.48:r.monument?4.4:royal?2.45:1.55),royal||tower?roofGold:lady?bracket:tile,0,!!r.monument||lady,true);
+   roof(x,z,w,d,ys+h+.12,(north?3.48:r.monument?4.4:royal?2.45:1.55),royal||tower?roofGold:r.id===LADY_HALL_VISTA.pavilion?forecourtStone:lady?bracket:tile,0,!!r.monument||lady,true);
    if(royal||tower){
     const level=ys+h+(north?3.61:r.monument?4.78:royal?1.87:1.27);
     if(r.monument)box(x,level-.92,z,w*.78,1.85,d*.68,panel);
