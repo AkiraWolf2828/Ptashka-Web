@@ -1,6 +1,7 @@
 import {SRGBColorSpace,CanvasTexture,LinearMipmapLinearFilter,MeshBasicMaterial,BufferGeometry,Float32BufferAttribute,Group,Mesh,MeshStandardMaterial,PlaneGeometry,CircleGeometry,RingGeometry,SphereGeometry,Color,DoubleSide} from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {pondFishPose} from './imperial-pond-craft-v1.mjs';
+import {KOI_VARIETIES,koiPattern} from './koi-varieties-v1.mjs';
 import {FIRST_POND_FISH,FISH_PROFILES} from './pond-fish-plan-v1.mjs';
 export const retiredBridge={x0:18.46,x1:24.54,z0:-9.91,z1:-8.05};
 export function pondSaveFallback(x,z,pool){
@@ -19,11 +20,7 @@ function mesh(v,indices,material,colors){
  g.computeVertexNormals();return new Mesh(g,material);
 }
 const palettes={
- spring:{base:'#fff0cc',spots:'#df6c35',fin:'#d0a079'},
- kohaku:{base:'#fff0cc',spots:'#c45a39',fin:'#d8ad87'},
- sanke:{base:'#eee3ce',spots:'#d17b45',ink:'#383631',fin:'#ddbc95'},
- ogun:{base:'#dfb469',spots:'#f3d48c',fin:'#c3a472'},
- showa:{base:'#d6c3a9',spots:'#c25e42',ink:'#332f31',fin:'#be997e'},
+ ...KOI_VARIETIES,
  vermilion:{base:'#ef8638',back:'#bb4526',belly:'#efbc6a',fin:'#ce672c',finEdge:'#f1ae57'},
  apricot:{base:'#e6ab57',back:'#be6730',belly:'#f2ce90',fin:'#d88a3d',finEdge:'#f7c879'},
  silver:{base:'#b4c4ae',back:'#586f68',belly:'#dbdbbf',stripe:'#3d5761',fin:'#7e9281',finEdge:'#c3cdb3'},
@@ -35,25 +32,25 @@ function fishModel(species,paletteKey){
  const key=species+':'+paletteKey;
  let art=bodyArt[key];
  if(!art){
-  const k=species==='koi',g=species==='goldfish',profile=FISH_PROFILES[species],tone=palettes[paletteKey]??palettes.spring;
-  const N=k?24:16,v=[],idx=[],col=[],parts=[];
+  const k=species==='koi',g=species==='goldfish',source=FISH_PROFILES[species],tone=palettes[paletteKey]??palettes.kohaku;
+  // Extra sub-rings render painterly outlines without separate texture downloads.
+  const profile=k?[...source.slice(0,-1).flatMap((a,i)=>[0,.25,.5,.75].map(t=>a.map((v,j)=>v+(source[i+1][j]-v)*t))),source.at(-1)]:source;
+  const N=k?32:16,v=[],idx=[],col=[],parts=[];
   const base=new Color(tone.base),back=new Color(tone.back??tone.base),belly=new Color(tone.belly??tone.base),
-   accent=new Color(tone.spots??tone.base),ink=tone.ink&&new Color(tone.ink),stripe=tone.stripe&&new Color(tone.stripe);
+   accent=new Color(tone.accent??tone.base),ink=tone.ink&&new Color(tone.ink),stripe=tone.stripe&&new Color(tone.stripe),light=new Color(tone.light??tone.base),sheen=new Color('#fff0cb');
   const finColor=new Color(tone.fin),finEdge=new Color(tone.finEdge??tone.fin);
-  const spots=[[-.25,.25,.072,.77],[-.095,-.51,.115,.96],[.137,.32,.073,.95],[.278,-.32,.049,.65]];
   fishMaterial??=mat('#fff',{vertexColors:true,side:DoubleSide,roughness:.48,emissive:'#5c4a32',emissiveIntensity:.19});
   for(let i=0;i<profile.length;i++)for(let j=0;j<N;j++){
    const [x,h,w]=profile[i],a=j/N*Math.PI*2,C=Math.cos(a),S=Math.sin(a);
    v.push(x,C*h,S*w);
    const c=base.clone().lerp(back,Math.max(0,C)**2*.56).lerp(belly,Math.max(0,-C)**1.4*.85);
-   if(tone.spots){
-    let edge=4;for(const [cx,b,sx,sa] of spots){
-     const delta=Math.atan2(Math.sin(a-b),Math.cos(a-b));
-     edge=Math.min(edge,Math.hypot((x-cx)/sx,delta/sa)+Math.sin(a*7+x*51)*.066+Math.cos(a*4-x*28)*.06);
-    }
-    c.lerp(accent,Math.max(0,Math.min(1,(1.05-edge)*8)));
+   if(k){
+    const p=koiPattern(tone.mark,x,a);
+    if(p.light)c.lerp(light,p.light);
+    if(p.accent)c.lerp(accent,p.accent);
+    if(ink&&p.ink)c.lerp(ink,p.ink);
+    if(p.glint)c.lerp(sheen,p.glint*.37);
    }
-   if(ink)c.lerp(ink,Math.max(0,Math.min(1,(.52+Math.sin(a*2.7+x*22)*.23+Math.cos(a*4.4-x*17)*.21+Math.sin(x*100-a*7)*.055-.78)*19)));
    if(stripe)c.lerp(stripe,Math.exp(-((C-.16)**2)*33)*.84);
    c.multiplyScalar(.99+.053*Math.sin(x*193+Math.sin(a*7)*.49)*Math.sin(a*51+x*66));
    col.push(c.r,c.g,c.b);
@@ -99,8 +96,10 @@ function fishGroup(scene,b,lanes,{ripples=true,decorated=false}={}){
  group.name='pond fish';
  const ringGeo=ripples?new RingGeometry(.91,1,28):null;
  const rows=lanes.map((lane,i)=>{
-  const d=fishModel(lane[8]??'koi',lane[7]??'spring');
-  d.fish.scale.setScalar(lane[4]);group.add(d.fish);
+  const d=fishModel(lane[8]??'koi',lane[7]??'kohaku');
+  d.fish.scale.setScalar(lane[4]);
+  if(d.species==='koi')Object.assign(d.fish.userData,{variety:lane[7],lengthCm:lane[10]});
+  group.add(d.fish);
   const wake=(ripples&&d.species!=='gudgeon')
    ?new Mesh(ringGeo,new MeshBasicMaterial({color:'#b8d1c5',transparent:true,opacity:.08,depthWrite:false,side:DoubleSide})):null;
   if(wake){wake.rotation.x=-Math.PI*.5;wake.position.y=y+.005;wake.renderOrder=2;group.add(wake);}

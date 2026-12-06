@@ -1,3 +1,4 @@
+import {koiLane} from './koi-varieties-v1.mjs';
 import {school} from './pond-fish-plan-v1.mjs';
 // One built stone crossing and calm, layered shores. All dimensions in world metres.
 export const POND_WATER_Y=-.18;
@@ -14,15 +15,19 @@ export const POND_FLOWERS=[
  [25.9,-6.8,1.75,'#d681a1'],[27.4,-4.2,1.29,'#ebcca9']
 ];
 export const POND_FISH=[
- [-19,5.3,7,2.38,1.06,2.8,.00038,'kohaku'],
+ koiLane('kohaku',9,-21.6,5.3,6.45,2.38,2.8,.00038,.160),
+ koiLane('sanke',8,10.6,7.4,5.5,2.69,.62,.00037,.153),
+ koiLane('showa',7,19.1,6.6,7.9,3.1,3.0,.00034,.156),
+ koiLane('yamabuki',6,-20.3,-7.3,6.4,3.8,3.26,.00033,.153),
+ koiLane('asagi',5,17.1,-6.7,8.5,3.28,.52,.00034,.137),
+ koiLane('shiroUtsuri',4,-17.2,-6.9,5.7,3.35,2.74,.00037,.134),
+ koiLane('shiroBekko',3,20.2,-11.2,6.3,2.22,2.04,.00042,.125),
+ koiLane('tancho',2,-24.4,3.31,2.71,1.01,2.1,.00042,.115),
+ koiLane('kujaku',1,21.7,4.0,4.1,1.62,.31,.00040,.104),
+ koiLane('chagoi',0,-26.2,-3.95,2.01,1.15,.85,.00045,.102),
  [-18.6,5.6,6.8,2.11,.86,2.33,.00047,'apricot','goldfish',.114],
- [-20.3,-7.3,6.4,3.8,1.1,3.26,.00033,'ogun'],
- [-17.2,-6.9,5.7,3.35,.93,2.74,.00037,'kohaku'],
- [15.3,-6.7,8.5,3.28,1.18,.52,.00034,'showa'],
  [17.6,-5.5,7.2,2.6,.80,.12,.00048,'vermilion','goldfish',.118],
- [17.8,6.3,8.6,3.6,.99,1.43,.00033,'ogun'],
  [20.1,7.3,7,2.14,.79,.93,.00041,'apricot','goldfish',.096],
- [1.4,7.9,7.2,2.5,1.08,1.4,.00032,'showa'],
  ...school(-18,-12,4.7,1.91,{scale:.43,phase:.42}),
  ...school(16,12.7,4.4,1.75,{scale:.42,phase:2.1})
 ];

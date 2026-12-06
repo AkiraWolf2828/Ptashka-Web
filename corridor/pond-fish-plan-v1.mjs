@@ -1,3 +1,4 @@
+import {KOI_VARIETY_KEYS,koiLane} from './koi-varieties-v1.mjs';
 // Compositions for garden basins and for near-bank stretches of large waters.
 // lane: centre X/Z offsets, radii, scale, phase, speed, palette, species, depth
 const tau=Math.PI*2;
@@ -7,7 +8,8 @@ export const FISH_PROFILES=Object.freeze({
  gudgeon:[[-.24,.015,.013],[-.19,.024,.019],[-.12,.044,.032],[-.04,.057,.043],[.054,.058,.046],[.125,.047,.039],[.186,.035,.032],[.225,.015,.02],[.237,.006,.008]]
 });
 export const FIRST_POND_FISH=[
- [-.02,3.54,1.12,1.27,1,.28,.000232,'spring','koi',.132],
+ koiLane('kohaku',6,-.02,3.54,1.12,1.27,.28,.000232,.132),
+ koiLane('tancho',2,.82,-4.50,.62,.75,1.96,.00042,.126),
  [-.90,-3.22,.93,1.12,.66,1.65,.00051,'vermilion','goldfish',.116],
  [.88,-3.05,.87,1.04,.58,2.88,.00053,'apricot','goldfish',.101]
 ];
@@ -19,10 +21,12 @@ export function school(dx,dz,ax,az,{scale=.34,phase=.7,speed=.00085,count=4,dept
  ]);
 }
 export function courtyardFish(rx,rz,id,bridged=false){
- const variant=(Array.from(id).reduce((h,c)=>h+c.charCodeAt(0),0)%5)/5;
+ const hash=Array.from(id).reduce((h,c)=>(33*h+c.charCodeAt(0))>>>0,5381);
+ const variant=(hash%5)/5,kind=hash%KOI_VARIETY_KEYS.length;
  const dz=bridged?rz*.51:0;
  const lanes=[
-  [0,bridged?-dz:0,rx*.57,rz*(bridged?.27:.51),bridged?.92:.68,variant*tau,.0003,'spring','koi',.142],
+  koiLane(KOI_VARIETY_KEYS[kind],bridged?6+hash%3:2+hash%3,0,-dz,rx*.57,rz*(bridged?.27:.51),variant*tau,.0003),
+  koiLane(KOI_VARIETY_KEYS[(kind+3)%KOI_VARIETY_KEYS.length],bridged?3+hash%3:hash%3,rx*.17,dz,rx*.35,rz*(bridged?.21:.50),1.1+variant,.00044,.128),
   [-rx*.12,dz,rx*.39,rz*(bridged?.23:.41),bridged?.83:.60,1.8+variant,.00046,'vermilion','goldfish',.104],
   [rx*.13,dz,rx*.38,rz*(bridged?.21:.40),bridged?.73:.51,3.15+variant,.00048,'apricot','goldfish',.093]
  ];
@@ -54,7 +58,8 @@ export function channelShoals(id,b){
  return pts.map(([x,z,vert,i])=>({
   x,z,rx:vert?4.2:5.4,rz:vert?5.4:4.2,y:-.34,fishOnly:true,
   lanes:[
-   [-.4,-.17,vert?1.46:3.9,vert?3.9:1.55,.86,i*.93,.00033,'bronze','koi',.18],
+   koiLane(KOI_VARIETY_KEYS[(i+(id==='bridges'?2:9)+Math.abs(Math.round(x/40+z/55)))%KOI_VARIETY_KEYS.length],
+    3+(i+Math.abs(Math.round(x/25)))%7,-.4,-.17,vert?1.46:3.9,vert?3.9:1.55,i*.93,.00033,.161),
    ...school(.51,.44,vert?1.19:3.0,vert?3.3:1.10,{scale:.39,phase:i*1.23+.6,depth:.11,count:4})
   ]
  }));
