@@ -123,3 +123,34 @@ body{background:#100b09}
 @media(min-aspect-ratio:1001/1000){
  #junior-scene[data-pose=table] .panel{left:auto;right:max(10px,env(safe-area-inset-right));transform:none;width:min(420px,43vw)}
 }
+
+/* The first evening uses the existing room, with no separate quest screen. */
+.night-task{position:absolute;z-index:6;inset:max(64px,calc(env(safe-area-inset-top) + 60px)) auto auto 12px;width:min(calc(100% - 24px),330px);padding:11px 33px 10px 13px;color:#f5e5ce;background:#1f1512f5;border:1px solid #9a754c;border-radius:8px;box-shadow:0 10px 24px #120b09b8}
+.night-task p{font-size:.61rem;letter-spacing:.18em;color:#d9af7c;margin:0 0 5px}
+.night-task h2{font-size:1.13rem}.night-task ol{margin:.46rem 0 0;padding-left:1.3rem;font-size:.81rem}
+.night-task li+li{margin-top:4px}.night-task li[data-done=true]{color:#c6b8a2;text-decoration:line-through}
+#night-task-close{position:absolute;top:3px;right:4px;width:30px;min-height:36px;padding:0;border:0;background:transparent;font-size:1.35rem}
+.night-task-open{position:absolute;z-index:6;top:max(64px,calc(env(safe-area-inset-top) + 60px));left:12px;min-height:36px;font-size:.77rem}
+.empty-dinner{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none}
+#junior-scene[data-fed=true] .empty-dinner{display:block}
+.empty-dinner g{display:none}
+.frame[data-camera=entry] [data-dinner-camera=entry],.frame[data-camera=table] [data-dinner-camera=table],
+.frame[data-camera=bed] [data-dinner-camera=bed],.frame[data-camera=vanity] [data-dinner-camera=vanity]{display:block}
+.mast a[aria-disabled=true]{opacity:.54;cursor:default}
+#night-cinema{color:#f6e5cb;background:#130e0d;position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:auto}
+#night-cinema::backdrop{background:#130e0d}
+.cine-picture{position:absolute;inset:0;pointer-events:none;background:#130e0d;overflow:hidden}
+.cine-picture img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .68s ease;filter:brightness(.99)}
+#night-cinema[data-visual="0"] img:nth-child(1),#night-cinema[data-visual="1"] img:nth-child(2){opacity:1;z-index:1}
+#night-cinema:not([data-sequence=wake]) img{scale:1.005}
+.cine-picture::after{content:'';position:absolute;z-index:2;inset:0;background:linear-gradient(180deg,#100b09aa 0%,transparent 23% 60%,#130d0adb 100%)}
+.cine-content{position:relative;z-index:3;min-height:100%;display:flex;flex-direction:column;justify-content:space-between;margin:auto;padding:max(17px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));width:min(100%,1080px)}
+.cine-chapter{margin:0;color:#e5c595;letter-spacing:.18em;font-size:.66rem}
+.cine-reading{margin:auto 0 10px;background:#1b130ee8;border:1px solid #9c784f;border-radius:8px;padding:9px 14px;min-height:76px;font:400 clamp(1rem,2.25vw,1.35rem)/1.32 Georgia,serif}
+.cine-reading p{margin:0}.cine-reading [data-cine-speaker]{font:600 .71rem/1.35 system-ui;color:#ecc48a;margin-bottom:4px}
+.cine-controls{display:flex;align-items:center;justify-content:end;gap:7px}.cine-controls progress{height:5px;width:min(127px,22vw);margin-right:auto;accent-color:#c49a66}
+.cine-controls button:last-child{background:#624429}
+@media(min-height:440px){.cine-picture img{transform-origin:50% 45%}#night-cinema[data-visual="0"] img:nth-child(1),#night-cinema[data-visual="1"] img:nth-child(2){animation:cine-drift 10s ease-out both}}
+@keyframes cine-drift{from{transform:scale(1)}to{transform:scale(1.027)}}
+@media(max-width:650px) and (orientation:portrait){.cine-picture{inset:10% 0 32%}.cine-picture::after{background:linear-gradient(180deg,#130e0d,transparent 16% 78%,#130e0d)}}
+@media(prefers-reduced-motion:reduce){.cine-picture img{animation:none!important;transition:none}}

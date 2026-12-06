@@ -2,8 +2,8 @@
 <html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#201611"><title>Пташка · Покои Шин Хе</title>
-<link rel="preload" href="chamber.webp" as="image"><link rel="stylesheet" href="room.css?v=9">
-<script defer src="../progress-v1.js?v=room-scene"></script><script defer src="room.js?v=8"></script>
+<link rel="preload" href="chamber.webp" as="image"><link rel="stylesheet" href="room.css?v=10">
+<script defer src="../progress-v1.js?v=room-scene"></script><script defer src="first-night-v1.js"></script><script defer src="room.js?v=9"></script>
 </head><body>
 <main id="junior-scene" data-pose="entry" data-outfit="black">
   <header class="mast"><div><p>ПТАШКА · ЖЕНСКОЕ КРЫЛО</p><h1>Покои Шин Хе</h1></div><a id="exit-room" href="../corridor/?resume=1">В галерею</a></header>
@@ -13,6 +13,16 @@
       <img class="chamber angle" data-camera="table" src="view-table.webp?v=seated" width="1536" height="1024" alt="" draggable="false">
       <img class="chamber angle" data-camera="vanity" src="view-vanity.webp?v=seated" width="1536" height="1024" alt="" draggable="false">
       <img class="chamber angle" data-camera="bed" src="view-bed.webp?v=seated" width="1536" height="1024" alt="" draggable="false">
+      <svg class="empty-dinner" viewBox="0 0 1536 1024" aria-hidden="true">
+        <defs>
+          <filter id="plate-soft"><feGaussianBlur stdDeviation="3"/></filter>
+          <mask id="plate-patch" maskUnits="userSpaceOnUse" x="0" y="0" width="300" height="185"><path fill="white" filter="url(#plate-soft)" d="M7 8H293V175Q274 181 149 181T7 175Z"/></mask>
+        </defs>
+        <g data-dinner-camera="table" transform="translate(202 806)"><image href="first-night-art/empty-bowl.webp" width="300" height="185" mask="url(#plate-patch)"/></g>
+        <g data-dinner-camera="entry" transform="translate(707 553) scale(.43 .43)"><image href="first-night-art/empty-bowl.webp" width="300" height="185" mask="url(#plate-patch)"/></g>
+        <g data-dinner-camera="bed" transform="translate(655 550) scale(.45 .46)"><image href="first-night-art/empty-bowl.webp" width="300" height="185" mask="url(#plate-patch)"/></g>
+        <g data-dinner-camera="vanity" transform="translate(997 547) scale(-.324 .334)"><image href="first-night-art/empty-bowl.webp" width="300" height="185" mask="url(#plate-patch)"/></g>
+      </svg>
       <svg class="mirror-portrait" id="mirror-portrait" data-motion="0" viewBox="0 0 1536 1024" aria-hidden="true">
         <defs><clipPath id="bronze-mirror"><ellipse cx="760" cy="413" rx="384" ry="387"/></clipPath></defs>
         <g clip-path="url(#bronze-mirror)">
@@ -45,6 +55,8 @@
     </svg>
     <img class="sip" src="sip-hand.webp" width="840" height="560" alt="" aria-hidden="true" draggable="false">
     </div>
+    <aside id="night-task" class="night-task" aria-labelledby="night-task-title" hidden><p>НОВОЕ ЗАДАНИЕ</p><h2 id="night-task-title">Первый вечер во дворце</h2><ol id="night-checklist"></ol><button id="night-task-close" type="button" aria-label="Свернуть задание">×</button></aside>
+    <button id="night-task-open" class="night-task-open" type="button" hidden>Задание</button>
     <div class="veil" aria-hidden="true"></div>
     <output id="object-name" class="object-name" hidden></output>
   </div>
@@ -57,8 +69,16 @@
     <div id="actions" class="actions"></div>
     <nav id="move-actions" class="move-actions" aria-label="Места в комнате"></nav>
   </section>
-  <p class="hint" id="hint">Нажми на предмет, чтобы взаимодействовать.</p>
+  <p class="hint" id="hint" tabindex="-1">Нажми на предмет, чтобы взаимодействовать.</p>
   <p class="status" id="status" aria-live="polite"><span id="cloth-swatch" aria-hidden="true"></span><span id="outfit-label">Чёрное ханфу</span></p>
   <noscript><p class="hint">Для действий в комнате включи JavaScript.</p></noscript>
 </main>
+<dialog id="night-cinema" aria-label="Сюжетная сцена">
+ <div class="cine-picture" aria-hidden="true"><img alt=""><img alt=""></div>
+ <div class="cine-content">
+  <p class="cine-chapter">ПТАШКА · ПОКОИ ШИН ХЕ</p>
+  <div class="cine-reading" aria-live="polite"><p data-cine-speaker></p><p data-cine-caption></p></div>
+  <div class="cine-controls"><progress aria-label="Ход сцены" max="4" value="0"></progress><button type="button" data-cine-pause>Пауза</button><button type="button" data-cine-next>Далее</button></div>
+ </div>
+</dialog>
 </body></html>
