@@ -274,7 +274,7 @@
   if(chapterBlocked()||mustDress()||busy){e.preventDefault();taskOpen=true;renderTask();return;}
   if(morningPreview){
    e.preventDefault();try{sessionStorage.setItem('ptashka-morning-preview-ready','1');}catch{}
-   location.assign('../corridor/?morning-visit=preview');return;
+   location.assign('../corridor/?morning-visit=preview&v=morning-escort-45');return;
   }
   if(!playing)return;
   e.preventDefault();
@@ -282,7 +282,7 @@
   const current=store.read(),walk=current.walk;
   const landing={x:254.48,z:-105.65,yaw:Math.PI,pitch:-.03,label:'Общая галерея младших наложниц'};
   store.save('walk',{...walk,...landing},{claim:true});
-  location.assign('../corridor/?resume=1&from=quarters');
+  location.assign('../corridor/?resume=1&from=quarters&v=morning-escort-45');
  };
  if(!playing&&!morningPreview&&!saved?.walk){$('exit-room').href='../';$('exit-room').textContent='К началу игры';}
  document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
