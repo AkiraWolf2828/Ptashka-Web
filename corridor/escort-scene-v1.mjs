@@ -99,7 +99,9 @@ export function attachEscort({scene,main,state,preview,terrain,save,stop,light,r
      art.root.rotation.y=cam.rotation.y;
      art.root.position.set(p.x+fx,terrain(p.x,p.z,false)+(moving&&!dialogue?.007*Math.sin(row.s*9):0),p.z+fz);
      const palette=light?.(p.x,p.z);if(palette)art.figure.material.color.setRGB(palette[0],palette[1],palette[2]);
-     art.root.visible=d<27&&(d>.70||start||dialogue);
+     // When the player gets too close, leave the dialogue portrait rather
+     // than upscaling a billboard across the camera at the doorway.
+     art.root.visible=d<27&&Math.hypot(x-p.x-fx,z-p.z-fz)>1.05;
     }
    }
    paint(x,z,t);
