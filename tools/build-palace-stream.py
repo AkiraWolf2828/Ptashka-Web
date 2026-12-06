@@ -17,6 +17,7 @@ import {gardenClear} from './garden-clear-v1.mjs';
 import {makeSectorStream} from './sector-stream-v1.mjs';
 import {GARDEN_DRAW_CAP,courtyardGreenClear,inCourtyardGarden} from './side-garden-botany-v1.mjs';
 import {addCourtyardGardens} from './side-garden-render-v1.mjs';
+import {addStoneNook} from './side-garden-stone-nook-v1.mjs';
 const streamGardenClear=(x,z)=>gardenTreeClear(x,z)&&gardenClear(x,z)&&courtyardGreenClear(x,z);""")
 sub("import {destinations,walkingSpeed} from './fast-travel-v1.mjs';","import {destinations,walkingSpeed} from './fast-travel-stream.mjs';")
 for k,v in [('grounds-v1','grounds-garden-study'),('layout','layout-garden-study')]:
@@ -74,7 +75,7 @@ sub("scene,addGardenPondLife,fullTrees,rockShape,finish,planting});","scene,addG
 sub(" const gardenPondLife=addGardenPondLife(scene,{"," const gardenPondLife=streamPond(scene,{")
 sub(" const eastPondLife=addGardenPondLife(scene,{"," const eastPondLife=streamPond(scene,{")
 sub(" if(fullArea&&camera.far!==170){camera.far=170;"," const outdoorDraw=litDesktop?GARDEN_DRAW_CAP.desktop:GARDEN_DRAW_CAP.phone;\n  if(fullArea&&camera.far!==outdoorDraw){camera.far=outdoorDraw;")
-sub(" main.dataset.treeMode='fixed-3d';"," main.dataset.treeMode='fixed-3d';\n const courtyardBotany=addCourtyardGardens(scene,finish,litDesktop,stream,main);")
+sub(" main.dataset.treeMode='fixed-3d';"," main.dataset.treeMode='fixed-3d';\n const courtyardBotany=addCourtyardGardens(scene,finish,litDesktop,stream,main);\n addStoneNook(scene,finish,litDesktop,stream,surface,stone,main);")
 
 sub(" function tree(x,z,i,height=null,cypress=false){"," function tree(x,z,i,height=null,cypress=false){\n  if(inImperialGarden(x,z))return;")
 sub("   planting.record('grass',x,z,.60+.61*seed(h+386),h);","   if(!inImperialGarden(x,z)&&!inCourtyardGarden(x,z))planting.record('grass',x,z,.60+.61*seed(h+386),h);")

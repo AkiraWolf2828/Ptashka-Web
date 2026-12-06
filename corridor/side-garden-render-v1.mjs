@@ -156,7 +156,7 @@ export function addCourtyardGardens(scene,finish,desktop,stream,main){
    if(!tiles.has(key))tiles.set(key,[]);
    tiles.get(key).push(q);
   }
-  reports[plan.id]={trees:plan.trees.length,shrubs:plan.shrubs.length,ground:plan.ground.length,tiles:tiles.size};
+  reports[plan.id]={trees:plan.trees.length,shrubs:plan.shrubs.length,ground:plan.ground.length,wallBloomCount:plan.wallBloomCount,tiles:tiles.size};
   for(const rows of tiles.values()){
    const bounds={x0:Math.min(...rows.map(q=>q.x-q.r)),x1:Math.max(...rows.map(q=>q.x+q.r)),z0:Math.min(...rows.map(q=>q.z-q.r)),z1:Math.max(...rows.map(q=>q.z+q.r))};
    let mesh=null;
