@@ -56,3 +56,17 @@ const accents=COURTYARD_GARDENS[0].shrubs.filter(s=>s.showcase);
 assert(accents.some(o=>o.x<75&&o.z<-67.9)&&accents.some(o=>o.x<75&&o.z>-65.3));
 assert(accents.some(o=>o.x>79&&o.z<-67.9)&&accents.some(o=>o.x>79&&o.z>-65.3));
 console.log('flower displays present on both banks and both sides of bridge');
+const lane=STONE_NOOK.steps,lamp=gardenPlan.lamps[0];
+assert(Math.hypot(lamp[0]-55.96,lamp[1]+53.55)>1);
+assert(gardenAt(55.96,-53.55)&&!gardenAt(...lamp));
+assert(distanceToRun(...lamp,lane)>.95);
+let litRouteSamples=0;
+for(let i=1;i<lane.length;i++){
+ const [a,b]=lane[i-1],[x,z]=lane[i],d=Math.hypot(x-a,z-b),ns=Math.ceil(d/.035);
+ for(let j=0;j<=ns;j++)for(const p of (i===lane.length-1?[-.12,0,.12]:[-.22,0,.22])){
+  const X=a+(x-a)*j/ns+p*(z-b)/d,Z=b+(z-b)*j/ns-p*(x-a)/d;
+  assert(gardenAt(X,Z)&&walkable(X,Z,false)&&courtyardGreenClear(X,Z),[X,Z]);
+  litRouteSamples++;
+ }
+}
+console.log(litRouteSamples,'walkway samples clear of the relocated lantern');
