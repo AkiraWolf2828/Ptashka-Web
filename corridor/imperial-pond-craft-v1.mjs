@@ -1,3 +1,4 @@
+import {school} from './pond-fish-plan-v1.mjs';
 // One built stone crossing and calm, layered shores. All dimensions in world metres.
 export const POND_WATER_Y=-.18;
 export const POND_FLOWERS=[
@@ -14,18 +15,22 @@ export const POND_FLOWERS=[
 ];
 export const POND_FISH=[
  [-19,5.3,7,2.38,1.06,2.8,.00038,'kohaku'],
- [-18.6,5.6,6.8,2.11,.88,2.33,.000409,'sanke'],
+ [-18.6,5.6,6.8,2.11,.86,2.33,.00047,'apricot','goldfish',.114],
  [-20.3,-7.3,6.4,3.8,1.1,3.26,.00033,'ogun'],
  [-17.2,-6.9,5.7,3.35,.93,2.74,.00037,'kohaku'],
  [15.3,-6.7,8.5,3.28,1.18,.52,.00034,'showa'],
- [17.6,-5.5,7.2,2.6,.88,.12,.000314,'kohaku'],
+ [17.6,-5.5,7.2,2.6,.80,.12,.00048,'vermilion','goldfish',.118],
  [17.8,6.3,8.6,3.6,.99,1.43,.00033,'ogun'],
- [20.1,7.3,7,2.14,.91,.93,.00036,'sanke'],
- [1.4,7.9,7.2,2.5,1.08,1.4,.00032,'showa']
+ [20.1,7.3,7,2.14,.79,.93,.00041,'apricot','goldfish',.096],
+ [1.4,7.9,7.2,2.5,1.08,1.4,.00032,'showa'],
+ ...school(-18,-12,4.7,1.91,{scale:.43,phase:.42}),
+ ...school(16,12.7,4.4,1.75,{scale:.42,phase:2.1})
 ];
 export const pondFishPose=(x,z,y,lane,t,index=0,decorated=false)=>{
  const [dx,dz,ax,az,,phase,speed]=lane,theta=phase+t*speed,C=Math.cos(theta),S=Math.sin(theta);
- return [x+dx+ax*C,y-(decorated?.118+(index%3)*.035:.133)+Math.sin(theta*2)*.012,z+dz+az*S,Math.atan2(-az*C,-ax*S)];
+ const minDepth=(lane[8]==='goldfish'?.184:lane[8]==='gudgeon'?.084:.139)*lane[4]+.017;
+ const depth=Math.max(minDepth,lane[9]??(decorated?.135+(index%3)*.035:.149));
+ return [x+dx+ax*C,y-depth+Math.sin(theta*2)*.012,z+dz+az*S,Math.atan2(-az*C,-ax*S)];
 };
 export function buildImperialPond(pool,{box,cyl,surface,stone,finish}){
  const {b,span}=pool;

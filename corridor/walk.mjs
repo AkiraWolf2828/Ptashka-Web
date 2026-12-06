@@ -34,6 +34,7 @@ import {northResidence} from './north-residence-v1.mjs';
 import {residencePlan} from './residence-v1.mjs';
 import {innerYard,inRect} from './courtyard-v1.mjs';
 import {pavingRuns} from './paving-v1.mjs';
+import {school} from './pond-fish-plan-v1.mjs';
 import {addFirstPondLife,addGardenPondLife,pondSaveFallback} from './pond-v1.mjs';
 
 const $=id=>document.getElementById(id);
@@ -888,7 +889,7 @@ function start(){
  const gardenPondLife=addGardenPondLife(scene,{
   x:pond.x,z:pond.z,rx:pond.rx+.045,rz:pond.rz+.045,y:-.093,oval:true,
   clusters:[[-1.28,-.88,1.04,'#d58f96'],[.93,2.13,.91,'#eadac0'],[.63,-2.36,.74,'#c67580']],
-  lanes:[[0,0,1.30,2.20,.95,.28,.00024],[.12,.03,.77,1.64,.81,2.41,.00030]]
+  lanes:[[0,0,1.30,2.20,.95,.28,.00024,'spring','koi'],[.12,.03,.83,1.64,.74,2.41,.00044,'vermilion','goldfish',.104],[.43,.37,1.07,1.53,.61,4.14,.00043,'apricot','goldfish',.113],...school(-.13,-1.04,.75,1.53,{scale:.34,phase:.3})]
  },waterMap,{lit:litDesktop});
  const bankOutcrop=new IcosahedronGeometry(1,1);
  for(const [a,r,h] of [[.72,.27,.25],[.96,.21,.24],[2.67,.43,.42],[2.93,.32,.34],[3.22,.21,.20],[4.51,.34,.36],[4.75,.28,.31]]){
@@ -964,7 +965,7 @@ function start(){
  const eastPondLife=addGardenPondLife(scene,{
   x:(ew.x0+ew.x1)*.5,z:(ew.z0+ew.z1)*.5,rx:(ew.x1-ew.x0)*.5,rz:(ew.z1-ew.z0)*.5,y:-.115,
   clusters:[[-.54,-4.75,.9,'#e1a1aa'],[.54,-2.9,.88,'#f1e2c6'],[-.48,2.61,.92,'#c97e92'],[.50,4.59,.78,'#e6b3ab']],
-  lanes:[[0,-3.42,.78,1.93,.90,1.32,.00025],[0,3.54,.72,1.87,.85,3.14,.00029]]
+  lanes:[[0,-3.96,.62,1.93,.90,1.32,.00025,'spring','koi'],[0,3.54,.58,1.87,.81,3.14,.00042,'apricot','goldfish',.109],[.15,3.56,.54,1.58,.65,4.7,.00046,'vermilion','goldfish',.099],...school(.10,-3.61,.39,1.52,{scale:.36,phase:.83})]
  },waterMap,{lit:litDesktop});
  for(const x of [ew.x0,ew.x1])for(const [a,b] of [[ew.z0,eb.z0],[eb.z1,ew.z1]]){
   const n=Math.ceil((b-a)/.76),sz=(b-a)/n;
@@ -1623,7 +1624,7 @@ function start(){
    else mesh.material.emissiveIntensity=1.75+f;
   }
   const pondTime=reduced?null:t;
-  runPondLife(pondTime);gardenPondLife(pondTime,x,z);eastPondLife(pondTime,x,z);
+  runPondLife(pondTime,x,z);gardenPondLife(pondTime,x,z);eastPondLife(pondTime,x,z);
   for(const pond of fullPondLife)pond(pondTime,x,z);
   if(!reduced){waterMap.offset.x=(t*.000007)%1;waterMap.offset.y=(t*.000011)%1;}
   finish.update(x,z);

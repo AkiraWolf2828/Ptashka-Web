@@ -27,12 +27,12 @@ r=r.replace(" for(const [i,t] of grounds.trees.entries()){"," for(const [i,t] of
 a='const {x,z,a,b,w,pavilion,carved:etched,L,trimStart,trimEnd}=trimGallery(source,cornerKits);'
 assert a in r
 r=r.replace(a,a+"\n  if(pavilion&&Math.abs(z+338.5)<.01&&Math.abs(x-180)<.15)continue;")
-a="   pondFx.push(addGardenPondLife(scene,{x,z,rx,rz,y:-.18,clusters:[[-rx*.65,-rz*.54,.76,0],[rx*.48,rz*.50,.69,1]],lanes:[[0,0,rx*.57,rz*.58,.68,0,.00063]]},waterMap,{lit:false}));"
+a="   pondFx.push(addGardenPondLife(scene,{x,z,rx,rz,y:-.18,clusters:[[-rx*.65,-rz*.54,.76,0],[rx*.48,rz*.50,.69,1]],lanes:courtyardFish(rx,rz,id,!!a.span)},waterMap,{lit:false}));"
 assert a in r
 r="import {POND_WATER_Y,POND_FLOWERS,POND_FISH} from './imperial-pond-craft-v1.mjs';\n"+r
 r=r.replace(a,"""   const decorated=id==='imperial-garden:pond';
    const clusters=decorated?POND_FLOWERS:[[-rx*.65,-rz*.54,.76,0],[rx*.48,rz*.50,.69,1]];
-   const lanes=decorated?POND_FISH:[[0,0,rx*.57,rz*.58,.68,0,.00063]];
+   const lanes=decorated?POND_FISH:courtyardFish(rx,rz,id,!!a.span);
    pondFx.push(addGardenPondLife(scene,{x,z,rx,rz,y:decorated?POND_WATER_Y:-.18,clusters,lanes,decorated},waterMap,{lit:false}));""")
 r=r.replace('   for(const [u,v,p,q] of [[b.x0,b.z0,b.x1,b.z0]', '   if(!decorated)for(const [u,v,p,q] of [[b.x0,b.z0,b.x1,b.z0]',1)
 r=r.replace('  box(x,-.17,z,w,.36,d,foot);tiles([b],[],.023,paving);','  box(x,-.17,z,w,.36,d,foot);tiles([b],[],.023,paving);\n  if(id===\'imperial-garden:pond:bridge\')continue;',1)

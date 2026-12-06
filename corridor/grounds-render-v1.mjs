@@ -1,3 +1,4 @@
+import {courtyardFish,channelShoals} from './pond-fish-plan-v1.mjs';
 import {galleryRunRoof,galleryCornerRoof} from './gallery-roof-v1.mjs';
 import {grounds,sceneBox} from './grounds-v1.mjs';
 import {galleryJunctions,trimGallery} from './gallery-junction-v1.mjs';
@@ -19,6 +20,7 @@ export function renderGrounds(d){
  const paper=surface('#d79b5e',null,.94,0,{emissive:'#d18136',emissiveIntensity:.85});
  const bark=surface('#4d4438',wood,1),leaves=['#455c45','#54684c','#69765a','#747851'].map(c=>surface(c,null,1));
  const flatWater=surface('#3c6063',waterMap,.34,.19,{emissive:'#132829',emissiveIntensity:.25});
+ const channelWater=surface('#466c6d',waterMap,.34,.19,{emissive:'#132829',emissiveIntensity:.25,transparent:true,opacity:.49,depthWrite:false});
  const tiles=(areas,holes,y,mat)=>{
   const v=[],idx=[];
   for(const a of pavingRuns(areas,holes)){
@@ -703,10 +705,12 @@ export function renderGrounds(d){
   if(id.endsWith(':pond')){
    const rx=dx/2,rz=dz/2;
    tiles([b],[],-.57,flatWater);
-   pondFx.push(addGardenPondLife(scene,{x,z,rx,rz,y:-.18,clusters:[[-rx*.65,-rz*.54,.76,0],[rx*.48,rz*.50,.69,1]],lanes:[[0,0,rx*.57,rz*.58,.68,0,.00063]]},waterMap,{lit:false}));
+   pondFx.push(addGardenPondLife(scene,{x,z,rx,rz,y:-.18,clusters:[[-rx*.65,-rz*.54,.76,0],[rx*.48,rz*.50,.69,1]],lanes:courtyardFish(rx,rz,id,!!a.span)},waterMap,{lit:false}));
    for(const [u,v,p,q] of [[b.x0,b.z0,b.x1,b.z0],[b.x0,b.z1,b.x1,b.z1],[b.x0,b.z0,b.x0,b.z1],[b.x1,b.z0,b.x1,b.z1]])span(u,v,p,q,.13,.24,-.05,limestone);
   }else{
-   tiles([b],[],-.34,flatWater);
+   tiles([b],[],-.78,flatWater);
+   tiles([b],[],-.34,channelWater);
+   for(const patch of channelShoals(id,b))pondFx.push(addGardenPondLife(scene,patch,waterMap));
    if(id==='bridges')for(const v of [b.z0,b.z1])span(b.x0,v,b.x1,v,.38,.32,-.28,foot);
   }
  }
