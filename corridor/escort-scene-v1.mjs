@@ -1,7 +1,7 @@
 import {CanvasTexture,Color,DoubleSide,Group,Mesh,MeshBasicMaterial,PlaneGeometry,SRGBColorSpace} from 'three';
 import {escortVista,wrapEscortAngle} from './escort-sights-v1.mjs';
 import {FAN_LAYOUT,MIN_MIN_FAN_COUNT,bindMinMinFan} from './escort-fan-v1.mjs';
-import {ESCORT_STEPS,escortLength,escortPoint,escortProject,escortHeading,escortLead,escortStops,acceptEscortLine,readEscort,spawnEscort} from './escort-route-v1.mjs';
+import {eveningEscort} from './escort-route-v1.mjs';
 const artURL='story/min-min-reference.webp';
 // Fine atlas outlines follow the actual studio-image boundary in both views.
 // Spare hue around the figure is not part of the silhouette; the reference stays intact.
@@ -39,7 +39,10 @@ function guideArt(scene){
  img.src=artURL;
  return {root,figure,mats,fan,light,loaded:()=>available||fan.ready()};
 }
-export function attachEscort({scene,main,state,preview,terrain,save,stop,light,room}){
+export function attachEscort({scene,main,state,preview,terrain,save,stop,light,room,
+ route=eveningEscort,lookAt=escortVista,kind='evening',startOffset=[-.13,-2.35],pathLabel='Дорога к покоям'}){
+ const {steps,escortPoint,escortProject,escortHeading,escortLead,escortStops,acceptEscortLine,readEscort,spawnEscort}=route;
+ main.dataset.escortKind=kind;
  const panel=document.querySelector('#story-escort'),title=document.querySelector('#story-title'),caption=document.querySelector('#story-line'),
   reply=document.querySelector('#story-reply'),next=document.querySelector('#story-next'),toggle=document.querySelector('#story-toggle'),
   task=document.querySelector('#story-task'),distance=document.querySelector('#story-distance'),
@@ -51,7 +54,7 @@ export function attachEscort({scene,main,state,preview,terrain,save,stop,light,r
  const snapshot=()=>({...row,vistas:[...vistas]});
  const paint=(x,z,t,force=false)=>{
   if(t-lastPaint<100&&!force)return;lastPaint=t;
-  const line=ESCORT_STEPS[row.next],p=escortPoint(row.s);
+  const line=steps[row.next],p=escortPoint(row.s);
   const d=Math.hypot(x-p.x,z-p.z);const signature=[row.next,row.waiting,row.done,autowalk,talking,close()].join(':');
   main.dataset.escortStage=row.done?'arrived':row.waiting?'dialogue':'walking';
   main.dataset.escortStop=String(row.next);main.dataset.escortDistance=d.toFixed(2);main.dataset.escortLead=row.s.toFixed(1);
@@ -64,7 +67,7 @@ export function attachEscort({scene,main,state,preview,terrain,save,stop,light,r
    next.textContent=line.action;
    toggle.textContent=autowalk?'Идти самой':'Идти вместе';
    task.textContent='Следуй за Минь Минь';
-   panel.setAttribute('aria-label',row.waiting&&talking?'Разговор с Минь Минь':'Дорога к покоям');
+   panel.setAttribute('aria-label',row.waiting&&talking?'Разговор с Минь Минь':pathLabel);
   }
   aside.hidden=row.done||row.waiting||close()||t>=asideUntil;
   distance.textContent=d>7?'Минь Минь ждёт в галерее'+(d>15?' · '+Math.round(d)+' м':''):d>3?'Минь Минь впереди':'Минь Минь рядом';
@@ -76,7 +79,7 @@ export function attachEscort({scene,main,state,preview,terrain,save,stop,light,r
   else if(row.next===1){autowalk=true;stop();}
   paint(lastX,lastZ,lastPaint,true);save();
  }
- let lastX=0,lastZ=7.64;
+ let {x:lastX,z:lastZ}=escortPoint(0);
  next.onclick=advance;
  toggle.onclick=()=>{if(!row.done){autowalk=!autowalk;stop();paint(lastX,lastZ,lastPaint,true);}};
  return {
@@ -96,7 +99,7 @@ export function attachEscort({scene,main,state,preview,terrain,save,stop,light,r
    // Follow the attendant with a bit of anticipation towards the next turn.
    // Where a sight is visible, allow a brief head turn while she's still in frame.
    const following=d>1.15?heading+wrapEscortAngle(targetYaw-heading)*.81:heading;
-   const vista=escortVista(p.s,x,z,following);
+   const vista=lookAt(p.s,x,z,following);
    return {x:q.x,z:q.z,pace:Math.min(4.65/Math.max(.35,Math.hypot(q.x-x,q.z-z)),8),
     yaw:vista?.focus??following,pitch:-.025+(vista?vista.weight*(vista.pitch+.025):0)};
   },
@@ -111,7 +114,7 @@ export function attachEscort({scene,main,state,preview,terrain,save,stop,light,r
     const p=escortPoint(row.s),d=Math.hypot(x-p.x,z-p.z);
     if(!row.waiting){
      const at=escortProject(x,z,row.s-11,row.s+3);
-     const vista=at.distance<4.2&&escortVista(at.s,x,z,escortHeading(at.s));
+     const vista=at.distance<4.2&&lookAt(at.s,x,z,escortHeading(at.s));
      if(vista&&vista.weight>.36&&!vistas.has(vista.id)&&(autowalk||Math.abs(wrapEscortAngle(vista.yaw-cam.rotation.y))<.75)){
       vistas.add(vista.id);asideUntil=t+6600;asideLine.textContent=vista.line;main.dataset.escortVista=vista.id;
      }
@@ -119,11 +122,11 @@ export function attachEscort({scene,main,state,preview,terrain,save,stop,light,r
     const start=row.next===0,dialogue=row.waiting;
     const back=!dialogue&&!start&&(x-p.x)*(-Math.sin(p.yaw))+(z-p.z)*(-Math.cos(p.yaw))<0;
     if(art.loaded()){
-     const fx=start?-0.13:dialogue?Math.cos(p.yaw)*.48:0;
-     const fz=start?-2.35:dialogue?-Math.sin(p.yaw)*.48:0;
+     const fx=start?startOffset[0]:dialogue?Math.cos(p.yaw)*.48:0;
+     const fz=start?startOffset[1]:dialogue?-Math.sin(p.yaw)*.48:0;
      const wx=p.x+fx,wz=p.z+fz,viewYaw=Math.atan2(wx-x,wz-z);
      if(art.fan.ready()){
-      const aim=start?Math.PI:dialogue?p.yaw+Math.PI:escortHeading(row.s);
+      const aim=start?(kind==='morning'?viewYaw:Math.PI):dialogue?p.yaw+Math.PI:escortHeading(row.s);
       actorYaw??=aim;
       const delta=Math.atan2(Math.sin(aim-actorYaw),Math.cos(aim-actorYaw));
       actorYaw+=delta*(1-Math.exp(-dt*5.2));

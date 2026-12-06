@@ -15,7 +15,7 @@ const URL_BASE=process.env.PT_TEST_BASE||'http://127.0.0.1:19091';
   await c.addInitScript(()=>{if(!localStorage.getItem('ptashka-progress-v1')){
    localStorage.setItem('ptashka-progress-v1',JSON.stringify({version:1,active:'quarters',owner:'fixture',
     quarters:{version:1,pose:'entry',outfit:'night',firstNight:{phase:'complete',wakeRevision:2,beat:0,fed:true,reportSeen:true}},
-    walk:{x:254.48,z:-105.65,yaw:Math.PI,pitch:0,escort:{version:1,s:390,next:15,done:true}}}));
+    walk:{x:254.48,z:-105.65,yaw:Math.PI,pitch:0,escort:{version:1,s:389,next:4,waiting:false,done:true}}}));
   }});
   await page.goto(URL_BASE+'/junior-room/');
   assert.equal(await page.locator('#exit-room').getAttribute('aria-disabled'),'true');
@@ -27,13 +27,22 @@ const URL_BASE=process.env.PT_TEST_BASE||'http://127.0.0.1:19091';
   await page.screenshot({path:'/tmp/pt-visit-'+name+'-dress.png'});
   await page.reload();assert.equal((await save()).quarters.outfit,'visit');
   await link('На утренний поклон').click();await page.waitForURL(/corridor/);
-  const marker=page.locator('#morning-directions');await marker.waitFor({timeout:30000});
-  assert.match(await marker.textContent(),/Через двор младших наложниц/);
-  assert.equal((await save()).active,'walk');
+  const panel=page.locator('#story-escort');await panel.waitFor({timeout:40000});
+  assert.match(await panel.textContent(),/Куда вы хотите пойти/);
+  assert.match(await panel.textContent(),/Проводи меня, пожалуйста/);
+  await page.waitForFunction(()=>document.querySelector('#walk').dataset.escortArtViews==='32',{},{timeout:40000});
+  await use('Пойти за Минь Минь');
+  await page.waitForFunction(()=>+document.querySelector('#walk').dataset.escortLead>1);
+  await use('Идти самой');
+  await page.waitForFunction(()=>document.querySelector('#story-toggle').textContent==='Идти вместе');
+  const current=await save();assert.equal(current.active,'walk');assert.equal(current.walk.morningEscort.next,1);
+  assert.equal(current.walk.escort.done,true);
   // Continue from the genuine collision-valid point immediately south of the actual hall door.
-  await page.evaluate(()=>{const k='ptashka-progress-v1',d=JSON.parse(localStorage.getItem(k));d.active='walk';d.walk={...d.walk,x:262,z:-203.59,yaw:0,pitch:-.037,layer:'ground'};localStorage.setItem(k,JSON.stringify(d));});
+  await page.evaluate(()=>{const k='ptashka-progress-v1',d=JSON.parse(localStorage.getItem(k));d.active='walk';d.walk={...d.walk,x:262,z:-203.59,yaw:0,pitch:-.037,layer:'ground',morningEscort:{version:1,next:3,s:200,waiting:true,done:false}};localStorage.setItem(k,JSON.stringify(d));});
   await page.goto(URL_BASE+'/corridor/?resume=1');
-  const portal=page.locator('#enter-lady-hall');await portal.waitFor({timeout:30000});
+  await page.getByText('Дальше вы войдёте сами',{exact:false}).waitFor({timeout:40000});
+  const portal=page.locator('#enter-lady-hall');assert(!(await portal.isVisible()));
+  await use('К дверям зала');await portal.waitFor({timeout:30000});
   if(view.hasTouch)await portal.tap();else await page.keyboard.press('e');
   await page.waitForURL(/lady-hall/);await page.locator('#night-cinema').waitFor();
   const scene=page.locator('#night-cinema'),assets=new Set();

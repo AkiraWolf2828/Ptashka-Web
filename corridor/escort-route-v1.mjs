@@ -12,51 +12,56 @@ export const ESCORT_STEPS=Object.freeze([
  {at:10,place:'Двор младших наложниц',title:'Тихий двор',speaker:'Минь Минь',line:'Это общий двор, госпожа. Ваша комната в дальней части галереи. Сейчас покажу, какая дверь.',reply:null,action:'К галерее покоев'},
  {at:14,place:'У двери первых покоев',title:'Покои Шин Хе',speaker:'Минь Минь',line:'Вот ваши покои, госпожа. Ужин и чай уже на столе. Если больше ничего не угодно, я откланяюсь.',reply:'Шин Хе: Спасибо, Минь Минь. Завтра привезут мои вещи. Прошу доставить их до рассвета: я должна быть готова к поклону старшей жене Его Величества.',action:'К двери покоев'}
 ]);
-const lengths=[0];for(let i=1;i<ESCORT_PATH.length;i++)lengths.push(lengths[i-1]+Math.hypot(ESCORT_PATH[i][0]-ESCORT_PATH[i-1][0],ESCORT_PATH[i][1]-ESCORT_PATH[i-1][1]));
-export const escortLength=lengths.at(-1),escortStops=ESCORT_STEPS.map(o=>lengths[o.at]);
-export const spawnEscort=()=>({version:1,next:0,s:0,waiting:true,done:false});
 const clamp=(t,a,b)=>Math.max(a,Math.min(t,b));
-export function readEscort(row){
- if(row?.version!==1||!Number.isInteger(row.next)||row.next<0||row.next>=ESCORT_STEPS.length||!Number.isFinite(row.s))return null;
- const lo=escortStops[Math.max(0,row.next-1)],hi=escortStops[row.next];
- return {version:1,next:row.next,s:clamp(row.s,lo,hi),waiting:row.waiting===true,done:row.done===true,...(Array.isArray(row.vistas)?{vistas:row.vistas.filter(x=>typeof x==='string').slice(0,8)}:{})};
-}
-export function escortPoint(s){
- s=clamp(s,0,escortLength);
- const i=Math.max(1,lengths.findIndex((v,i)=>i>0&&v>=s)),n=lengths[i]-lengths[i-1],k=clamp((s-lengths[i-1])/n,0,1);
- const [x,z]=ESCORT_PATH[i-1],[u,v]=ESCORT_PATH[i];
- return {x:x+(u-x)*k,z:z+(v-z)*k,yaw:Math.atan2(x-u,z-v),i,s};
-}
-export function escortProject(x,z,from=-Infinity,to=Infinity){
- let result={s:0,distance:Infinity}; 
- for(let i=1;i<ESCORT_PATH.length;i++){
-  if(lengths[i]<from||lengths[i-1]>to)continue;
-  const [a,b]=ESCORT_PATH[i-1],[u,v]=ESCORT_PATH[i],n=lengths[i]-lengths[i-1];
-  const k=clamp(((x-a)*(u-a)+(z-b)*(v-b))/(n*n),clamp((from-lengths[i-1])/n,0,1),clamp((to-lengths[i-1])/n,0,1));
-  const dist=Math.hypot(x-(a+(u-a)*k),z-(b+(v-b)*k));
-  if(dist<result.distance)result={s:lengths[i-1]+k*n,distance:dist};
- }
- return result;
-}
-export function escortLead(row,x,z,dt){
- if(row.done||row.waiting)return row;
- const stop=escortStops[row.next],p=escortProject(x,z,row.s-11,Math.min(stop,row.s+4.0));
- const s=p.distance<8.5?Math.min(stop,Math.max(row.s,Math.min(row.s+4.45*dt,p.s+3.1))):row.s;
- if(s>=stop-.015&&Math.hypot(x-escortPoint(stop).x,z-escortPoint(stop).z)<(row.next===ESCORT_STEPS.length-1?.46:1.55))return {...row,s:stop,waiting:true};
- return s===row.s?row:{...row,s};
-}
-export function acceptEscortLine(row){
- if(!row.waiting||row.done)return row;
- return row.next===ESCORT_STEPS.length-1?{...row,done:true,waiting:false,s:escortLength}:{...row,next:row.next+1,waiting:false};
-}
-
-// Camera aim samples a chord across the route rather than the tiny movement
-// target. It starts to turn before the footpath corner and settles beyond it.
 const wrapped=a=>Math.atan2(Math.sin(a),Math.cos(a));
-export function escortHeading(s){
- const a=escortPoint(s-1.42),b=escortPoint(s+2.50);
- return Math.atan2(a.x-b.x,a.z-b.z);
+export function createEscortRoute(path,steps){
+ const lengths=[0];for(let i=1;i<path.length;i++)lengths.push(lengths[i-1]+Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]));
+ const escortLength=lengths.at(-1),escortStops=steps.map(o=>lengths[o.at]);
+ const spawnEscort=()=>({version:1,next:0,s:0,waiting:true,done:false});
+ function readEscort(row){
+  if(row?.version!==1||!Number.isInteger(row.next)||row.next<0||row.next>=steps.length||!Number.isFinite(row.s))return null;
+  const lo=escortStops[Math.max(0,row.next-1)],hi=escortStops[row.next];
+  return {version:1,next:row.next,s:clamp(row.s,lo,hi),waiting:row.waiting===true,done:row.done===true,...(Array.isArray(row.vistas)?{vistas:row.vistas.filter(x=>typeof x==='string').slice(0,8)}:{})};
+ }
+ function escortPoint(s){
+  s=clamp(s,0,escortLength);
+  const i=Math.max(1,lengths.findIndex((v,i)=>i>0&&v>=s)),n=lengths[i]-lengths[i-1],k=clamp((s-lengths[i-1])/n,0,1);
+  const [x,z]=path[i-1],[u,v]=path[i];
+  return {x:x+(u-x)*k,z:z+(v-z)*k,yaw:Math.atan2(x-u,z-v),i,s};
+ }
+ function escortProject(x,z,from=-Infinity,to=Infinity){
+  let result={s:0,distance:Infinity}; 
+  for(let i=1;i<path.length;i++){
+   if(lengths[i]<from||lengths[i-1]>to)continue;
+   const [a,b]=path[i-1],[u,v]=path[i],n=lengths[i]-lengths[i-1];
+   const k=clamp(((x-a)*(u-a)+(z-b)*(v-b))/(n*n),clamp((from-lengths[i-1])/n,0,1),clamp((to-lengths[i-1])/n,0,1));
+   const dist=Math.hypot(x-(a+(u-a)*k),z-(b+(v-b)*k));
+   if(dist<result.distance)result={s:lengths[i-1]+k*n,distance:dist};
+  }
+  return result;
+ }
+ function escortLead(row,x,z,dt){
+  if(row.done||row.waiting)return row;
+  const stop=escortStops[row.next],p=escortProject(x,z,row.s-11,Math.min(stop,row.s+4.0));
+  const s=p.distance<8.5?Math.min(stop,Math.max(row.s,Math.min(row.s+4.45*dt,p.s+3.1))):row.s;
+  if(s>=stop-.015&&Math.hypot(x-escortPoint(stop).x,z-escortPoint(stop).z)<(row.next===steps.length-1?.46:1.55))return {...row,s:stop,waiting:true};
+  return s===row.s?row:{...row,s};
+ }
+ function acceptEscortLine(row){
+  if(!row.waiting||row.done)return row;
+  return row.next===steps.length-1?{...row,done:true,waiting:false,s:escortLength}:{...row,next:row.next+1,waiting:false};
+ }
+
+ // Camera aim samples a chord across the route rather than the tiny movement
+ // target. It starts to turn before the footpath corner and settles beyond it.
+ function escortHeading(s){
+  const a=escortPoint(s-1.42),b=escortPoint(s+2.50);
+  return Math.atan2(a.x-b.x,a.z-b.z);
+ }
+ return Object.freeze({steps,escortLength,escortStops,spawnEscort,readEscort,escortPoint,escortProject,escortLead,acceptEscortLine,escortHeading});
 }
+export const eveningEscort=createEscortRoute(ESCORT_PATH,ESCORT_STEPS);
+export const {escortLength,escortStops,spawnEscort,readEscort,escortPoint,escortProject,escortLead,acceptEscortLine,escortHeading}=eveningEscort;
 export function approachEscortCamera(yaw,angular,target,dt){
  const h=clamp(dt,0,.12);
  if(h===0)return {yaw,angular};

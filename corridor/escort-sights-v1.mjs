@@ -14,9 +14,9 @@ export const ESCORT_SIGHTS=Object.freeze([
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
 const eased=(a,b,x)=>{const u=clamp((x-a)/(b-a),0,1);return u*u*(3-2*u);};
 export const wrapEscortAngle=x=>Math.atan2(Math.sin(x),Math.cos(x));
-export function escortVista(s,x,z,guideYaw){
+export function createEscortVista(sights){return (s,x,z,guideYaw)=>{
  let out=null;
- for(const a of ESCORT_SIGHTS){
+ for(const a of sights){
   const shift=s-a.s;
   if(shift< -3.4||shift>14.1)continue;
   const weight=eased(-3.4,1.9,shift)*(1-eased(8.7,14.1,shift));
@@ -24,4 +24,5 @@ export function escortVista(s,x,z,guideYaw){
   return {...a,weight,yaw,focus:guideYaw+clamp(wrapEscortAngle(yaw-guideYaw),-.36,.36)*weight};
  }
  return out;
-}
+};}
+export const escortVista=createEscortVista(ESCORT_SIGHTS);

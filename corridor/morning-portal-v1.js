@@ -13,11 +13,12 @@
   const raw=source.dataset.position;if(!raw)return;
   const [x,z,yaw]=raw.split(',').map(Number);
   const blocked=Boolean(document.querySelector('dialog[open]'))||window.PTPalaceMap?.isOpen===true;
-  canOpen=allowed&&!traveling&&!blocked&&Math.abs(x-xHall)<1.17&&z>zHall+.18&&z<zHall+2.18&&Math.cos(yaw)>.25;
+  const escorted=visited||window.PTMorningEscort?.canEnter()===true;
+  canOpen=allowed&&escorted&&!traveling&&!blocked&&Math.abs(x-xHall)<1.17&&z>zHall+.18&&z<zHall+2.18&&Math.cos(yaw)>.25;
   button.hidden=!canOpen;
-  goal.hidden=!allowed||visited||blocked||traveling||canOpen;
+  goal.hidden=!allowed||visited||blocked||traveling||canOpen||window.PTMorningEscort?.active()===true;
   if(goal.hidden)return;
-  const note=z>-110?'Через двор младших наложниц и боковой проход — во двор сопровождения.':
+  const note=!escorted?'Минь Минь ждёт у двери покоев Шин Хе.':z>-110?'Через двор младших наложниц и боковой проход — во двор сопровождения.':
      z>-141&&x<289?'Через восточные ворота двора сопровождения — на Длинную восточную улицу.':
      x>=282&&z>-187?'По Длинной восточной улице на север, до ворот Чэнцянь-гуна.':
      x>=282?'Чэнцянь-гун — слева от улицы. Войди в его передний двор.':
@@ -32,7 +33,7 @@
  }
  button.addEventListener('click',enter);
  addEventListener('keydown',e=>{if(e.code==='KeyE'&&!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey)enter(e);});
- new MutationObserver(refresh).observe(source,{attributes:true,attributeFilter:['data-position']});
+ new MutationObserver(refresh).observe(source,{attributes:true,attributeFilter:['data-position','data-escort-stage']});
  addEventListener('pageshow',()=>{traveling=false;refresh();});
  refresh();
 })();

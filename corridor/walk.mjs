@@ -41,6 +41,7 @@ import {koiLane} from './koi-varieties-v1.mjs';
 import {addFirstPondLife,addGardenPondLife,pondSaveFallback} from './pond-v1.mjs';
 import {attachEscort} from './escort-scene-v1.mjs';
 import {readEscort,approachEscortCamera} from './escort-route-v1.mjs';
+import {morningEscort,morningLook,morningPath} from './morning-escort-v1.mjs';
 
 const $=id=>document.getElementById(id);
 const view=$('view'), main=$('walk'), guide=$('guide'), stick=$('stick'), label=$('portal'), enter=$('enter');
@@ -1436,6 +1437,15 @@ function start(){
  let {x,z,yaw}=palace.route.spawn,pitch=-.037,upper=false,joyX=0,joyY=0,last=0,look=null,stickId=null,near=false,hintTime=0;
  const progress=window.PTASHKA_PROGRESS,query=new URLSearchParams(location.search),saved=progress?.read();
  const morningPreview=query.get('morning-visit')==='preview';
+ let previewSpot=null,previewReady=false,previewHallDone=false;
+ if(morningPreview)try{
+  previewSpot=JSON.parse(sessionStorage.getItem('ptashka-morning-preview-position')||'null');
+  previewReady=sessionStorage.getItem('ptashka-morning-preview-ready')==='1';
+  previewHallDone=JSON.parse(sessionStorage.getItem('ptashka-lady-hall-preview-v1')||'null')?.done===true;
+ }catch{}
+ const carryMorning=morningEscort.readEscort((morningPreview?previewSpot:saved?.walk)?.morningEscort);
+ const morningReady=morningPreview?previewReady&&!previewHallDone:
+  saved?.quarters?.firstNight?.phase==='complete'&&saved?.quarters?.outfit==='visit'&&!saved?.ladyHall?.done;
  const guardPreview=query.get('preview')?.startsWith('guard-');
  const plantingPreview=query.get('preview')==='planting';
  const patioPreview=plantingPreview||finishPreview||guardPreview||query.get('preview')==='patrol'||query.get('preview')==='ring'||query.get('preview')==='umen'||query.get('preview')==='ladies'||query.get('preview')==='service'||query.get('preview')==='carving'||query.get('preview')==='formal'||query.get('preview')==='palace';
@@ -1480,7 +1490,7 @@ function start(){
  if(morningPreview){
   const atGate=query.get('from')==='hall';
   [x,z,yaw]=atGate?[262,-203.6,Math.PI]:[254.48,-105.65,Math.PI];
-  try{const pos=sessionStorage.getItem('ptashka-morning-preview-position');const row=JSON.parse(pos);if(!atGate&&row&&[row.x,row.z,row.yaw,row.pitch].every(Number.isFinite)&&walkable(row.x,row.z,false)){({x,z,yaw,pitch}=row);}}catch{}
+  if(!atGate&&previewSpot&&[previewSpot.x,previewSpot.z,previewSpot.yaw,previewSpot.pitch].every(Number.isFinite)&&walkable(previewSpot.x,previewSpot.z,false)){({x,z,yaw,pitch}=previewSpot);}
  }
  if(!patioPreview&&!escortPreview&&!morningPreview&&query.get('from')!=='cabinet'&&(query.get('resume')==='1'||saved?.active==='walk')){
   const w=saved?.walk;
@@ -1488,16 +1498,17 @@ function start(){
   const point=w&&(juniorSaveFallback(w)||(walkable(w.x,w.z,savedUpper)?w:(recoverLadiesPoint(grounds.ladies,w,(x,z)=>walkable(x,z,false))??recoverServicePoint(grounds.service,w,(x,z)=>walkable(x,z,false))??safeRitualPoint(grounds.formal.ritual,w,(x,z)=>walkable(x,z,false))??recoverResidential(grounds.residential,w,(x,z)=>walkable(x,z,false))??pondSaveFallback(w.x,w.z,W))));
   if(point&&walkable(point.x,point.z,point===w&&savedUpper)){x=point.x;z=point.z;upper=point===w&&savedUpper;yaw=point.yaw??w.yaw;pitch=Math.max(-.62,Math.min(.59,point.pitch??w.pitch));}
  }
- let escort=null,escortAngular=0,escortHandLookUntil=0;
+ let escort=null,escortKind=null,escortAngular=0,escortHandLookUntil=0;
  let walkClaimed=false,nextSave=0,snapshot='';
  function storeWalk(claim=false){
+  const morningState=escortKind==='morning'?escort?.snapshot():carryMorning;
   if(morningPreview){
-   try{sessionStorage.setItem('ptashka-morning-preview-position',JSON.stringify({x,z,yaw,pitch}));}catch{}
+   try{sessionStorage.setItem('ptashka-morning-preview-position',JSON.stringify({x,z,yaw,pitch,morningEscort:morningState}));}catch{}
    return;
   }
   if(patioPreview||escortPreview)return;
-  const storyState=escort?.snapshot()??(carryEscort?.done?carryEscort:null);
-  const spot={x:+x.toFixed(5),z:+z.toFixed(5),yaw:+Math.atan2(Math.sin(yaw),Math.cos(yaw)).toFixed(5),pitch:+pitch.toFixed(5),layer:upper?'wall':'ground',label:$('place').textContent,...(storyState?{escort:storyState}:{})};
+  const storyState=escortKind==='evening'?escort?.snapshot():carryEscort;
+  const spot={x:+x.toFixed(5),z:+z.toFixed(5),yaw:+Math.atan2(Math.sin(yaw),Math.cos(yaw)).toFixed(5),pitch:+pitch.toFixed(5),layer:upper?'wall':'ground',label:$('place').textContent,...(storyState?{escort:storyState}:{}),...(morningState?{morningEscort:morningState}:{})};
   const json=JSON.stringify(spot);
   if(!claim&&(!walkClaimed||snapshot===json))return;
   if(progress?.save('walk',spot,{claim})){snapshot=json;walkClaimed=true;}
@@ -1523,10 +1534,25 @@ function start(){
  });
  addEventListener('keyup',e=>keys.delete(e.code));
  const hideInput=()=>{keys.clear();velocity.set(0,0);look=null;stickId=null;joyX=joyY=0;stick.style.setProperty('--jx','0px');stick.style.setProperty('--jy','0px');view.classList.remove('grabbing');};
- if(wantsEscort&&!patioPreview&&!morningPreview){
-   escort=attachEscort({scene,main,state:escortPreview||query.get('from')==='cabinet'?null:carryEscort,preview:escortPreview,
+ if(wantsEscort&&!patioPreview&&!morningPreview&&!morningReady){
+   escortKind='evening';escort=attachEscort({scene,main,state:escortPreview||query.get('from')==='cabinet'?null:carryEscort,preview:escortPreview,
     terrain:terrainElevation,save:()=>storeWalk(true),stop:hideInput,light:(x,z)=>finish.tone(Math.round(x*2)/2,Math.round(z*2)/2)});
    window.PTStoryEscort=Object.freeze({preview:escortPreview,canEnter:escort.canEnter});
+ }
+ const canMeetMorning=morningReady&&!patioPreview&&!escortPreview&&query.get('start')!=='umen';
+ if(canMeetMorning){
+  window.PTMorningEscort=Object.freeze({active:()=>escortKind==='morning'&&escort?.active()===true,
+   canEnter:()=>escortKind==='morning'?escort.canEnter():carryMorning?.done===true});
+ }
+ function startMorningIfNear(){
+  if(!canMeetMorning||escort)return;
+  const [x0,z0]=morningPath[0];
+  if(!carryMorning&&Math.hypot(x-x0,z-z0)>2.25)return;
+  escortKind='morning';
+  if(!carryMorning){yaw=Math.atan2(x-x0+1.6,z-z0-.68);pitch=-.022;}
+  escort=attachEscort({scene,main,state:carryMorning,preview:morningPreview,
+   terrain:terrainElevation,save:()=>storeWalk(true),stop:hideInput,light:(x,z)=>finish.tone(Math.round(x*2)/2,Math.round(z*2)/2),
+   kind:'morning',route:morningEscort,lookAt:morningLook,startOffset:[-1.6,.68],pathLabel:'Дорога на утренний поклон'});
  }
 
  addEventListener('blur',()=>{storeWalk();hideInput();});document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden){storeWalk();hideInput();}});
@@ -1599,6 +1625,7 @@ function start(){
   options:region=>jumps.filter(j=>j.region===region).map(({id,label,x,z})=>({id,label,x,z})),
   async go(region,id){
    const jump=jumps.find(j=>j.region===region&&j.id===id);
+   if(window.PTMorningEscort?.active()){announce.textContent='Сначала закончите дорогу с Минь Минь.';return false;}
    if(!jump||traveling||!walkable(jump.x,jump.z,jump.wall)||!cleanLanding(jump.x,jump.z,jump.wall))return false;
    traveling=true;escort?.manual();hideInput();announce.textContent='';
    try{
@@ -1619,6 +1646,7 @@ function start(){
   requestAnimationFrame(frame);
   if(document.hidden){last=0;return;}
   const dt=last?Math.min((t-last)/1000,.12):0;last=t;
+  startMorningIfNear();
   if(!guide.open&&!traveling&&!window.PTPalaceMap?.isOpen){
    yaw+=(Number(keys.has('ArrowLeft'))-Number(keys.has('ArrowRight')))*dt*1.68;
    const f=Number(keys.has('KeyW')||keys.has('ArrowUp'))-Number(keys.has('KeyS')||keys.has('ArrowDown'))-joyY;
