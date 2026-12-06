@@ -1,0 +1,22 @@
+#story-escort{position:absolute;z-index:7;color:#f5e1c0;font:14px/1.43 system-ui,sans-serif;pointer-events:none}
+#story-escort[hidden]{display:none}
+#story-escort[data-mode="dialogue"]{left:50%;bottom:max(28px,env(safe-area-inset-bottom));width:min(640px,calc(100% - 190px));transform:translateX(-50%)}
+.story-dialog{display:grid;grid-template-columns:104px 1fr;gap:15px;align-items:stretch;padding:13px;border:1px solid #aa855c;border-radius:12px;background:linear-gradient(125deg,#2c221beF,#1a1715f7);box-shadow:0 10px 32px #0007;pointer-events:auto}
+.story-face{min-height:110px;border:1px solid #816548;border-radius:7px;background:#57402d url(story/min-min-reference.webp) no-repeat right 16%;background-size:258% auto}
+.story-lines span{font-size:10px;font-weight:750;letter-spacing:.18em;color:#d0aa77}
+.story-lines h2{margin:0;color:#ffedc9;font:600 19px/1.25 Georgia,serif}
+.story-lines p{margin:5px 0 7px}.story-lines .story-reply{font-size:13px;color:#dacdbb}
+#story-escort button{touch-action:manipulation;cursor:pointer;min-height:40px;padding:7px 12px;color:#fbebcd;border:1px solid #a87e57;background:#49342a;border-radius:7px;font:650 13px/1.2 system-ui,sans-serif}
+#story-escort button:focus-visible{outline:2px solid #f5cd91;outline-offset:3px}
+#story-escort[data-mode="walk"]{left:13px;top:66px;max-width:calc(100% - 90px)}
+.story-walk{display:flex;align-items:center;gap:12px;padding:7px 9px;border-radius:8px;background:#211b16e6;border:1px solid #886d4e;pointer-events:auto}
+.story-walk small{display:block;color:#cebaa1;font-size:11px}.story-walk strong{font-size:12px}
+#story-escort[data-mode="dialogue"] .story-walk,#story-escort[data-mode="walk"] .story-dialog{display:none}
+#walk:has(#story-escort:not([hidden])[data-mode="dialogue"]) :is(#controls,#portal){visibility:hidden}
+@media(max-width:680px){
+ #story-escort[data-mode="dialogue"]{width:calc(100% - 24px);bottom:max(96px,calc(env(safe-area-inset-bottom) + 72px))}
+ .story-dialog{grid-template-columns:60px 1fr;gap:8px;padding:9px}
+ .story-face{min-height:80px;background-size:300% auto}
+ .story-lines h2{font-size:17px}
+ .story-lines p{font-size:13px}.story-lines .story-reply{font-size:12px}
+}

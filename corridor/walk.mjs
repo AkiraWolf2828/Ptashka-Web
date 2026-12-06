@@ -37,6 +37,8 @@ import {pavingRuns} from './paving-v1.mjs';
 import {school} from './pond-fish-plan-v1.mjs';
 import {koiLane} from './koi-varieties-v1.mjs';
 import {addFirstPondLife,addGardenPondLife,pondSaveFallback} from './pond-v1.mjs';
+import {attachEscort} from './escort-scene-v1.mjs';
+import {readEscort} from './escort-route-v1.mjs';
 
 const $=id=>document.getElementById(id);
 const view=$('view'), main=$('walk'), guide=$('guide'), stick=$('stick'), label=$('portal'), enter=$('enter');
@@ -52,7 +54,12 @@ if(renderer)try{start();}catch(e){$('unsupported').hidden=false;$('controls').hi
 function start(){
  const scene=new Scene();scene.background=new Color('#425064');scene.fog=new FogExp2('#425064',.0265);
  const finishQuery=new URLSearchParams(location.search),finishPreview=finishQuery.get('preview')==='finish';
- const finishPhase=finishPreview&&['day','dusk','night'].includes(finishQuery.get('light'))?finishQuery.get('light'):'day';
+ const storySaved=window.PTASHKA_PROGRESS?.read(),escortPreview=finishQuery.get('escort')==='preview',
+   carryEscort=readEscort(storySaved?.walk?.escort),
+   pastAudience=storySaved?.cabinet?.state?.audience?.phase==='released'||storySaved?.cabinet?.state?.ended===true,
+   wantsEscort=escortPreview||(finishQuery.get('from')==='cabinet'&&pastAudience&&!storySaved?.quarters&&!carryEscort?.done)||
+     (finishQuery.get('from')!=='cabinet'&&finishQuery.get('start')!=='umen'&&storySaved?.active==='walk'&&carryEscort&&!carryEscort.done);
+ const finishPhase=finishPreview&&['day','dusk','night'].includes(finishQuery.get('light'))?finishQuery.get('light'):wantsEscort?'dusk':'day';
  const camera=new PerspectiveCamera(65,1,.065,70);camera.rotation.order='YXZ';
  renderer.outputColorSpace=SRGBColorSpace;renderer.toneMapping=ACESFilmicToneMapping;renderer.toneMappingExposure=1.31;
  const litDesktop=!matchMedia('(any-pointer:coarse)').matches;
@@ -1468,16 +1475,18 @@ function start(){
   [x,z,yaw,pitch]=starts[query.get('part')]??starts.room;
  }
  if(!patioPreview&&query.get('start')==='umen'){x=162;z=514;yaw=0;}
- if(!patioPreview&&query.get('from')!=='cabinet'&&(query.get('resume')==='1'||saved?.active==='walk')){
+ if(!patioPreview&&!escortPreview&&query.get('from')!=='cabinet'&&(query.get('resume')==='1'||saved?.active==='walk')){
   const w=saved?.walk;
   const savedUpper=!!w&&(w.layer==='wall'||(w.layer==null&&legacyPatrol(w.x,w.z)))&&patrolHeight(w.x,w.z)!==null;
   const point=w&&(juniorSaveFallback(w)||(walkable(w.x,w.z,savedUpper)?w:(recoverLadiesPoint(grounds.ladies,w,(x,z)=>walkable(x,z,false))??recoverServicePoint(grounds.service,w,(x,z)=>walkable(x,z,false))??safeRitualPoint(grounds.formal.ritual,w,(x,z)=>walkable(x,z,false))??recoverResidential(grounds.residential,w,(x,z)=>walkable(x,z,false))??pondSaveFallback(w.x,w.z,W))));
   if(point&&walkable(point.x,point.z,point===w&&savedUpper)){x=point.x;z=point.z;upper=point===w&&savedUpper;yaw=point.yaw??w.yaw;pitch=Math.max(-.62,Math.min(.59,point.pitch??w.pitch));}
  }
+ let escort=null;
  let walkClaimed=false,nextSave=0,snapshot='';
  function storeWalk(claim=false){
-  if(patioPreview)return;
-  const spot={x:+x.toFixed(5),z:+z.toFixed(5),yaw:+Math.atan2(Math.sin(yaw),Math.cos(yaw)).toFixed(5),pitch:+pitch.toFixed(5),layer:upper?'wall':'ground',label:$('place').textContent};
+  if(patioPreview||escortPreview)return;
+  const storyState=escort?.snapshot()??(carryEscort?.done?carryEscort:null);
+  const spot={x:+x.toFixed(5),z:+z.toFixed(5),yaw:+Math.atan2(Math.sin(yaw),Math.cos(yaw)).toFixed(5),pitch:+pitch.toFixed(5),layer:upper?'wall':'ground',label:$('place').textContent,...(storyState?{escort:storyState}:{})};
   const json=JSON.stringify(spot);
   if(!claim&&(!walkClaimed||snapshot===json))return;
   if(progress?.save('walk',spot,{claim})){snapshot=json;walkClaimed=true;}
@@ -1499,10 +1508,17 @@ function start(){
  addEventListener('keydown',e=>{
   if(guide.open||traveling||window.PTPalaceMap?.isOpen||e.altKey||e.ctrlKey||e.metaKey)return;
   if(e.code==='KeyE'&&!e.repeat)goCabinet();
-  if(moveKeys.includes(e.code)){e.preventDefault();keys.add(e.code);hint();}
+  if(moveKeys.includes(e.code)){e.preventDefault();escort?.manual();keys.add(e.code);hint();}
  });
  addEventListener('keyup',e=>keys.delete(e.code));
  const hideInput=()=>{keys.clear();velocity.set(0,0);look=null;stickId=null;joyX=joyY=0;stick.style.setProperty('--jx','0px');stick.style.setProperty('--jy','0px');view.classList.remove('grabbing');};
+ if(wantsEscort&&!patioPreview){
+   escort=attachEscort({scene,main,state:escortPreview||query.get('from')==='cabinet'?null:carryEscort,preview:escortPreview,
+    terrain:terrainElevation,save:()=>storeWalk(true),stop:hideInput,light:(x,z)=>finish.tone(Math.round(x*2)/2,Math.round(z*2)/2),
+    room:()=>{const door=shinWing.gates.find(g=>g.id==='shinRoom');if(door&&Math.hypot(x-door.x,z-door.z)<1.9){yaw=0;pitch=-.045;}}});
+   window.PTStoryEscort=Object.freeze({preview:escortPreview,canEnter:escort.canEnter});
+ }
+
  addEventListener('blur',()=>{storeWalk();hideInput();});document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden){storeWalk();hideInput();}});
  view.addEventListener('pointerdown',e=>{
   if(e.button!==0||look)return;
@@ -1523,7 +1539,7 @@ function start(){
   if(m<dead)joyX=joyY=0;else{const s=(m-dead)/(m*(1-dead));joyX=jx*s;joyY=jy*s;}
   stick.style.setProperty('--jx',jx*R+'px');stick.style.setProperty('--jy',jy*R+'px');
  }
- stick.addEventListener('pointerdown',e=>{if(stickId!==null)return;stickId=e.pointerId;stick.setPointerCapture(e.pointerId);adjust(e);hint();});
+ stick.addEventListener('pointerdown',e=>{if(stickId!==null)return;escort?.manual();stickId=e.pointerId;stick.setPointerCapture(e.pointerId);adjust(e);hint();});
  stick.addEventListener('pointermove',e=>{if(stickId===e.pointerId)adjust(e);});
  for(const k of ['pointerup','pointercancel','lostpointercapture'])stick.addEventListener(k,e=>{
   if(stickId!==e.pointerId)return;
@@ -1536,7 +1552,7 @@ function start(){
  function ui(){
   const q=palace.portals.cabinetDoor;
   const d=Math.hypot(x-q.at[0],z-q.at[2]);
-  near=d<2.10 && (Math.cos(yaw)<-.22||z>8.38);
+  near=!escort?.active()&&d<2.10&&(Math.cos(yaw)<-.22||z>8.38);
   const extension=shinWingAt(x,z)||imperialAt(x,z)||(x>89.21?sideGalleryAt(x,z):null)||(x>64.38?eastGardenAt(x,z):null)||(z<-44.28?gardenAt(x,z):null)||(z<-24.62?northResidenceAt(x,z):null)||(x>34.54?residenceAt(x,z):null);
   const patch=extension||(x>10.23?courtyardAt(x,z):null);
   const closeToOriginal=(Math.abs(x)<2.06&&z>=-15.15&&z<=9.44)||(x>=-2.05&&x<=10.25&&z>=-15.05&&z<=-10.95);
@@ -1573,7 +1589,7 @@ function start(){
   async go(region,id){
    const jump=jumps.find(j=>j.region===region&&j.id===id);
    if(!jump||traveling||!walkable(jump.x,jump.z,jump.wall)||!cleanLanding(jump.x,jump.z,jump.wall))return false;
-   traveling=true;hideInput();announce.textContent='';
+   traveling=true;escort?.manual();hideInput();announce.textContent='';
    try{
     screen?.classList.add('crossing');
     if(!reduced)await new Promise(r=>setTimeout(r,150));
@@ -1599,6 +1615,15 @@ function start(){
    desired.set(s,f);if(desired.lengthSq()>1)desired.normalize();
    fwdV.set(-Math.sin(yaw),-Math.cos(yaw));
    target.set(fwdV.x*desired.y+Math.cos(yaw)*desired.x,fwdV.y*desired.y-Math.sin(yaw)*desired.x).multiplyScalar(walkingSpeed(keys.has('ShiftLeft')||keys.has('ShiftRight'),Math.hypot(joyX,joyY)));
+   const storyIntent=escort?.intent(x,z);
+   if(storyIntent){
+    const dx=storyIntent.x-x,dz=storyIntent.z-z;
+    target.set(dx*storyIntent.pace,dz*storyIntent.pace);
+    const turn=Math.atan2(-dx,-dz),delta=Math.atan2(Math.sin(turn-yaw),Math.cos(turn-yaw));
+    if(Math.hypot(dx,dz)>.14)yaw+=delta*Math.min(1,dt*6.4);
+    pitch+=(-.025-pitch)*Math.min(1,dt*5);
+    desired.set(0,1);
+   }
    // Integrate small time slices for smooth acceleration and consistent wall
    // collision at lower frame rates. Walking never changes eye height or tilt.
    tickRouteDoors(x,z,dt);
@@ -1618,6 +1643,7 @@ function start(){
     }else if(t>=nextSave){nextSave=t+800;storeWalk();}
    }
   }
+  escort?.tick(x,z,camera,dt,t);
   planting.tick(x,z,camera.far);
   for(const [mesh,phase,halo] of independent){
    const f=reduced?0:Math.sin(t*.0029+phase)*.010+Math.sin(t*.0057+phase)*.005;
