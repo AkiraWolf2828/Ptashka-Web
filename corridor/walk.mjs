@@ -7,6 +7,7 @@ import {makeGuardClearance} from './guard-distance-v1.mjs';
 import {galleryCover,legacyCovered} from './gallery-cover-v1.mjs';
 import {recoverResidential} from './residential-blocks-v1.mjs';
 import {safeRitualPoint} from './formal-v1.mjs';
+import {artDaylight} from './imperial-axis-art-v1.mjs';
 import {artCourtRoof,createArtCourtMaterials} from './art-court-materials-v1.mjs';
 import {makeCourtGallery} from './court-gallery-v1.mjs';
 import {makeLadiesGalleryStyle} from './ladies-gallery-v1.mjs';
@@ -64,7 +65,7 @@ function start(){
    pastAudience=storySaved?.cabinet?.state?.audience?.phase==='released'||storySaved?.cabinet?.state?.ended===true,
    wantsEscort=escortPreview||(finishQuery.get('from')==='cabinet'&&pastAudience&&!storySaved?.quarters&&!carryEscort?.done)||
      (finishQuery.get('from')!=='cabinet'&&finishQuery.get('start')!=='umen'&&storySaved?.active==='walk'&&carryEscort&&!carryEscort.done);
- const finishPhase=finishPreview&&['day','dusk','night'].includes(finishQuery.get('light'))?finishQuery.get('light'):wantsEscort?'dusk':'day';
+ const finishPhase=finishPreview&&['day','dawn','dusk','night'].includes(finishQuery.get('light'))?finishQuery.get('light'):wantsEscort?'dusk':artDaylight(storySaved)??'day';
  const camera=new PerspectiveCamera(65,1,.065,70);camera.rotation.order='YXZ';
  renderer.outputColorSpace=SRGBColorSpace;renderer.toneMapping=ACESFilmicToneMapping;renderer.toneMappingExposure=1.31;
  const litDesktop=!matchMedia('(any-pointer:coarse)').matches;
@@ -923,6 +924,26 @@ function start(){
  }
  for(const zz of [cb.z0+.011,cb.z1-.011])
   fenceRail(cb.x0+.08,zz,cb.x1-.08,zz,{bridge:true,height:.73,finish:archHeight});
+ // Stone floral panels follow the bridge's real curve, inside the rail
+ // posts. Reflection patches are a single batch over water, not lights.
+ const bridgeCarving=courtGallery.style('chamber-garden').relief;
+ for(const z of [cb.z0+.008,cb.z1-.008])for(let q=0;q<7;q++){
+  const x=cb.x0+(q+1.12)*(cb.x1-cb.x0)/8.45,y=archHeight(x);
+  block(x,y+.378,z,.66,.29,.47,paleStone,0,bridgeCarving);
+ }
+ if(finishPhase==='night'){
+  const positions=[],uvs=[],tri=[];
+  for(const [x,z,w,d] of [[48.20,-59.87,.30,.73],[50.97,-59.88,.37,1.10],[49.1,-63.72,.38,1.6],[51.1,-63.55,.27,.87],[48.34,-62.96,.28,.59]]){
+   const t=positions.length/3,h=-.090;
+   positions.push(x-w,h,z-d,x-w,h,z+d,x+w,h,z-d,x+w,h,z+d);
+   uvs.push(0,0,0,1,1,0,1,1);tri.push(t,t+1,t+2,t+1,t+3,t+2);
+  }
+  const geo=new BufferGeometry();
+  geo.setAttribute('position',new Float32BufferAttribute(positions,3));
+  geo.setAttribute('uv',new Float32BufferAttribute(uvs,2));geo.setIndex(tri);
+  const gleam=new Mesh(geo,new MeshBasicMaterial({map:glow,color:'#ffb56f',opacity:.34,transparent:true,depthWrite:false,blending:AdditiveBlending}));
+  gleam.renderOrder=3;scene.add(gleam);
+ }
  const turf=new Shape();
  turf.moveTo(G.x0,-G.z0);turf.lineTo(G.x1,-G.z0);turf.lineTo(G.x1,-G.z1);turf.lineTo(G.x0,-G.z1);turf.closePath();
  const hole=new Path();hole.absellipse(pond.x,-pond.z,pond.rx+.08,pond.rz+.08,0,Math.PI*2,true);

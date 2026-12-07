@@ -29,6 +29,13 @@ export function createArtCourtMaterials(surface){
    c.fillRect(rand(n,1)*640,rand(n,2)*384,rand(n,3)*2+.35,1.3);
   }
  });
+ const imperialCeramic=sheet(640,384,c=>{
+  c.drawImage(ceramic.image,0,0);
+  c.globalCompositeOperation='color';
+  c.fillStyle='#be843c';c.fillRect(0,0,640,384);
+  c.globalCompositeOperation='screen';
+  c.fillStyle='#9e682730';c.fillRect(0,0,640,384);
+ });
  const lattice=sheet(320,416,c=>{
   const g=c.createLinearGradient(0,0,320,416);
   g.addColorStop(0,'#a4aaa8');g.addColorStop(.52,'#d1c9b8');g.addColorStop(1,'#858983');
@@ -60,6 +67,7 @@ export function createArtCourtMaterials(surface){
  });
  return {
   roof:surface('#c5d0d5',ceramic,.68,.095),
+  royal:{roof:surface('#f0d496',imperialCeramic,.65,.105),ridge:surface('#987442',null,.72,.09)},
   ridge:surface('#394449',null,.70,.08),
   window:surface('#e3d3c4',lattice,.86,0,{emissive:'#5c5246',emissiveIntensity:.13}),
   slabs:surface('#aab7bf',slate,.75,.05),
@@ -68,7 +76,7 @@ export function createArtCourtMaterials(surface){
 
 // In the courtyard and the gallery toward Shin Hye, the tiled slope is a
 // single swept piece. Its profile and cap stay aligned at both ends.
-export function artCourtRoof(draw,box,cyl,m,wood,x,z,w,d,y,rise){
+export function artCourtRoof(draw,box,cyl,m,wood,x,z,w,d,y,rise,options={}){
  const v=[],uv=[],ii=[],lip=[],li=[],lu=[],half=d*.5+.64,n=16,k=12;
  const p=(u,t,drop=0)=>{
   const q=Math.abs(t),halfWidth=w*.5+.57-.29*(1-q);
@@ -94,11 +102,21 @@ export function artCourtRoof(draw,box,cyl,m,wood,x,z,w,d,y,rise){
   li.push(start,start+2,start+1,start+1,start+2,start+3,start,start+1,start+2,start+1,start+3,start+2);
  }
  draw(lip,li,wood,lu);
+ if(options.gable)for(const side of [-1,1]){
+  let gp=[],indices=[],uv=[];
+  const X=x+side*(w*.5-.045),edge=d*.5-.035;
+  for(let j=0;j<=n;j++){
+   const t=(2*j/n-1)*edge/half,Z=z+t*half,H=p(side,t,.168)[1],i=2*j;
+   gp.push(X,y-.19,Z,X,H,Z);uv.push(Z*.56,y*.64,Z*.56,H*.64);
+   if(j)indices.push(...(side<0?[i-2,i-1,i,i,i-1,i+1]:[i-2,i,i-1,i,i+1,i-1]));
+  }
+  draw(gp,indices,options.gable,uv,true);
+ }
  box(x,y+rise+.092,z,w+.70,.16,.22,m.ridge);
  for(const side of [-1,1]){
   const h=y+rise+.15,u=x+side*(w*.5+.24);
   cyl(u,h,z,.112,.12,m.ridge);
-  const n=Math.max(9,Math.ceil((w+1.04)/.28));
+  const n=Math.max(9,Math.min(190,Math.ceil((w+1.04)/(w>24?.46:.28))));
   for(let i=0;i<n;i++){
    const [px,py,pz]=p((i+.5)*2/n-1,side);
    box(px,py-.025,pz,.080,.069,.075,m.ridge);

@@ -6,6 +6,7 @@ import {courtGalleryTheme,courtGallerySections} from './court-gallery-v1.mjs';
 import {hallFront,LADY_HALL_PORTAL,LADY_HALL_VISTA,LADY_COURT_GATE} from './hall-fronts-v1.mjs';
 import {buildVarietyWood} from './planting-study-core.mjs';
 import {attachGardenOrnament} from './garden-botanical-detail-v1.mjs';
+import {AXIS_ROOFS,UMEN_LIONS,carvedGuardian,goldenBridgeLift} from './imperial-axis-art-v1.mjs';
 import {artCourtRoof} from './art-court-materials-v1.mjs';
 import {pavingRuns} from './paving-v1.mjs';
 import {BufferGeometry,DoubleSide,Float32BufferAttribute,Group} from 'three';
@@ -15,6 +16,11 @@ export function renderGrounds(d){
  const earth=surface('#8a8167',meadowMap,1,0,{emissive:'#5c5941',emissiveIntensity:.23});
  const grass=surface('#899a70',meadowMap,1,0,{emissive:'#485438',emissiveIntensity:.30});
  const paving=pavingMat;
+ const ceremonySlab=surface('#c1c2b8',artCourt.slabs.map,.85,.025);
+ const courtRidge=surface('#a77c49',wood,.64,.105);
+ const royalVermilion=surface('#ac5140',wood,.70,.065,{emissive:'#5c3127',emissiveIntensity:.13});
+ const royalWood=surface('#51372e',wood,.72,.055);
+ const royalScreen=surface('#baa995',artCourt.window.map,.87,0,{emissive:'#534538',emissiveIntensity:.12});
  const foot=surface('#aa9f89',stone,.89),limestone=surface('#d0c3a6',stone,.86);
  const wallEarth=surface('#874e42',stone,.96),panel=surface('#9b5643',wood,.80,0,{emissive:'#6d382d',emissiveIntensity:.19}),post=surface('#bb674a',wood,.76);
  const tile=surface('#534731',stone,.86),eave=surface('#8e7042',wood,.72);
@@ -55,6 +61,10 @@ export function renderGrounds(d){
  }
  tiles(sortedPaving,[],-.008,paving);
  tiles(grounds.formal.paving,openHoles,-.009,forecourtStone);
+ // Draw a pale ceremonial ribbon from the actual south threshold to the
+ // bridge landings. The five channels and step profiles are unchanged.
+ tiles([{x0:154.6,z0:464,x1:169.4,z1:513.8},{x0:155.0,z0:527.4,x1:169.0,z1:542.8}],openHoles,.012,ceremonySlab);
+ tiles([{x0:153.55,z0:401.25,x1:170.45,z1:435.0}],openHoles,.012,ceremonySlab);
  // Cool rectangular stone at the hall exit, instead of the generic ochre yard.
  const cv=LADY_HALL_VISTA,slabColors=['#a2afb3','#b2babc','#939fa8'].map((c,i)=>i===1?artCourt.slabs:surface(c,artCourt.slabs.map,.78,.045));
  const amberWood=surface('#794332',wood,.61,.09,{emissive:'#392721',emissiveIntensity:.13});
@@ -347,7 +357,7 @@ export function renderGrounds(d){
   if(tower){box(x,3.36,z,w,6.73,d,wallEarth);box(x,.45,z,w+.32,.91,d+.32,foot);continue;}
   const central=r.id==='outer-middle',north=r.id==='outer-north',south=r.id==='outer-south';
   const h=central?5.8:north?7.4:r.monument?9.8:royal?5.1:tower?5:3.34;
-  const front=hallFront(r),bayCount=front.bays,artHall=front.live||front.through;
+  const front=hallFront(r),bayCount=front.bays,artHall=front.live||front.through,onAxis=AXIS_ROOFS.has(r.id)||central;
   if(front.live){
    // Cut the entrance through the podium and facing, not a door decal on a wall.
    const wing=(w+1.56-3.04)*.5, wallWing=(w-.95-3.04)*.5;
@@ -392,11 +402,16 @@ export function renderGrounds(d){
    const zz=z+s*d*.497,spacing=(w-.8)/bayCount;
    for(let i=0;i<=bayCount;i++){
     const u=x+(i-bayCount*.5)*spacing;
-    cyl(u,ys+h*.49,zz,royal?.25:artHall?.174:.14,h,artHall?amberWood:post);
+    cyl(u,ys+h*.49,zz,royal?.25:artHall?.174:.14,h,artHall?amberWood:onAxis?royalVermilion:post);
     box(u,ys+.16,zz,.52,.31,.52,limestone);
     if(artHall){
      cyl(u,ys+.32,zz,.197,.09,limestoneShade);cyl(u,ys+h-.13,zz,.186,.06,gild);
      box(u,ys+h-.24,zz,.36,.19,.36,darkLacquer);
+    }
+    if(onAxis){
+     cyl(u,ys+.35,zz,.33,.15,foot);
+     cyl(u,ys+h-.38,zz,.28,.13,courtRidge);
+     box(u,ys+h-.25,zz,.78,.28,.68,royalWood);
     }
     if(i===bayCount)continue;
     const mx=u+spacing*.5;
@@ -407,6 +422,15 @@ export function renderGrounds(d){
      box(mx,ys+h*.611,f+s*.077,spacing-.65,h*.40,.038,artCourt.window);
      box(mx,ys+h*.323,f+s*.075,spacing-.57,.095,.102,gild);
      box(mx,ys+h*.246,f+s*.042,spacing-.55,.20,.095,amberWood);
+     continue;
+    }
+    if(onAxis){
+     const f=zz+s*.122;
+     box(mx,ys+h*.475,f,spacing-.54,h*.78,.14,royalWood);
+     box(mx,ys+h*.597,f+s*.080,spacing-.71,h*.46,.058,royalScreen);
+     for(const q of [-1,1])box(mx+q*spacing*.152,ys+h*.597,f+s*.127,.093,h*.46,.076,royalVermilion);
+     box(mx,ys+h*.19,f+s*.083,spacing-.73,h*.20,.050,royalVermilion);
+     for(const y of [.29,.36,.83])box(mx,ys+h*y,f+s*.127,spacing-.52,.075,.09,courtRidge);
      continue;
     }
     box(mx,ys+h*.56,zz-s*.10,spacing-.47,h*.59,.16,screen);
@@ -453,12 +477,18 @@ export function renderGrounds(d){
    for(const s of [-1,1]){box(x,yy-.03,z+s*d*.527,w*1.065,.16,.28,eave);box(x+s*w*.527,yy-.03,z,.28,.16,d*1.065,eave);}
    cyl(x,yy+4.22,z,.27,.39,eave);cyl(x,yy+4.49,z,.13,.20,roofGold);
   }else{
-   if(artHall)artCourtRoof(meshPaving,box,cyl,artCourt,darkLacquer,x,z,w,d,ys+h+.03,front.through?1.13:1.55);
+   if(r.id==='west-culture:principal')artCourtRoof(meshPaving,box,cyl,artCourt.royal,courtRidge,x,z,w,d,ys+h+.12,4.07,{gable:panel});
+   else if(r.id==='east-culture:principal')artCourtRoof(meshPaving,box,cyl,artCourt,darkLacquer,x,z,w,d,ys+h+.12,4.07,{gable:panel});
+   else if(AXIS_ROOFS.has(r.id))artCourtRoof(meshPaving,box,cyl,artCourt.royal,courtRidge,x,z,w,d,ys+h+.12,north?3.48:4.4,{gable:panel});
+   else if(artHall)artCourtRoof(meshPaving,box,cyl,artCourt,darkLacquer,x,z,w,d,ys+h+.03,front.through?1.13:1.55);
    else roof(x,z,w,d,ys+h+.12,(north?3.48:r.monument?4.4:royal?2.45:1.55),royal||tower?roofGold:r.id===LADY_HALL_VISTA.pavilion?forecourtStone:lady?bracket:tile,0,!!r.monument||lady,true);
    if(royal||tower){
     const level=ys+h+(north?3.61:r.monument?4.78:royal?1.87:1.27);
     if(r.monument)box(x,level-.92,z,w*.78,1.85,d*.68,panel);
-    roof(x,z,w*.82,d*(r.monument?.72:.62),level,north?2.57:royal?3.25:1.64,roofGold,0,!!r.monument);
+    if(r.id==='west-culture:principal')artCourtRoof(meshPaving,box,cyl,artCourt.royal,courtRidge,x,z,w,d,ys+h+.12,4.07,{gable:panel});
+   else if(r.id==='east-culture:principal')artCourtRoof(meshPaving,box,cyl,artCourt,darkLacquer,x,z,w,d,ys+h+.12,4.07,{gable:panel});
+   else if(AXIS_ROOFS.has(r.id))artCourtRoof(meshPaving,box,cyl,artCourt.royal,courtRidge,x,z,w*.82,d*.72,level,north?2.57:3.25,{gable:panel});
+    else roof(x,z,w*.82,d*(r.monument?.72:.62),level,north?2.57:royal?3.25:1.64,roofGold,0,!!r.monument);
    }
   }
   if(royal)for(let j=0;j<4;j++)box(x,base+.105+(j*.198),z+d/2+1.4-j*.26,Math.min(w*.31,23),.24+j*.15,.36,limestone);
@@ -520,6 +550,8 @@ export function renderGrounds(d){
  const archStone=surface('#98816a',stone,.93,0,{emissive:'#33261b',emissiveIntensity:.13});
  const vermilion=surface('#9e4b36',wood,.78,0,{emissive:'#57251a',emissiveIntensity:.21});
  const bronzeTrim=surface('#c59756',wood,.69);
+ const recessStone=surface('#726b5d',stone,.95),palaceRailStone=surface('#a5a096',stone,.84);
+ for(const a of UMEN_LIONS)carvedGuardian({box,block,sphere},a,limestone,palaceRailStone,recessStone);
  for(const r of grounds.walls.filter(r=>r.umen)){
   span(r.x,r.z,r.a,r.b,8.52,r.d,0,gateBrick);
   span(r.x,r.z,r.a,r.b,.64,r.d+.30,-.025,foot);
@@ -558,7 +590,24 @@ export function renderGrounds(d){
     block(x,y,z,.312,.329,.205,i===7?limestone:archStone,front?0:-Math.PI/2,boxG,0,a);
    }
    const z=g.z+(front?plane*1.027:0),x=g.x+(front?0:plane*1.03);
-   for(const off of [-2.4,2.4]){
+   if(g.id==='south-gate'){
+    // Timber and warm suspended fittings frame the old stone arch. This
+    // dressing never enters the clear span or touches the moving leaves.
+    const gz=g.z+s*(d*.5+.214),um=surface('#713325',wood,.64,.065),cut=surface('#684932',wood,.75);
+    for(const q of [-1,1]){
+     const px=g.x+q*2.74;
+     box(px,.26,gz,.96,.48,.53,limestone);
+     box(px,2.86,gz,.51,4.76,.29,um);
+     box(px,4.97,gz,.79,.48,.44,cut);
+     box(px,5.21,gz,.83,.082,.48,bronzeTrim);
+     for(const i of [1.01,2.5,4.67])box(px,i,gz,.555,.090,.34,bronzeTrim);
+     box(g.x+q*2.31,4.79,gz+s*.27,.57,.13,.56,cut);
+     galleryLamp(g.x+q*2.31,gz+s*.50,4.78);
+    }
+    box(g.x,5.32,gz,5.99,.29,.45,um);
+    box(g.x,5.48,gz,6.12,.071,.48,bronzeTrim);
+    box(g.x,5.20,gz+s*.245,5.92,.082,.07,bronzeTrim);
+   }else for(const off of [-2.4,2.4]){
     box(x+(front?off:0),3.49,z+(front?0:off),.35,.48,.35,paper);
     box(x+(front?off:0),3.77,z+(front?0:off),.46,.079,.46,eave);
    }
@@ -590,10 +639,11 @@ export function renderGrounds(d){
     box(j,y+h-.815,k,.37,.09,.38,eave,angle);
    }
   }
-  roof(x,z,w,d,y+h+.31,main?2.36:1.55,roofGold,angle,true);
+  if(main)artCourtRoof(meshPaving,box,cyl,artCourt.royal,courtRidge,x,z,w,d,y+h+.31,2.36,{gable:panel});
+  else roof(x,z,w,d,y+h+.31,1.55,roofGold,angle,true);
   if(main){
    box(x,y+h+1.66,z,w*.82,1.68,d*.66,panel,angle);
-   roof(x,z,w*.88,d*.73,y+h+2.42,2.19,roofGold,angle,true);
+   artCourtRoof(meshPaving,box,cyl,artCourt.royal,courtRidge,x,z,w*.88,d*.73,y+h+2.42,2.19,{gable:panel});
    const [a,b]=at(0,d*.47);
    box(a,y+h-.52,b,4,.83,.31,bracket,angle);
    box(a,y+h-.52,b+.17,3.44,.52,.06,bronzeTrim,angle);
@@ -634,7 +684,7 @@ export function renderGrounds(d){
   shutGate(g.x,g.z,angle,g.connected,{id:g.id,label:g.label,requires:g.requires||[]});
   if(g.id==='taihe-gate'||g.id==='inner-gate'){
    box(g.x,4.52,g.z,23.5,.27,5.6,eave);
-   roof(g.x,g.z,22.9,5.0,4.68,1.85,roofGold);
+   artCourtRoof(meshPaving,box,cyl,artCourt.royal,courtRidge,g.x,g.z,22.9,5.0,4.68,1.85,{gable:panel});
    for(const k of [-9,-5,5,9]){
     cyl(g.x+k,2.24,g.z-1.48,.18,4.43,post);
     box(g.x+k,3.55,g.z-1.50,.38,.48,.37,paper);
@@ -855,23 +905,48 @@ export function renderGrounds(d){
   }
   span(x,z,a,b,.095,.24,.68,limestone);
  }
+ function whiteBridge(b){
+  const n=32,v=[],idx=[],sideV=[],sideIdx=[],uv=[],sideUV=[];
+  const h=z=>goldenBridgeLift(b,z),D=b.z1-b.z0,w=b.x1-b.x0;
+  for(let i=0;i<=n;i++){
+   const z=b.z0+D*i/n,y=h(z),left=b.x0,right=b.x1;
+   v.push(left,y+.025,z,right,y+.025,z);uv.push(left/4.24,-z/4.24,right/4.24,-z/4.24);
+   for(const x of [left,right]){sideV.push(x,y+.024,z,x,y-.275,z);sideUV.push(z*.34,y*.61,z*.34,(y-.275)*.61);}
+   if(i){const j=2*i,k=4*i;
+    idx.push(j-2,j,j-1,j-1,j,j+1);
+    sideIdx.push(k-4,k-3,k,k,k-3,k+1,k-2,k+2,k-1,k-1,k+2,k+3);
+   }
+  }
+  meshPaving(v,idx,ceremonySlab,uv);
+  meshPaving(sideV,sideIdx,limestone,sideUV,true);
+  for(const s of [-1,1]){
+   const x=(b.x0+b.x1)*.5+s*(w*.5-.16),N=Math.max(9,Math.ceil(D/1.49));
+   for(let i=0;i<N;i++){
+    const u=b.z0+D*(i+.50)/N,H=h(u),run=D/N,angle=-Math.atan2(h(u+.10)-h(u-.10),.20);
+    const length=run+.034;
+    block(x,H+.645,u,.24,.14,length,limestone,0,boxG,angle);
+    block(x,H+.121,u,.245,.154,length,archStone,0,boxG,angle);
+    box(x,H+.375,u,.24,.52,.23,limestone);
+   }
+   for(const z of [b.z0+.2,b.z1-.2]){
+    box(x,h(z)+.46,z,.42,.90,.41,foot);
+    box(x,h(z)+.945,z,.49,.108,.48,limestone);
+    cyl(x,h(z)+1.08,z,.155,.18,limestone);
+   }
+  }
+ }
  for(const {b,axis,overMoat,id} of grounds.bridges){
+  if(id.startsWith('golden-water-')){whiteBridge(b);continue;}
   const x=(b.x0+b.x1)/2,z=(b.z0+b.z1)/2,w=b.x1-b.x0,d=b.z1-b.z0;
   box(x,-.17,z,w,.36,d,foot);tiles([b],[],.023,paving);
   for(const s of [-1,1]){
    if(axis==='z'){
     const u=x+s*(w*.5-.14);
-    const ceremonial=id.startsWith('golden-water-');
-    span(u,b.z0,u,b.z1,ceremonial?.145:.12,ceremonial?.24:.17,.57,limestone);
-    if(ceremonial)span(u,b.z0,u,b.z1,.16,.28,.05,archStone);
-    const N=overMoat?Math.ceil(d/2.5):ceremonial?11:7;
+    span(u,b.z0,u,b.z1,.12,.17,.57,limestone);
+    const N=overMoat?Math.ceil(d/2.5):7;
     for(let i=0;i<N;i++){
      const z=b.z0+(i+.5)*d/N;
-     box(u,.287,z,ceremonial?.26:.22,.58,ceremonial?.24:.22,limestone);
-     if(ceremonial){
-      box(u,.695,z,.30,.15,.29,limestone);
-      if(i===0||i===N-1){box(u,.52,z,.39,1.05,.40,foot);cyl(u,1.10,z,.18,.20,limestone);}
-     }
+     box(u,.287,z,.22,.58,.22,limestone);
     }
    }else{
     const v=z+s*(d*.5-.13);

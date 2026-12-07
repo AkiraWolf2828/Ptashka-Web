@@ -17,6 +17,7 @@ const pigment={
 };
 const phases={
  day:{sky:['#8e9db0','#b1b8bd','#d3c5ae','#a19588','#686878'],fog:'#adb0b3',hemi:'#eee5d8',ground:'#938270',sun:'#fff0cd',ambient:'#e9d4bf',power:1.75,hemiPower:1.43,ambientPower:.26,near:.58,exposure:1.12,lamp:.18,guard:[.96,.935,.912],sunAt:[-15,24,12],plant:'#b9b6a4'},
+ dawn:{sky:['#616c8a','#8e8da3','#e5b7a3','#b08d89','#756f79'],fog:'#b1a6a2',hemi:'#d4d7e5',ground:'#938081',sun:'#ffd4a2',ambient:'#cbc0c9',power:1.55,hemiPower:1.25,ambientPower:.23,near:.50,exposure:1.14,lamp:.43,guard:[.89,.85,.85],sunAt:[-24,10,9],plant:'#aea7a4'},
  dusk:{sky:['#626a8a','#8d8193','#e5b29a','#9b7c88','#53566d'],fog:'#8c8190',hemi:'#ddd0d6',ground:'#76636e',sun:'#ffc58e',ambient:'#b8a7b9',power:1.28,hemiPower:1.13,ambientPower:.22,near:.47,exposure:1.12,lamp:.59,guard:[.87,.80,.83],sunAt:[-17,12,8],plant:'#9892a2'},
  night:{sky:['#233251','#3a4965','#68708b','#4a4b67','#353950'],fog:'#475670',hemi:'#aab9da',ground:'#675f72',sun:'#a0afd2',ambient:'#c0b9d1',power:.56,hemiPower:.87,ambientPower:.21,near:.38,exposure:1.16,lamp:1,guard:[.70,.74,.85],sunAt:[-12,21,10],plant:'#777e99'}
 };
@@ -61,7 +62,7 @@ export function buildPalaceLightField({bounds:b,grounds,legacyCover=[],extra=[],
  }
  return {texture:t,sample};
 }
-function skyFor(p){
+function skyFor(p,phase){
  const c=document.createElement('canvas');c.width=512;c.height=256;
  const g=c.getContext('2d'),d=g.createLinearGradient(0,0,0,256);
  for(const [i,h] of [0,.28,.49,.59,1].entries())d.addColorStop(h,p.sky[i]);
@@ -71,6 +72,11 @@ function skyFor(p){
   const x=rand()*512,y=56+rand()*74,r=16+rand()*53;
   const glow=g.createRadialGradient(0,0,0,0,0,1);glow.addColorStop(0,i%5?'#fff3df08':'#75839c13');glow.addColorStop(1,'#ffffff00');
   g.save();g.translate(x,y);g.scale(r,2+rand()*7);g.fillStyle=glow;g.fillRect(-1,-1,2,2);g.restore();
+ }
+ if(phase==='night'){
+  const x=371,y=91,r=17,m=g.createRadialGradient(x,y,1,x,y,r);
+  m.addColorStop(0,'#e6edfe63');m.addColorStop(.31,'#b3c9f440');m.addColorStop(1,'#94acf300');
+  g.fillStyle=m;g.fillRect(x-r,y-r,2*r,2*r);g.fillStyle='#ebeff7';g.beginPath();g.ellipse(x,y,3.8,3.1,-.28,0,TAU);g.fill();
  }
  const t=new CanvasTexture(c);t.colorSpace=SRGBColorSpace;t.mapping=EquirectangularReflectionMapping;return t;
 }
@@ -184,7 +190,7 @@ export function makePalaceFinish(renderer,scene,root,textureLoader,{phase='day',
    field=buildPalaceLightField(spec);fieldTex.value=field.texture;
    const b=spec.bounds;fieldBox.value.set(b.x0,b.z0,1/(b.x1-b.x0),1/(b.z1-b.z0));
    for(const [mat,kind] of definitions)install(mat,kind,images);
-   daySky=skyFor(chosen);ready=true;mode();
+   daySky=skyFor(chosen,phase);ready=true;mode();
    root.dataset.palaceMaterialCount=String(definitions.size);root.dataset.palaceLightPhase=phase;
    if(tabs&&new URLSearchParams(location.search).get('preview')==='finish'){
     tabs.hidden=false;tabs.onclick=()=>{enabledNow=!enabledNow;mode();};

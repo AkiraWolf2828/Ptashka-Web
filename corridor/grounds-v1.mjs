@@ -1,3 +1,4 @@
+import {UMEN_LIONS,goldenBridgeLift} from './imperial-axis-art-v1.mjs';
 import {fitResidential,residenceAt} from './residential-blocks-v1.mjs';
 import {formalTerraces,bridgeElevation,bridgeAt,ritualExterior,ritualArea} from './formal-v1.mjs';
 import {serviceCourts,fitService,identifyService} from './service-v1.mjs';
@@ -429,7 +430,7 @@ const transition=thresholds.flatMap(o=>o.line.slice(1).map(([x,z],i)=>{
 const solidHalls=halls.flatMap(h=>h.id!==hallVista.pavilion?[h.b]:[
  {...h.b,x1:h.x-hallVista.exit.half},{...h.b,x0:h.x+hallVista.exit.half},
 ]);
-const closed=collisionWalls.map(w=>w.area).concat(solidHalls,formal.ritualObjects.map(({x,z,r})=>rect(x-r,z-r,x+r,z+r)),serviceProps.map(p=>p.b),ladiesDecor.benches.map(({x,z,w,d})=>rect(x-w/2,z-d/2,x+w/2,z+d/2)),rockeries.map(({x,z,r})=>rect(x-r*.65,z-r*.57,x+r*.65,z+r*.57)));
+const closed=collisionWalls.map(w=>w.area).concat(solidHalls,UMEN_LIONS.map(({x,z,r})=>rect(x-r,z-r,x+r,z+r)),formal.ritualObjects.map(({x,z,r})=>rect(x-r,z-r,x+r,z+r)),serviceProps.map(p=>p.b),ladiesDecor.benches.map(({x,z,w,d})=>rect(x-w/2,z-d/2,x+w/2,z+d/2)),rockeries.map(({x,z,r})=>rect(x-r*.65,z-r*.57,x+r*.65,z+r*.57)));
 function index(boxes,size=30){
  const cells=new Map();
  for(const a of boxes)for(let x=Math.floor((a.x0-.22)/size);x<=Math.floor((a.x1+.22)/size);x++)for(let z=Math.floor((a.z0-.22)/size);z<=Math.floor((a.z1+.22)/size);z++){
@@ -439,7 +440,7 @@ function index(boxes,size=30){
 }
 const closedAt=index(closed),pathsAt=index(paths), courtsAt=index(courts.map(a=>({...a.b,zone:a}))),
  treeAt=index(trees.map(t=>({...rect(t.x-.43,t.z-.43,t.x+.43,t.z+.43),t})));
-const playable=exterior;
+const playable=exterior,goldWater=bridges.filter(r=>r.id.startsWith('golden-water-'));
 export function groundsAt(x,z,brief=false,layer){
  const upper=layer!==false&&patrolSite(x,z);if(upper)return brief?true:upper;
  if(!contains(playable,x,z)||closedAt(x,z).some(b=>contains(b,x,z,.14)))return null;
@@ -472,6 +473,7 @@ export function groundsAt(x,z,brief=false,layer){
 export function groundsElevation(x,z,layer){
  const upper=layer===false?null:patrolHeight(x,z);if(upper!==null)return upper;
  const link=bridgeElevation(formal.links,x,z);if(link!==null)return link;
+ if(z>=440&&z<=463){const bridge=goldWater.find(o=>contains(o.b,x,z));if(bridge)return goldenBridgeLift(bridge.b,z);}
  for(const p of terraces){
   if(contains(p.top,x,z))return p.h;
   for(const a of p.ramps)if(contains(a.b,x,z)){

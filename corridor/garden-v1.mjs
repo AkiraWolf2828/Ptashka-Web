@@ -31,7 +31,7 @@ export const gardenPlan=Object.freeze({
   {x:58.32,z:-69.39,r:.48,variant:4}
  ],
  rocks:[{x:51.85,z:-66.19,r:.53,h:.62},{x:51.41,z:-66.55,r:.42,h:.45},{x:52.06,z:-66.71,r:.40,h:.79},{x:47.89,z:-57.97,r:.42,h:.51}],
- lamps:localStreetLamps([[56.05,-52.42],[51.54,-55.89],[56.42,-64.35],[53.15,-69.15],[61.25,-65.32]]),
+ lamps:localStreetLamps([[56.05,-52.42],[51.54,-55.89],[56.42,-64.35],[53.15,-69.15],[61.25,-65.32],[45.52,-59.81],[53.16,-60.65],[51.85,-65.73],[46.11,-66.73]]),
  pavilion:{...hub,columns:Array.from({length:6},(_,i)=>[hub.x+Math.cos(i*Math.PI/3+Math.PI/6)*hub.r,hub.z+Math.sin(i*Math.PI/3+Math.PI/6)*hub.r])},
  entry:{x:54.34,z:-44.46},
  northGate:{x:54.34,z:-71.65,label:'Дальние садовые ворота',open:true,next:'upperWest'},
