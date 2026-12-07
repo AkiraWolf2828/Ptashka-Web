@@ -360,9 +360,9 @@ resumeStory.addEventListener('click',()=>{
  if(requested)return;
  const state=progressStore?.read();
  if(state?.active==='cabinet'){location.assign('../cabinet.html?cabinet=1&resume=1&v=audience');return;}
- if(state?.active==='walk'){location.assign('../corridor/?resume=1&v=lunch-68'+(state?.lunch?.phase==='petition'?'&lunch=resume':''));return;}
- if(state?.active==='ladyHall'){location.assign('../lady-hall/?resume=1&v=lunch-68');return;}
- if(state?.active==='quarters'){location.assign('../junior-room/?resume=1&v=lunch-68');return;}
+ if(state?.active==='walk'){location.assign('../corridor/?resume=1&v=meal-69'+(['petition','meal','truth','garden','pending'].includes(state?.lunch?.phase)?'&lunch=resume':''));return;}
+ if(state?.active==='ladyHall'){location.assign('../lady-hall/?resume=1&v=meal-69');return;}
+ if(state?.active==='quarters'){location.assign('../junior-room/?resume=1&v=meal-69');return;}
  openFilm(state?.prologue);
 });
 })();

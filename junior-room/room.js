@@ -57,14 +57,17 @@
  const lunchReady=Boolean(lunchStory&&playing&&saved?.ladyHall?.done&&phase()==='complete');
  let lunch=lunchReady?saved.lunch??{phase:'waiting',beat:0}:null;
  const cinematic=window.PT_FIRST_NIGHT.create({
-  extra:lunchStory?{lunchRoom:lunchStory.room}:{},
-  titles:lunchStory?{lunchRoom:lunchStory.title}:{},finishLabels:{lunchRoom:'Выйти из покоев'},
+  extra:lunchStory?{lunchRoom:lunchStory.room,recovery:lunchStory.recovery}:{},
+  titles:lunchStory?{lunchRoom:lunchStory.title,recovery:lunchStory.recoveryTitle}:{},finishLabels:{lunchRoom:'Выйти из покоев',recovery:'Остаться в покоях'},
   onStep(beat,mode){
-   if(mode==='lunchRoom'){lunch={phase:'waiting',beat};store.saveLunch(lunch);return;}
+   if(mode==='lunchRoom'||mode==='recovery'){lunch={phase:mode==='lunchRoom'?'waiting':'afterWalk',beat,revision:2};store.saveLunch(lunch);return;}
    state.firstNight.beat=beat;save();
   },
   onEnd(mode){
    busy=false;
+   if(mode==='recovery'){
+    lunch={phase:'complete',beat:0,revision:2};store.saveLunch(lunch);render(true);return;
+   }
    if(mode==='lunchRoom'){
     lunch={phase:'journey',beat:0};store.saveLunch(lunch);
     notice='Шин Хе решила идти к кабинету Ка Мина.';render(true);
@@ -301,14 +304,14 @@
   const current=store.read(),walk=current.walk;
   const landing={x:254.48,z:-105.65,yaw:Math.PI,pitch:-.03,label:'Общая галерея младших наложниц'};
   store.save('walk',{...walk,...landing},{claim:true});
-  location.assign('../corridor/?resume=1&from=quarters&v=lunch-68');
+  location.assign('../corridor/?resume=1&from=quarters&v=meal-69');
  };
  if(!playing&&!morningPreview&&!saved?.walk){$('exit-room').href='../';$('exit-room').textContent='К началу игры';}
  document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
  addEventListener('pagehide',()=>save());
  save(true);render();
- if(lunch?.phase==='waiting'){
-  store.saveLunch(lunch);busy=true;render();cinematic.start('lunchRoom',lunch.beat);
+ if(['waiting','afterWalk'].includes(lunch?.phase)){
+  store.saveLunch(lunch);busy=true;render();cinematic.start(lunch.phase==='waiting'?'lunchRoom':'recovery',lunch.beat);
  }else if(['evening','wake','report'].includes(phase()))beginScene(phase());
  else if(chapterBlocked())setTimeout(()=>cinematic.prefetch(phase()==='dress'?'evening':'wake'),450);
 })();

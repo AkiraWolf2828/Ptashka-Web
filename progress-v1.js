@@ -13,7 +13,7 @@ window.PTASHKA_PROGRESS=(()=>{
   walk:x=>object(x)&&[x.x,x.z,x.yaw,x.pitch].every(Number.isFinite)
  };
  const empty=()=>({version:1,active:null,owner:null});
- const lunchPhases=['waiting','journey','petition','pending'];
+ const lunchPhases=['waiting','journey','petition','pending','meal','truth','garden','afterWalk','complete'];
  const goodLunch=x=>object(x)&&lunchPhases.includes(x.phase)&&Number.isSafeInteger(x.beat)&&x.beat>=0;
 
  function read(){
@@ -65,7 +65,11 @@ window.PTASHKA_PROGRESS=(()=>{
   {id:'morning',name:'Дорога на утренний поклон',place:'У дверей покоев Шин Хе'},
   {id:'ladyHall',name:'Встреча с жёнами императора',place:'В зале Чэнцянь-гуна',frames:23},
   {id:'lunchRoom',name:'Обед без приглашения · В покоях',place:'В покоях Шин Хе после встречи',frames:2},
-  {id:'lunchPetition',name:'Обед без приглашения · Просьба евнуха',place:'У двери кабинета Ка Мина',frames:4}
+  {id:'lunchPetition',name:'Обед без приглашения · Просьба евнуха',place:'После совета, по дороге в личные покои',frames:10},
+  {id:'firstMeal',name:'Первый обед · В личных покоях',place:'В личных покоях Ка Мина',frames:57},
+  {id:'lunchTruth',name:'Первый обед · Ответ Шин Хе',place:'После вопроса Ка Мина о том, кто она',frames:24},
+  {id:'lunchGarden',name:'Прогулка и прощание',place:'Сад при покоях Ка Мина',frames:43},
+  {id:'afterGarden',name:'В покоях после прогулки',place:'В комнате Шин Хе после прощания',frames:2}
  ];
  const nightOrder=['dress','evening','dinner','sleep','wake','report','complete'];
  function chapterInfo(state){
@@ -79,7 +83,11 @@ window.PTASHKA_PROGRESS=(()=>{
    morning:rank===6&&(q?.outfit==='visit'||!!w?.morningEscort||!!state.ladyHall),
    ladyHall:rank===6&&!!state.ladyHall,
    lunchRoom:state.ladyHall?.done===true,
-   lunchPetition:['petition','pending'].includes(state.lunch?.phase)
+   lunchPetition:['petition','pending','meal','truth','garden','afterWalk','complete'].includes(state.lunch?.phase),
+   firstMeal:['meal','truth','garden','afterWalk','complete'].includes(state.lunch?.phase),
+   lunchTruth:['truth','garden','afterWalk','complete'].includes(state.lunch?.phase),
+   lunchGarden:['garden','afterWalk','complete'].includes(state.lunch?.phase),
+   afterGarden:['afterWalk','complete'].includes(state.lunch?.phase)
   }};
  }
  function checkpoints(state=read()){
@@ -122,7 +130,7 @@ window.PTASHKA_PROGRESS=(()=>{
      const escort=oldWalk.escort?.done===true?oldWalk.escort:{version:1,next:4,s:389,waiting:false,done:true};
      next.walk={...oldWalk,escort,x:254.48,z:-105.65,yaw:Math.PI,pitch:-.03,layer:'ground',label:'Общая галерея младших наложниц'};
      const q=state.quarters??{};
-     const early=id==='quarters'||id==='evening',lunch=id==='lunchRoom'||id==='lunchPetition',going=lunch||id==='morning'||id==='ladyHall';
+     const early=id==='quarters'||id==='evening',lunch=id==='lunchRoom'||id==='lunchPetition'||id==='firstMeal'||id==='lunchTruth'||id==='lunchGarden'||id==='afterGarden',going=lunch||id==='morning'||id==='ladyHall';
      next.quarters={...(early?{tea:'full',servings:0,rests:0,groomed:false}:q),version:1,
       pose:id==='evening'?'wardrobe':id==='wake'?'bed':'entry',outfit:early?'black':going?'visit':'night',
       firstNight:{phase:id==='quarters'?'dress':going?'complete':id,beat:going?0:beat,fed:!early,wakeRevision:3,reportSeen:going}};
@@ -136,11 +144,11 @@ window.PTASHKA_PROGRESS=(()=>{
       next.ladyHall={version:1,revision:3,beat,done:false};next.active='ladyHall';href='../lady-hall/?resume=1&v=before-bow-67';
      }
      if(lunch){
-      next.ladyHall={version:1,revision:3,beat:0,done:true,lunch:{phase:id==='lunchRoom'?'waiting':'petition',beat}};
-      if(id==='lunchRoom')href='../junior-room/?resume=1&v=lunch-68';
+      next.ladyHall={version:1,revision:3,beat:0,done:true,lunch:{phase:id==='lunchRoom'?'waiting':id==='firstMeal'?'meal':id==='lunchTruth'?'truth':id==='lunchGarden'?'garden':id==='afterGarden'?'afterWalk':'petition',beat,revision:2}};
+      if(id==='lunchRoom'||id==='afterGarden')href='../junior-room/?resume=1&v=meal-69';
       else{
-       Object.assign(next.walk,{x:0,z:8.42,yaw:Math.PI,pitch:-.03,label:'Императорский двор · у кабинета'});
-       next.active='walk';href='../corridor/?resume=1&lunch=resume&v=lunch-68';
+       Object.assign(next.walk,id==='lunchGarden'?{x:54.34,z:-54.39,yaw:0,pitch:-.03,label:'Сад при покоях'}:{x:0,z:8.42,yaw:Math.PI,pitch:-.03,label:'Императорский двор · у кабинета'});
+       next.active='walk';href='../corridor/?resume=1&lunch=resume&v=meal-69';
       }
      }
     }

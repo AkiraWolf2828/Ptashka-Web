@@ -9,42 +9,60 @@
  const label=ask.firstChild;
  const message=goal.querySelector('span');
  const keys=new Set(['KeyW','KeyA','KeyS','KeyD','KeyE','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight']);
- let playing=false,auto=q.get('lunch')==='resume';
+ let playing=false,auto=q.get('lunch')==='resume'||p.read().lunch?.phase==='garden';
+ const playable=['journey','petition','pending','meal','truth','garden'];
  const cv=window.PT_FIRST_NIGHT.create({
-  extra:{petition:story.petition},titles:{petition:story.title},finishLabels:{petition:'Остаться у дверей'},
-  onStep(beat){p.saveLunch({phase:'petition',beat});},
-  onEnd(){playing=false;p.saveLunch({phase:'pending',beat:0});refresh();document.getElementById('view')?.focus();}
+  extra:{petition:story.petition,meal:story.meal,truth:story.truth,garden:story.garden},
+  titles:{petition:story.title,meal:story.mealTitle,truth:story.truthTitle,garden:story.gardenTitle},
+  finishLabels:{petition:'Войти в личные покои',meal:'Выслушать Шин Хе',truth:'Продолжить в саду',garden:'Остаться у покоев'},
+  onStep(beat,mode){p.saveLunch({phase:mode,beat,revision:2});},
+  async onEnd(mode){
+   const next={petition:'meal',meal:'truth',truth:'garden'}[mode];
+   if(next&&p.saveLunch({phase:next,beat:0,revision:2})){
+    if(next==='garden')await window.PTFastTravel?.go('emperor','emperor:garden');
+    cv.start(next,0);return;
+   }
+   if(mode==='garden'){
+    p.saveLunch({phase:'afterWalk',beat:0,revision:2});
+    await window.PTFastTravel?.go('east-palaces','east-palaces');
+   }
+   playing=false;refresh();document.getElementById('view')?.focus();
+  }
  });
  function refresh(){
   const phase=p.read().lunch?.phase;
-  // Do not hide exploration or navigate to the normal cabinet while the
-  // story has Shin Hye waiting on the other side of the door.
-  const awaiting=phase==='pending';
-  const heading=awaiting?'Государь ещё не ответил':'Обед без приглашения';
+  const heading=phase==='afterWalk'?'После прогулки':phase==='garden'?story.gardenTitle:['meal','truth'].includes(phase)?story.mealTitle:story.title;
   if(goal.firstElementChild.textContent!==heading)goal.firstElementChild.textContent=heading;
-  const line=awaiting?'Шин Хе ждёт у дверей. Евнух уже передал её просьбу.':
-   ['journey','petition'].includes(phase)?'Подойди к кабинету Ка Мина. Шин Хе попросит передать, что хочет разделить с ним обед.':
+  const line=phase==='afterWalk'?'Войди в свои покои.':phase==='garden'?'Шин Хе и Ка Мин вышли в сад.':['meal','truth'].includes(phase)?'Ка Мин принял Шин Хе в личных покоях. Продолжи сцену обеда.':
+   ['journey','petition','pending'].includes(phase)?'Подойди к кабинету Ка Мина. Шин Хе попросит передать, что хочет разделить с ним обед.':
     'Вернись в покои Шин Хе, в крыло младших наложниц.';
   if(message.textContent!==line)message.textContent=line;
-  const active=['journey','petition','pending'].includes(phase);
-  const title=awaiting?'Ожидать у дверей ':active?'Передать просьбу ':'Войти в кабинет ';
+  const title=phase==='garden'?'Продолжить прогулку ':['meal','truth'].includes(phase)?'Продолжить обед ':phase==='pending'?'Узнать ответ Ка Мина ':playable.includes(phase)?'Передать просьбу ':'Войти в кабинет ';
   if(label.nodeValue!==title)label.nodeValue=title;
-  if(awaiting)ask.setAttribute('aria-disabled','true');else ask.removeAttribute('aria-disabled');
+  ask.removeAttribute('aria-disabled');
   const userDialog=Boolean(document.querySelector('dialog[open]'))||window.PTPalaceMap?.isOpen===true;
-  goal.hidden=playing||userDialog||awaiting&&ask.hidden;
-  if(auto&&phase==='petition'&&!ask.hidden&&!userDialog){
+  goal.hidden=playing||userDialog||phase==='complete';
+  if(auto&&phase==='garden'&&window.PTFastTravel&&walk.dataset.position&&!userDialog){
+   auto=false;queueMicrotask(()=>start(p.read().lunch));
+  }
+  if(auto&&['petition','meal','truth','pending'].includes(phase)&&!ask.hidden&&!userDialog){
    auto=false;queueMicrotask(()=>ask.click());
   }
  }
  function intercept(e){
   const row=p.read().lunch;
-  if(ask.hidden||!row||!['journey','petition','pending'].includes(row.phase))return;
+  if(ask.hidden||!row||!playable.includes(row.phase))return;
   e.preventDefault();e.stopImmediatePropagation();
-  if(playing||row.phase==='pending'||Boolean(document.querySelector('dialog[open]')))return;
+  if(playing||Boolean(document.querySelector('dialog[open]')))return;
+  start(row);
+ }
+ function start(row){
+  if(!row||!playable.includes(row.phase)||playing)return;
   for(const code of keys)window.dispatchEvent(new KeyboardEvent('keyup',{code}));
-  const beat=row.phase==='petition'?row.beat:0;
-  if(!p.saveLunch({phase:'petition',beat}))return;
-  playing=true;cv.start('petition',beat,true);refresh();
+  const mode=['meal','truth','garden'].includes(row.phase)?row.phase:'petition';
+  const carried=mode!=='petition'?row.beat:row.phase==='petition'&&row.revision===2?row.beat:0;
+  if(!p.saveLunch({phase:mode,beat:carried,revision:2}))return;
+  playing=true;cv.start(mode,carried,true);refresh();
  }
  ask.addEventListener('click',intercept,true);
  document.addEventListener('keydown',e=>{if(e.code==='KeyE'&&!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey)intercept(e);},true);
@@ -55,5 +73,12 @@
  for(const d of document.querySelectorAll('dialog'))new MutationObserver(refresh).observe(d,{attributes:true,attributeFilter:['open']});
  addEventListener('storage',e=>{if(e.key===p.key)refresh();});
  refresh();
- if(['journey','petition'].includes(p.read().lunch?.phase))cv.prefetch('petition');
+ const startPhase=p.read().lunch?.phase;
+ if(auto&&startPhase==='garden'){
+  const ready=new MutationObserver(()=>{
+   if(window.PTFastTravel&&walk.dataset.position){ready.disconnect();refresh();}
+  });
+  ready.observe(walk,{attributes:true,attributeFilter:['data-position']});
+ }
+ if(playable.includes(startPhase))cv.prefetch(['meal','truth','garden'].includes(startPhase)?startPhase:'petition');
 })();

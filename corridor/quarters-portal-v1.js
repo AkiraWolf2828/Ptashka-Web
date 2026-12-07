@@ -18,7 +18,7 @@
   traveling=true;button.hidden=true;
   if(window.PTStoryEscort?.preview){location.assign('../junior-room/?preview=1&from=escort-preview');return;}
   try{sessionStorage.setItem('ptashka-quarters-entry','1');}catch{}
-  location.assign('../junior-room/?from=corridor&v=lunch-68');
+  location.assign('../junior-room/?from=corridor&v=meal-69');
  }
  button.onclick=enter;
  document.addEventListener('keydown',e=>{if(e.code==='KeyE'&&!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!button.hidden){e.preventDefault();enter();}});

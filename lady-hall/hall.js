@@ -142,7 +142,7 @@
  for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,finishDrag);
  addEventListener('keydown',e=>{if(!reading||inScene)return;if(e.key==='Escape'&&selected){e.preventDefault();leaveView();}else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();pan(e.key==='ArrowLeft'?-1:1);}});
  $('hall-reset').onclick=leaveView;
- const courtyardUrl=real?'../corridor/?resume=1&from=hall&v=lunch-68':'../corridor/?morning-visit=preview&from=hall&v=hall-fronts-46';
+ const courtyardUrl=real?'../corridor/?resume=1&from=hall&v=meal-69':'../corridor/?morning-visit=preview&from=hall&v=hall-fronts-46';
  $('hall-exit').href=courtyardUrl;
  $('hall-exit').onclick=e=>{
   e.preventDefault();
