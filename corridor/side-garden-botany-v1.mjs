@@ -139,7 +139,7 @@ function townPlan(o){
   showcase++;
  }
  // Dense low cover, with uneven islands instead of a carpet on paths.
- for(let j=0;j<1800;j++){
+ for(let j=0;j<(bloomy?1890:1800);j++){
   const n=seed+j*157.771,x=b.x0+.4+(b.x1-b.x0-.8)*random(n+18),z=b.z0+.4+(b.z1-b.z0-.8)*random(n+38);
   const kind=wetDist(p,x,z)<1.17?'sedge':j%7===0?'hosta':j%8===0?'fern':j%19===0&&bloomy?'violet':'ground';
   const r=(kind==='hosta'?.20:kind==='fern'?.18:.12)+random(n+127)*.24;

@@ -31,7 +31,7 @@ import {doorSpec,doorAccess} from './door-access-v1.mjs';
 import {DOOR_FRAME,LEAF_SEAL} from './door-seal-v1.mjs';
 import {sideGalleryPlan} from './side-gallery-v1.mjs';
 import {eastGardenPlan,eastGardenElevation} from './east-garden-v1.mjs';
-import {gardenPlan} from './garden-v1.mjs';
+import {gardenPlan,chamberBridge,chamberBridgeHeight,pondArcade,arcadePosts,arcadeLength,arcadePoint} from './garden-v1.mjs';
 import {northResidence} from './north-residence-v1.mjs';
 import {residencePlan} from './residence-v1.mjs';
 import {innerYard,inRect} from './courtyard-v1.mjs';
@@ -880,6 +880,17 @@ function start(){
  wallX(G.x0-.16,G.z0,G.z1);
  shutGate(gn.x,G.z0-.18,Math.PI,gn.open,{id:"gardenNorth",label:gn.label});shutGate(G.x1+.18,ge.z,Math.PI/2,ge.open,{id:"gardenEast",label:ge.label});
  // Cut an actual basin from the lawn plane. The edge follows gardenAt's ellipse.
+ const cb=chamberBridge,bc=(cb.z0+cb.z1)*.5;
+ const archHeight=x=>chamberBridgeHeight(x,bc);
+ bridgePaving(cb,chamberBridgeHeight);
+ for(let i=0;i<32;i++){
+  const w=(cb.x1-cb.x0)/32,x=cb.x0+(i+.5)*w,y=archHeight(x);
+  const tilt=Math.atan2(archHeight(x+.05)-archHeight(x-.05),.10);
+  block(x,y-.103,bc,w+.007,.221,cb.z1-cb.z0+.045,plinth,0,boxG,0,tilt);
+  if(i<4||i>27)box(x,-.157,bc,w+.004,.29,cb.z1-cb.z0+.10,bankRock);
+ }
+ for(const zz of [cb.z0+.011,cb.z1-.011])
+  fenceRail(cb.x0+.08,zz,cb.x1-.08,zz,{bridge:true,height:.73,finish:archHeight});
  const turf=new Shape();
  turf.moveTo(G.x0,-G.z0);turf.lineTo(G.x1,-G.z0);turf.lineTo(G.x1,-G.z1);turf.lineTo(G.x0,-G.z1);turf.closePath();
  const hole=new Path();hole.absellipse(pond.x,-pond.z,pond.rx+.08,pond.rz+.08,0,Math.PI*2,true);
@@ -927,6 +938,53 @@ function start(){
  }
  }
  gardenRibbons(gardenPlan);
+ // Walkable painted arcade, using the same path and camera as the garden.
+ // Low stone columns and continuous glazed eaves keep the silhouette readable.
+ const ar=pondArcade,arL=arcadeLength,arYaw=Math.atan2(ar.z-ar.b,ar.a-ar.x);
+ const arcadeStone=surface('#c1b19a',stone,.86),arcadeTile=surface('#3d5151',null,.72);
+ const arcadeTileRidge=surface('#283837',null,.78),lacquerEbony=surface('#4c3025',wood,.61,.08);
+ const gildedEdge=surface('#ac793e',wood,.61,.13);
+ finish.register('stone',[arcadeStone]);finish.register('slate',[arcadeTile,arcadeTileRidge]);finish.register('timber',[lacquerEbony]);
+ courtGallery.segment(ar.x,ar.z,ar.a,ar.b,ar.half+.06,3.54,'pond-arcade',{bay:2.55});
+ const arcadeBox=(u,v,y,w,h,d,m,tilt=0)=>{
+  const [x,z]=arcadePoint(u,v);block(x,y,z,w,h,d,m,arYaw,boxG,tilt);
+ };
+ legacyCanopies.push({x0:Math.min(ar.x,ar.a)-.9,x1:Math.max(ar.x,ar.a)+.9,z0:ar.b,z1:ar.z});
+ for(const {x,z} of arcadePosts){
+  box(x,.09,z,.51,.18,.51,plinth,arYaw);box(x,.226,z,.44,.10,.44,arcadeStone,arYaw);
+  cyl(x,1.79,z,.184,3.05,arcadeStone);
+  cyl(x,.31,z,.202,.083,stoneBead);cyl(x,3.275,z,.208,.09,arcadeStone);
+  box(x,3.39,z,.51,.15,.51,lacquerEbony,arYaw);box(x,3.482,z,.62,.045,.58,gildedEdge,arYaw);
+ }
+ // Concave transverse profile with lifted eaves; seam spacing follows roof pitch.
+ const roofH=v=>4.35-.89*(v/1.76)+.19*(v/1.76)**4;
+ const roofVertices=[],roofIndex=[],roofUv=[];
+ for(let i=0;i<17;i++){
+  const v=(i-8)*.22,y=roofH(Math.abs(v));
+  for(const u of [-.315,arL+.315]){
+   const [x,z]=arcadePoint(u,v);roofVertices.push(x,y,z);roofUv.push(u*.52,v*.52);
+  }
+  if(i){const n=i*2;roofIndex.push(n-2,n,n-1,n-1,n,n+1);}
+ }
+ const arcadeRoof=new BufferGeometry();
+ arcadeRoof.setAttribute('position',new Float32BufferAttribute(roofVertices,3));
+ arcadeRoof.setAttribute('uv',new Float32BufferAttribute(roofUv,2));
+ arcadeRoof.setIndex(roofIndex);arcadeRoof.computeVertexNormals();
+ arcadeTile.side=DoubleSide;
+ const arcadeRoofMesh=new Mesh(arcadeRoof,arcadeTile);
+ arcadeRoofMesh.castShadow=litDesktop;arcadeRoofMesh.receiveShadow=litDesktop;scene.add(arcadeRoofMesh);
+ arcadeBox(arL*.5,0,4.396,arL+.69,.105,.15,arcadeTileRidge);
+ for(const side of [-1,1]){
+  arcadeBox(arL*.5,side*1.76,roofH(1.76)-.015,arL+.67,.082,.084,lacquerEbony);
+  for(let i=0;i<=Math.ceil((arL+.30)/.255);i++){
+   const u=-.13+i*(arL+.26)/Math.ceil((arL+.30)/.255);
+   const [x,z]=arcadePoint(u,side*1.782);block(x,roofH(1.76)+.018,z,.038,.058,.056,arcadeTileRidge,arYaw,sphere);
+  }
+  for(const u of [-.29,arL+.29])arcadeBox(u,side*1.69,roofH(1.69)+.072,.22,.12,.19,arcadeTileRidge);
+ }
+ for(const u of [arL*.25,arL*.75]){
+  const [x,z]=arcadePoint(u,.0);galleryLamp(x,z,3.46);
+ }
  const pav=gardenPlan.pavilion,pavX=pav.x,pavZ=pav.z;
  const ring=(y,top,bottom,h,mat)=>{
   const piece=new Mesh(new CylinderGeometry(top,bottom,h,6),mat);

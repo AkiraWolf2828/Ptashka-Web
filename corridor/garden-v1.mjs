@@ -1,6 +1,19 @@
 import {localStreetLamps} from './street-lantern-placement-v1.mjs';
 // Courtyard garden beside the northern apartments, not the whole Imperial Garden.
+export const chamberBridge={x0:46.17,x1:55.31,z0:-62.48,z1:-60.66};
+const onChamberBridge=(x,z)=>x>=chamberBridge.x0&&x<=chamberBridge.x1&&z>=chamberBridge.z0&&z<=chamberBridge.z1;
+export const chamberBridgeHeight=(x,z)=>onChamberBridge(x,z)
+  ? .81*Math.sin(Math.PI*(x-chamberBridge.x0)/(chamberBridge.x1-chamberBridge.x0))**2:0;
 const hub={x:60.39,z:-61.95,r:1.88};
+// The pond arcade matches the angle and sightline of the lunch walk artwork.
+export const pondArcade={x:54.56,z:-55.59,a:55.46,b:-60.12,half:1.28};
+const l=Math.hypot(pondArcade.a-pondArcade.x,pondArcade.b-pondArcade.z);
+const dx=(pondArcade.a-pondArcade.x)/l,dz=(pondArcade.b-pondArcade.z)/l;
+export const arcadePoint=(u,v)=>[pondArcade.x+dx*u-dz*v,pondArcade.z+dz*u+dx*v];
+export const arcadeLength=l;
+export const arcadePosts=[.08,l*.5,l-.08].flatMap(u=>[-1,1].map(side=>{
+ const [x,z]=arcadePoint(u,side*pondArcade.half);return {x,z,r:.29};
+}));
 export const gardenPlan=Object.freeze({
  approach:[{x0:53.05,x1:55.64,z0:-47.78,z1:-44.17},{x0:52.98,x1:55.71,z0:-52.28,z1:-47.32}],
  bounds:{x0:45.12,x1:64.46,z0:-71.48,z1:-51.48},
@@ -18,7 +31,7 @@ export const gardenPlan=Object.freeze({
   {x:58.32,z:-69.39,r:.48,variant:4}
  ],
  rocks:[{x:51.85,z:-66.19,r:.53,h:.62},{x:51.41,z:-66.55,r:.42,h:.45},{x:52.06,z:-66.71,r:.40,h:.79},{x:47.89,z:-57.97,r:.42,h:.51}],
- lamps:localStreetLamps([[56.05,-52.42],[51.54,-55.89],[53.94,-58.6],[56.42,-64.35],[53.15,-69.15],[61.25,-65.32]]),
+ lamps:localStreetLamps([[56.05,-52.42],[51.54,-55.89],[56.42,-64.35],[53.15,-69.15],[61.25,-65.32]]),
  pavilion:{...hub,columns:Array.from({length:6},(_,i)=>[hub.x+Math.cos(i*Math.PI/3+Math.PI/6)*hub.r,hub.z+Math.sin(i*Math.PI/3+Math.PI/6)*hub.r])},
  entry:{x:54.34,z:-44.46},
  northGate:{x:54.34,z:-71.65,label:'Дальние садовые ворота',open:true,next:'upperWest'},
@@ -39,8 +52,12 @@ export function gardenAt(x,z){
  if(!inside(r.bounds))return r.approach.some(inside)?{id:'gardenPassage',surface:'stone'}:null;
  if(z>-51.97&&(x<53.05||x>55.64))return null;
  const p=r.pond;
+ if(onChamberBridge(x,z))return z>chamberBridge.z0+.10&&z<chamberBridge.z1-.10
+   ?{id:'garden',surface:'bridge'}:null;
+ if(chamberBridgeHeight(x,Math.max(chamberBridge.z0,Math.min(chamberBridge.z1,z)))>.21&&
+    z>chamberBridge.z0-.16&&z<chamberBridge.z1+.16)return null;
  if(Math.hypot((x-p.x)/(p.rx+.18),(z-p.z)/(p.rz+.18))<1)return null;
- if([...r.trees,...r.rocks].some(t=>Math.hypot(x-t.x,z-t.z)<t.r)||r.lamps.some(([px,pz])=>Math.hypot(x-px,z-pz)<.27)||r.pavilion.columns.some(([px,pz])=>Math.hypot(x-px,z-pz)<.31))return null;
+ if([...r.trees,...r.rocks,...arcadePosts].some(t=>Math.hypot(x-t.x,z-t.z)<t.r)||r.lamps.some(([px,pz])=>Math.hypot(x-px,z-pz)<.27)||r.pavilion.columns.some(([px,pz])=>Math.hypot(x-px,z-pz)<.31))return null;
  if(Math.hypot(x-hub.x,z-hub.z)<2.33)return {id:'gardenPavilion',surface:'stone'};
  return {id:'garden',surface:r.paths.some(a=>distanceToRun(x,z,a)<=r.pathHalfWidth)?'stone':'grass'};
 }

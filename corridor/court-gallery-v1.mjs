@@ -39,6 +39,7 @@ const palettes={
  'cabinet':['#3c4c5c','#5b8081','#ba705b','#874738','#e5bb86','cloud'],
  'first-court':['#436263','#748d80','#b97765','#885345','#ddc398','blossom'],
  'north-court':['#37495d','#5f7c92','#a17e64','#6c4a3e','#d1b88f','bamboo'],
+ 'pond-arcade':['#292f34','#3f5554','#a06044','#642f24','#e4bc73','blossom'],
  'chamber-garden':['#385b4d','#71977a','#be826d','#754c42','#e2c39d','lotus'],
  'side-gallery':['#334c62','#689396','#c09164','#795547','#e0c599','wave'],
  'inner-south':['#4e4b62','#7c7490','#b17d66','#754f42','#ddbf91','ribbon'],

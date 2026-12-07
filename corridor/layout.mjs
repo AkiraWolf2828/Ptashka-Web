@@ -3,7 +3,7 @@ import {groundsAt,groundsElevation} from './grounds-v1.mjs';
 import {yardAt,courtyardElevation,innerYard} from './courtyard-v1.mjs';
 import {residenceAt,residencePlan} from './residence-v1.mjs';
 import {northResidence,northResidenceAt} from './north-residence-v1.mjs';
-import {gardenPlan,gardenAt} from './garden-v1.mjs';
+import {gardenPlan,gardenAt,chamberBridgeHeight} from './garden-v1.mjs';
 import {eastGardenAt,eastGardenElevation} from './east-garden-v1.mjs';
 import {sideGalleryPlan,sideGalleryAt} from './side-gallery-v1.mjs';
 import {imperialAt} from './imperial-wing-v1.mjs';
@@ -39,7 +39,7 @@ export const palace={
 const contains=({x0,x1,z0,z1},x,z)=>x>=x0&&x<=x1&&z>=z0&&z<=z1;
 export const courtyardAt=yardAt;
 export {courtyardElevation,residenceAt,northResidenceAt,gardenAt,eastGardenAt,sideGalleryAt,imperialAt,shinWingAt};
-export const terrainElevation=(x,z,layer)=>courtyardElevation(x,z)+eastGardenElevation(x,z)+groundsElevation(x,z,layer);
+export const terrainElevation=(x,z,layer)=>courtyardElevation(x,z)+eastGardenElevation(x,z)+chamberBridgeHeight(x,z)+groundsElevation(x,z,layer);
 export function walkable(x,z,layer){
  if(layer===true)return patrolHeight(x,z)!==null;
  if(layer===false&&onStairs(x,z)&&(patrolHeight(x,z)??0)>.19)return false;
