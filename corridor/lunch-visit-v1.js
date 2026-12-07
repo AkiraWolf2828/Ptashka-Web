@@ -10,15 +10,16 @@
  const message=goal.querySelector('span');
  const keys=new Set(['KeyW','KeyA','KeyS','KeyD','KeyE','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight']);
  let playing=false,auto=q.get('lunch')==='resume'||p.read().lunch?.phase==='garden';
+ const revis=mode=>mode==='meal'?3:2;
  const playable=['journey','petition','pending','meal','truth','garden'];
  const cv=window.PT_FIRST_NIGHT.create({
   extra:{petition:story.petition,meal:story.meal,truth:story.truth,garden:story.garden},
   titles:{petition:story.title,meal:story.mealTitle,truth:story.truthTitle,garden:story.gardenTitle},
   finishLabels:{petition:'Войти в личные покои',meal:'Выслушать Шин Хе',truth:'Продолжить в саду',garden:'Остаться у покоев'},
-  onStep(beat,mode){p.saveLunch({phase:mode,beat,revision:2});},
+  onStep(beat,mode){p.saveLunch({phase:mode,beat,revision:revis(mode)});},
   async onEnd(mode){
    const next={petition:'meal',meal:'truth',truth:'garden'}[mode];
-   if(next&&p.saveLunch({phase:next,beat:0,revision:2})){
+   if(next&&p.saveLunch({phase:next,beat:0,revision:revis(next)})){
     if(next==='garden')await window.PTFastTravel?.go('emperor','emperor:garden');
     cv.start(next,0);return;
    }
@@ -60,8 +61,10 @@
   if(!row||!playable.includes(row.phase)||playing)return;
   for(const code of keys)window.dispatchEvent(new KeyboardEvent('keyup',{code}));
   const mode=['meal','truth','garden'].includes(row.phase)?row.phase:'petition';
-  const carried=mode!=='petition'?row.beat:row.phase==='petition'&&row.revision===2?row.beat:0;
-  if(!p.saveLunch({phase:mode,beat:carried,revision:2}))return;
+  const oldMeal=mode==='meal'&&row.revision!==3;
+  const carried=oldMeal?row.beat+(row.beat>25?2:0)+(row.beat>27?1:0):
+   (mode!=='petition'||row.phase==='petition'&&row.revision===2)?row.beat:0;
+  if(!p.saveLunch({phase:mode,beat:carried,revision:revis(mode)}))return;
   playing=true;cv.start(mode,carried,true);refresh();
  }
  ask.addEventListener('click',intercept,true);

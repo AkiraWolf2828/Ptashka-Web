@@ -66,7 +66,7 @@ window.PTASHKA_PROGRESS=(()=>{
   {id:'ladyHall',name:'Встреча с жёнами императора',place:'В зале Чэнцянь-гуна',frames:23},
   {id:'lunchRoom',name:'Обед без приглашения · В покоях',place:'В покоях Шин Хе после встречи',frames:2},
   {id:'lunchPetition',name:'Обед без приглашения · Просьба евнуха',place:'После совета, по дороге в личные покои',frames:10},
-  {id:'firstMeal',name:'Первый обед · В личных покоях',place:'В личных покоях Ка Мина',frames:57},
+  {id:'firstMeal',name:'Первый обед · В личных покоях',place:'В личных покоях Ка Мина',frames:60},
   {id:'lunchTruth',name:'Первый обед · Ответ Шин Хе',place:'После вопроса Ка Мина о том, кто она',frames:24},
   {id:'lunchGarden',name:'Прогулка и прощание',place:'Сад при покоях Ка Мина',frames:43},
   {id:'afterGarden',name:'В покоях после прогулки',place:'В комнате Шин Хе после прощания',frames:2}
@@ -144,7 +144,7 @@ window.PTASHKA_PROGRESS=(()=>{
       next.ladyHall={version:1,revision:3,beat,done:false};next.active='ladyHall';href='../lady-hall/?resume=1&v=before-bow-67';
      }
      if(lunch){
-      next.ladyHall={version:1,revision:3,beat:0,done:true,lunch:{phase:id==='lunchRoom'?'waiting':id==='firstMeal'?'meal':id==='lunchTruth'?'truth':id==='lunchGarden'?'garden':id==='afterGarden'?'afterWalk':'petition',beat,revision:2}};
+      next.ladyHall={version:1,revision:3,beat:0,done:true,lunch:{phase:id==='lunchRoom'?'waiting':id==='firstMeal'?'meal':id==='lunchTruth'?'truth':id==='lunchGarden'?'garden':id==='afterGarden'?'afterWalk':'petition',beat,revision:id==='firstMeal'?3:2}};
       if(id==='lunchRoom'||id==='afterGarden')href='../junior-room/?resume=1&v=meal-69';
       else{
        Object.assign(next.walk,id==='lunchGarden'?{x:54.34,z:-54.39,yaw:0,pitch:-.03,label:'Сад при покоях'}:{x:0,z:8.42,yaw:Math.PI,pitch:-.03,label:'Императорский двор · у кабинета'});
