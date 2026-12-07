@@ -50,7 +50,7 @@
  ];
  const builtIn={evening,wake,report};
  const labels={speech:'Реплика',thought:'Мысль',action:'Действие'};
- function create({onStep,onEnd,extra={},titles={},finishLabels={}}){
+ function create({onStep,onEnd,extra={},titles={},finishLabels={},manualFinish=[]}){
   const scenes={...builtIn,...extra};
   const dialog=document.getElementById('night-cinema');
   const reading=dialog.querySelector('.cine-reading'),kindLabel=dialog.querySelector('[data-cine-kind]');
@@ -95,7 +95,7 @@
     caption.textContent=kind==='speech'?'- '+line:line;
     meter.max=scenes[sequence].length;meter.value=i+1;
     next.textContent=i===scenes[sequence].length-1?(finishLabels[sequence]??(sequence==='report'?'Вернуться к Шин Хе':'Завершить сцену')):'Далее';
-    loadAhead(scenes[sequence][i+1]?.[3]||(sequence==='wake'?report[0][3]:null));sound(cue);clock(ms);
+    loadAhead(scenes[sequence][i+1]?.[3]||(sequence==='wake'?report[0][3]:null));sound(cue);if(i+1<scenes[sequence].length||!manualFinish.includes(sequence))clock(ms);
    }
    if(visual){visual.decode().then(shown,shown);}else shown();
   }

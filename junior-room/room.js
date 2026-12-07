@@ -70,16 +70,40 @@
   if(!keepDawn('departure',0))return;
   busy=true;render();cinematic.start('dawnDeparture',0,true);
  }
+ const returnFilm=window.PT_RETURN_STORY;
+ let returnChapter=dawn?.phase==='done'?lunch.returnChapter??null:null;
+ const returnModes={lessons:'returnLessons',conflict:'returnConflict',returning:'returnJourney',reunion:'returnReunion'};
+ const modePhase=Object.fromEntries(Object.entries(returnModes).map(([p,m])=>[m,p]));
+ const returnNext={lessons:'conflict',conflict:'returning',returning:'reunion',reunion:'done'};
+ function keepReturn(phase,beat){
+  const row={phase,beat};
+  if(!store.saveReturn(row))return false;
+  returnChapter=row;return true;
+ }
+ function sleepAfterBreakfast(){
+  if(!returnFilm||dawn?.phase!=='done'||returnChapter||state.pose!=='bed'||busy)return;
+  state.outfit='night';previewOutfit='night';save();
+  if(!keepReturn('lessons',0))return;
+  busy=true;render();cinematic.start(returnModes.lessons,0,true);
+ }
  const cinematic=window.PT_FIRST_NIGHT.create({
-  extra:{...(lunchStory?{lunchRoom:lunchStory.room,recovery:lunchStory.recovery}:{}),...(dawnStory?{dawnDeparture:dawnStory.departure,dawnBreakfast:dawnStory.breakfast}:{})},
-  titles:{lunchRoom:lunchStory?.title,recovery:lunchStory?.recoveryTitle,dawnDeparture:'Рассвет · Отъезд Ка Мина',dawnBreakfast:'Завтрак у старшей жены'},finishLabels:{lunchRoom:'Выйти из покоев',recovery:'Остаться в покоях',dawnDeparture:'К завтраку',dawnBreakfast:'Вернуться в покои'},
+  manualFinish:Object.values(returnModes),
+  extra:{...(lunchStory?{lunchRoom:lunchStory.room,recovery:lunchStory.recovery}:{}),...(dawnStory?{dawnDeparture:dawnStory.departure,dawnBreakfast:dawnStory.breakfast}:{}),...(returnFilm?Object.fromEntries(Object.entries(returnModes).map(([p,m])=>[m,returnFilm[p]])):{})},
+  titles:{lunchRoom:lunchStory?.title,recovery:lunchStory?.recoveryTitle,dawnDeparture:'Рассвет · Отъезд Ка Мина',dawnBreakfast:'Завтрак у старшей жены',returnLessons:'Дни отъезда · Уроки и северный рубеж',returnConflict:'День возвращения · Испытание Шин Хе',returnJourney:'Возвращение Ка Мина',returnReunion:'Встреча Шин Хе и Ка Мина'},finishLabels:{lunchRoom:'Выйти из покоев',recovery:'Остаться в покоях',dawnDeparture:'К завтраку',dawnBreakfast:'Вернуться в покои',returnLessons:'День возвращения',returnConflict:'Возвращение Ка Мина',returnJourney:'Встреча с Шин Хе',returnReunion:'Вернуться в покои'},
   onStep(beat,mode){
+   if(modePhase[mode]){keepReturn(modePhase[mode],beat);return;}
    if(dawnModes[mode]){keepDawn(dawnModes[mode],beat);return;}
    if(mode==='lunchRoom'||mode==='recovery'){lunch={phase:mode==='lunchRoom'?'waiting':'afterWalk',beat,revision:2};store.saveLunch(lunch);return;}
    state.firstNight.beat=beat;save();
   },
   onEnd(mode){
    busy=false;
+   if(modePhase[mode]){
+    const next=returnNext[modePhase[mode]];
+    if(!keepReturn(next,0)){notice='Не удалось сохранить продолжение.';render(true);return;}
+    if(next!=='done'){busy=true;render();cinematic.start(returnModes[next],0);return;}
+    state.pose='entry';state.outfit='visit';previewOutfit='visit';save();render(true);return;
+   }
    if(mode==='dawnDeparture'){
     state.pose='entry';state.outfit='visit';previewOutfit='visit';save();
     if(keepDawn('breakfast',0)){busy=true;render();cinematic.start('dawnBreakfast',0);return;}
@@ -281,6 +305,7 @@
   }else if(pose==='bed'){
    if(phase()==='sleep')button('Спать',sleep,{primary:true,disabled:busy});
    else if(dawnStory&&lunch?.phase==='complete'&&!dawn)button('Спать',sleepAfterVisit,{primary:true,disabled:busy});
+   else if(returnFilm&&dawn?.phase==='done'&&!returnChapter)button('Спать',sleepAfterBreakfast,{primary:true,disabled:busy});
    else if(chapterBlocked())$('action-copy').textContent='Прежде чем уснуть, нужно переодеться и поужинать.';
    button('Встать',reset,{primary:phase()!=='sleep',disabled:busy});
   }
@@ -335,7 +360,9 @@
  document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
  addEventListener('pagehide',()=>save());
  save(true);render();
- if(dawnStory&&['departure','breakfast'].includes(dawn?.phase)){
+ if(returnFilm&&returnModes[returnChapter?.phase]){
+  busy=true;render();cinematic.start(returnModes[returnChapter.phase],returnChapter.beat);
+ }else if(dawnStory&&['departure','breakfast'].includes(dawn?.phase)){
   busy=true;render();cinematic.start(dawn.phase==='departure'?'dawnDeparture':'dawnBreakfast',dawn.beat);
  }else if(['waiting','afterWalk'].includes(lunch?.phase)){
   store.saveLunch(lunch);busy=true;render();cinematic.start(lunch.phase==='waiting'?'lunchRoom':'recovery',lunch.beat);
