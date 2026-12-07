@@ -27,11 +27,17 @@ export const LADY_HALL_VISTA=Object.freeze({
  exit:{gateZ:-188,wallZ:-183,turnZ:-179.9,streetX:292,half:1.55},
  plum:[[258.05,-198.94,4.52,421],[266.04,-198.22,4.78,728],[256.15,-194.32,3.54,629],[267.80,-193.91,3.79,532]],
  canopy:[[254.2,-189.32,6.12,181],[271.36,-189.76,6.53,212]],
+ layered:[
+  ['magnolia',249.1,-197.1,5.6,921,1.10],['bamboo',251.05,-191.8,4.35,230,.95],
+  ['plum',273.3,-196.4,4.25,684,1.13],['bamboo',274.15,-186.5,4.8,393,1.12],
+  ['ginkgo',254.72,-184.95,6.8,315,1.11],['magnolia',270.5,-185.7,5.8,602,1.03]
+ ],
  beds:[{x0:253.65,z0:-202.20,x1:259.34,z1:-191.04},{x0:264.65,z0:-202.20,x1:272.74,z1:-191.04}],
  rocks:[[257.00,-200.52,1.02,.58],[267.07,-199.72,1.20,.69],[257.14,-195.18,.72,.44],[267.57,-195.55,.97,.55]]
 });
 export const ladyHallSightClear=(x,z)=>!(
  LADY_HALL_VISTA.plum.some(([px,pz])=>Math.hypot(x-px,z-pz)<.40)||
  LADY_HALL_VISTA.canopy.some(([px,pz])=>Math.hypot(x-px,z-pz)<.46)||
+ LADY_HALL_VISTA.layered.some(([kind,px,pz])=>Math.hypot(x-px,z-pz)<(kind==='bamboo'?.48:.40))||
  LADY_HALL_VISTA.rocks.some(([px,pz,r])=>Math.hypot(x-px,z-pz)<r*.48+.15)
 );

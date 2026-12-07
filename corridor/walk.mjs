@@ -7,6 +7,7 @@ import {makeGuardClearance} from './guard-distance-v1.mjs';
 import {galleryCover,legacyCovered} from './gallery-cover-v1.mjs';
 import {recoverResidential} from './residential-blocks-v1.mjs';
 import {safeRitualPoint} from './formal-v1.mjs';
+import {artCourtRoof,createArtCourtMaterials} from './art-court-materials-v1.mjs';
 import {makeCourtGallery} from './court-gallery-v1.mjs';
 import {makeLadiesGalleryStyle} from './ladies-gallery-v1.mjs';
 import {makeStreetLantern,makeGalleryLantern} from './street-lantern-v1.mjs';
@@ -138,6 +139,7 @@ function start(){
  }
  const skTex=new CanvasTexture(skymap);skTex.colorSpace=SRGBColorSpace;skTex.mapping=EquirectangularReflectionMapping;scene.background=skTex;
  const surface=(color,map=null,roughness=.76,metalness=0,extra={})=>new MeshStandardMaterial({color,map,roughness,metalness,...extra});
+ const artCourt=createArtCourtMaterials(surface);
  const red=surface('#d6b3ab',wood,.47), redLit=surface('#e0b7a0',wood,.54), mahogany=surface('#66504a',wood,.57);
  const carved=surface('#d7b092',wood,.49), beam=surface('#58483b',wood,.61), timber=surface('#91735b',wood,.59);
  const teal=surface('#427575',wood,.73), blue=surface('#3d515e',wood), verdigris=surface('#748d6a',wood,.75);
@@ -167,12 +169,12 @@ function start(){
  const pavingMat=surface('#c6c1b6',pavingMap,.94);
  const bridgeMat=surface('#bcb7aa',pavingMap,.92);
  const groundPaving=[],pavingHoles=[];
- function meshPaving(v,idx,mat=pavingMat,customUV=null){
+ function meshPaving(v,idx,mat=pavingMat,customUV=null,cast=false){
   const g=new BufferGeometry(),uv=customUV||[];
   if(!customUV)for(let i=0;i<v.length;i+=3)uv.push(v[i]/4.24,-v[i+2]/4.24);
   g.setIndex(idx);g.setAttribute('position',new Float32BufferAttribute(v,3));
   g.setAttribute('uv',new Float32BufferAttribute(uv,2));g.computeVertexNormals();
-  const mesh=new Mesh(g,mat);mesh.receiveShadow=litDesktop;scene.add(mesh);
+  const mesh=new Mesh(g,mat);mesh.receiveShadow=litDesktop;mesh.castShadow=litDesktop&&cast;scene.add(mesh);
  }
  function flushPaving(){
   const v=[],idx=[];
@@ -877,7 +879,37 @@ function start(){
  shutGate(gardenCenter,G.z1+.114,Math.PI,true,{id:"gardenSouth",label:"Ворота сада"});
  wallZ(G.z0-.18,G.x0,gn.x-1.42);wallZ(G.z0-.18,gn.x+1.42,G.x1+.19);
  wallX(G.x1+.18,G.z0,ge.z-1.42);wallX(G.x1+.18,ge.z+1.42,G.z1);
- wallX(G.x0-.16,G.z0,G.z1);
+ // Behind the pedestrian bridge, three barred view bays frame foliage;
+ // the west garden wall is still a wall, not a new walkable shortcut.
+ const vistaX=G.x0-.16,vistaA=-64.53,vistaB=-58.69,vistaLength=vistaB-vistaA;
+ wallX(vistaX,G.z0,vistaA);wallX(vistaX,vistaB,G.z1);
+ const vistaZ=(vistaA+vistaB)*.5;
+ box(vistaX,.37,vistaZ,.29,.80,vistaLength,plaster);
+ box(vistaX,.77,vistaZ,.35,.095,vistaLength,paleStone);
+ box(vistaX,2.38,vistaZ,.31,.26,vistaLength,plaster);
+ detailedWall(vistaX,vistaZ,vistaLength,false);
+ box(vistaX,2.52,vistaZ,.53,.17,vistaLength+.12,darkRoof);
+ for(let i=0;i<3;i++){
+  const L=vistaLength/3,z=vistaA+(i+.50)*L;
+  lattice([vistaX+.149,z,Math.PI/2],L-.31,1.34,.83,false);
+ }
+ for(let i=0;i<=3;i++){
+  const z=vistaA+vistaLength*i/3;
+  box(vistaX,1.53,z,.299,1.51,.287,mahogany);
+ }
+ // The far end is a layered garden view beyond the existing perimeter.
+ // Reuse the streamed plant atlas; no new landscape image or collision.
+ for(const [kind,x,z,h,index] of [
+  ['pine',42.93,-59.2,6.35,282],['cypress',41.58,-64.7,7.15,139],
+  ['pine',39.45,-66.1,7.1,287],['pine',39.8,-56.13,5.25,227],
+  ['cypress',44.10,-66.7,6.08,284],['pine',43.43,-56.52,5.2,219]
+ ])planting.record(kind,x,z,h,index);
+ for(let i=0;i<20;i++)planting.record(i%3?'shrub':'flower',42.9+seed(i+756)*1.51,-56.4-seed(i+903)*10.25,.42+(i%6)*.17,359+i);
+ for(const x of [38.32,42.85])for(const z of [-63.03,-60.25]){
+  box(x,.15,z,.47,.29,.47,white);cyl(x,1.74,z,.14,3.2,red);
+ }
+ box(40.585,3.33,-61.64,4.91,.24,3.2,mahogany);
+ artCourtRoof(meshPaving,box,cyl,artCourt,mahogany,40.585,-61.64,5.0,3.1,3.52,1.23);
  shutGate(gn.x,G.z0-.18,Math.PI,gn.open,{id:"gardenNorth",label:gn.label});shutGate(G.x1+.18,ge.z,Math.PI/2,ge.open,{id:"gardenEast",label:ge.label});
  // Cut an actual basin from the lawn plane. The edge follows gardenAt's ellipse.
  const cb=chamberBridge,bc=(cb.z0+cb.z1)*.5;
@@ -1120,13 +1152,14 @@ function start(){
  wallZ(F.north,eastWall,F.west-.04);
  distantHall(106.6,-86.86,7.4,4.1);
  // Complete the private enclosure using the same materials, metre grid and matte paving.
- function outlineRoom(b,gates,{room=false,id,label}={}){
+ function outlineRoom(b,gates,{room=false,id,label,openNorth=null}={}){
   for(const [side,fixed,lo,hi,axis] of [
    ['n',b.z0,b.x0,b.x1,'z'],['s',b.z1,b.x0,b.x1,'z'],['w',b.x0,b.z0,b.z1,'x'],['e',b.x1,b.z0,b.z1,'x']
   ]){
    const doors=gates.filter(g=>g.side===side).sort((a,b)=>a.axis-b.axis);
    const wall=(a,c)=>{
     if(c-a<.025)return;
+    if(side==='n'&&openNorth){openNorth(a,c,fixed);return;}
     if(room){
      axis==='z'?passageWall(a,fixed,c,fixed):passageWall(fixed,a,fixed,c);
      const horizontal=axis==='z',mid=(a+c)*.5;
@@ -1333,11 +1366,46 @@ function start(){
    local(sign,0,3.78,-.56,1.91,.039,.096,beamTrim);
   }
  }
+ function juniorBalustrade(a,b,z){
+  const count=Math.max(1,Math.ceil((b-a)/2.94)),span=(b-a)/count,mid=(a+b)*.5;
+  const dark=surface('#49352b',wood,.69,.07),trim=surface('#9b7850',wood,.69,.12);
+  const relief=courtGallery.style('pond-arcade').relief;
+  box(mid,.083,z,b-a,.16,.245,plinth);
+  box(mid,.238,z,b-a,.093,.162,dark);
+  box(mid,.83,z,b-a+.11,.124,.19,dark);
+  box(mid,.9,z,b-a+.12,.039,.211,trim);
+  for(let i=0;i<=count;i++){
+   const x=a+i*span;
+   box(x,.119,z,.30,.236,.33,white);
+   cyl(x,2.095,z,.113,3.686,carved);
+   box(x,3.77,z,.28,.17,.277,mahogany);
+   box(x,3.88,z,.29,.069,.29,trim);
+   if(i<count){
+    const panels=Math.max(1,Math.round(span/.90));
+    for(let j=0;j<panels;j++){
+     const px=x+(j+.50)*span/panels;
+     block(px,.527,z,span/panels-.11,.465,.47,trim,0,relief);
+    }
+   }
+  }
+ }
  function makeShinYard(){
   const B=route.court,O=route.room,G=route.gallery,opening=route.threshold;
   groundPaving.push(B,G);pavingHoles.push(...route.lawns);
   for(const a of route.lawns)boxArea(a,-.045,.106,lawnMaterial);
-  outlineRoom(B,[{side:'s',axis:244.7,open:true},{side:'n',axis:route.courtyardEntry,open:true},{side:'e',axis:waitingCourt.line[0][1],open:true}]);
+  const v=[],idx=[];
+  for(let x=G.x0+.08;x<G.x1-.12;x+=.84)for(let z=G.z0+.10;z<G.z1-.11;z+=.73){
+   const X=Math.min(x+.821,G.x1-.07),Z=Math.min(z+.711,G.z1-.07),i=v.length/3;
+   v.push(x,.020,z,x,.020,Z,X,.020,z,X,.020,Z);idx.push(i,i+1,i+2,i+1,i+3,i+2);
+  }
+  meshPaving(v,idx,artCourt.slabs);
+  for(const bed of route.lawns.filter(r=>r.z1-r.z0>3)){
+   for(let i=0;i<16;i++){
+    const x=bed.x0+.43+seed(i+912)*(bed.x1-bed.x0-.8),z=bed.z0+.42+seed(i+1445)*(bed.z1-bed.z0-.81);
+    planting.record(i%3?'shrub':'flower',x,z,.44+(i%5)*.11,i+753);
+   }
+  }
+  outlineRoom(B,[{side:'s',axis:244.7,open:true},{side:'n',axis:route.courtyardEntry,open:true},{side:'e',axis:waitingCourt.line[0][1],open:true}],{openNorth:juniorBalustrade});
   for(const [x,z] of route.posts)lanternStand(x,z);
   for(const x of [G.x0,G.x1])passageWall(x,G.z0,x,B.z0,true);
   // One continuous range and one roof, not a row of freestanding suites.
@@ -1362,8 +1430,7 @@ function start(){
    box(rangeX,4.105,at,rangeW+.11,.051,.23,timber);
   }
   box(rangeX,4.28,sharedZ,rangeW+.45,.251,sharedD+.43,mahogany);
-  for(const sign of [-1,1])block(rangeX,4.86,sharedZ+sign*sharedD*.26,rangeW+.8,.154,sharedD*.547+.33,darkRoof,0,boxG,sign*.275,0);
-  box(rangeX,5.25,sharedZ,rangeW+.90,.138,.146,edgeRoof);
+  artCourtRoof(meshPaving,box,cyl,artCourt,mahogany,rangeX,sharedZ,rangeW,sharedD,4.42,.96);
   ladiesStyle.segment(G.x0+.14,-105.60,G.x1-.12,-105.60,1.27,4.08,{blush:true});
   for(const x of [243.68,249.40,254.48])lantern(x,-105.67,Math.round(x));
  }
@@ -1408,7 +1475,7 @@ function start(){
  flushWallSkirts();
  const legacyItemCount=items.length;
  const fullTrees=[];
- const fullPondLife=renderGrounds({box,block,cyl,meshPaving,surface,stone,wood,meadowMap,waterMap,boxG,sphere,shutGate,door,streetLamp,galleryLamp,ladiesStyle,courtGallery,guardModel,red,plinth,pavingMat,scene,addGardenPondLife,fullTrees,rockShape,finish,planting});
+ const fullPondLife=renderGrounds({artCourt,box,block,cyl,meshPaving,surface,stone,wood,meadowMap,waterMap,boxG,sphere,shutGate,door,streetLamp,galleryLamp,ladiesStyle,courtGallery,guardModel,red,plinth,pavingMat,scene,addGardenPondLife,fullTrees,rockShape,finish,planting});
  for(const a of grounds.patrol.segments){
   const posts=[a.lo+34, a.hi-37, a.lo+(a.hi-a.lo)*.36, a.lo+(a.hi-a.lo)*.67];
   for(const [i,t] of posts.entries()){

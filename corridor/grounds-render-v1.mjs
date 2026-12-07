@@ -6,11 +6,12 @@ import {courtGalleryTheme,courtGallerySections} from './court-gallery-v1.mjs';
 import {hallFront,LADY_HALL_PORTAL,LADY_HALL_VISTA,LADY_COURT_GATE} from './hall-fronts-v1.mjs';
 import {buildVarietyWood} from './planting-study-core.mjs';
 import {attachGardenOrnament} from './garden-botanical-detail-v1.mjs';
+import {artCourtRoof} from './art-court-materials-v1.mjs';
 import {pavingRuns} from './paving-v1.mjs';
 import {BufferGeometry,DoubleSide,Float32BufferAttribute,Group} from 'three';
 
 export function renderGrounds(d){
- const {box,block,cyl,meshPaving,surface,stone,wood,meadowMap,waterMap,boxG,sphere,shutGate,door,streetLamp,galleryLamp,ladiesStyle,courtGallery,guardModel,red,plinth,pavingMat,scene,addGardenPondLife,fullTrees,rockShape,finish,planting}=d;
+ const {artCourt,box,block,cyl,meshPaving,surface,stone,wood,meadowMap,waterMap,boxG,sphere,shutGate,door,streetLamp,galleryLamp,ladiesStyle,courtGallery,guardModel,red,plinth,pavingMat,scene,addGardenPondLife,fullTrees,rockShape,finish,planting}=d;
  const earth=surface('#8a8167',meadowMap,1,0,{emissive:'#5c5941',emissiveIntensity:.23});
  const grass=surface('#899a70',meadowMap,1,0,{emissive:'#485438',emissiveIntensity:.30});
  const paving=pavingMat;
@@ -55,9 +56,20 @@ export function renderGrounds(d){
  tiles(sortedPaving,[],-.008,paving);
  tiles(grounds.formal.paving,openHoles,-.009,forecourtStone);
  // Cool rectangular stone at the hall exit, instead of the generic ochre yard.
- const cv=LADY_HALL_VISTA,slabColors=['#68727a','#727c82','#5d686f'].map(c=>surface(c,stone,.90));
+ const cv=LADY_HALL_VISTA,slabColors=['#a2afb3','#b2babc','#939fa8'].map((c,i)=>i===1?artCourt.slabs:surface(c,artCourt.slabs.map,.78,.045));
+ const amberWood=surface('#794332',wood,.61,.09,{emissive:'#392721',emissiveIntensity:.13});
+ const darkLacquer=surface('#503129',wood,.69,.08);
+ const gild=surface('#a78352',wood,.65,.16);
+ const limestoneShade=surface('#a6a399',stone,.86);
  const stoneJoints=surface('#51575a',stone,.95),paleEdging=surface('#79827f',stone,.92);
  tiles([cv.path],[],.011,stoneJoints);
+ // Follow the existing return lane up to the women's covered passage.
+ // Paving is rendered once at a higher inset, without changing collision.
+ tiles([
+  {x0:260.65,z0:-181.25,x1:293.35,z1:-178.55},
+  {x0:288.63,z0:-179.87,x1:295.37,z1:-122.72},
+  {x0:285.21,z0:-125.30,x1:292.0,z1:-122.70},
+ ],openHoles,.008,artCourt.slabs);
  const width=cv.path.x1-cv.path.x0;
  const depth=(cv.path.z1-cv.path.z0)/18;
  for(let i=0;i<slabColors.length;i++){
@@ -75,11 +87,15 @@ export function renderGrounds(d){
    const nodes=buildVarietyWood(group,finish,'plum',x,z,height,seed,1.24);
    attachGardenOrnament(group,finish,'plum',nodes,seed,null);
   }
+  for(const [kind,x,z,h,seed,spread] of cv.layered){
+   const foliage=buildVarietyWood(group,finish,kind,x,z,h,seed,spread);
+   if(kind==='plum'||kind==='magnolia')attachGardenOrnament(group,finish,kind,foliage,seed,null);
+  }
   return group;
  };
  if(d.stream){
   let group;
-  d.stream.add({x0:252,x1:273,z0:-204,z1:-185},()=>{group??=blossomGrove();scene.add(group);return ()=>group.removeFromParent();},61,80);
+  d.stream.add({x0:248,x1:275,z0:-204,z1:-184},()=>{group??=blossomGrove();scene.add(group);return ()=>group.removeFromParent();},61,80);
  }else scene.add(blossomGrove());
  for(const [x,z,height,seed] of cv.canopy)planting?.record('pine',x,z,height,seed);
  for(const [x,z,r,h] of cv.rocks){
@@ -89,8 +105,8 @@ export function renderGrounds(d){
    planting?.record('shrub',x0,z0,.48+j*.07,Math.round(x+z+j+400));
   }
  }
- for(const bed of cv.beds)for(let j=0;j<12;j++){
-  const x=bed.x0+(bed.x1-bed.x0)*(.09+((j*5)%13)/15),z=bed.z0+(bed.z1-bed.z0)*(.13+((j*7)%13)/17);
+ for(const bed of cv.beds)for(let j=0;j<23;j++){
+  const x=bed.x0+(bed.x1-bed.x0)*(.09+((j*11)%23)/27),z=bed.z0+(bed.z1-bed.z0)*(.13+((j*7)%23)/29);
   planting?.record(j%3===0?'flower':'shrub',x,z,.44+(j%4)*.085,980+j);
  }
 
@@ -331,7 +347,7 @@ export function renderGrounds(d){
   if(tower){box(x,3.36,z,w,6.73,d,wallEarth);box(x,.45,z,w+.32,.91,d+.32,foot);continue;}
   const central=r.id==='outer-middle',north=r.id==='outer-north',south=r.id==='outer-south';
   const h=central?5.8:north?7.4:r.monument?9.8:royal?5.1:tower?5:3.34;
-  const front=hallFront(r),bayCount=front.bays;
+  const front=hallFront(r),bayCount=front.bays,artHall=front.live||front.through;
   if(front.live){
    // Cut the entrance through the podium and facing, not a door decal on a wall.
    const wing=(w+1.56-3.04)*.5, wallWing=(w-.95-3.04)*.5;
@@ -376,17 +392,37 @@ export function renderGrounds(d){
    const zz=z+s*d*.497,spacing=(w-.8)/bayCount;
    for(let i=0;i<=bayCount;i++){
     const u=x+(i-bayCount*.5)*spacing;
-    cyl(u,ys+h*.49,zz,royal?.25:.14,h,post);
+    cyl(u,ys+h*.49,zz,royal?.25:artHall?.174:.14,h,artHall?amberWood:post);
     box(u,ys+.16,zz,.52,.31,.52,limestone);
+    if(artHall){
+     cyl(u,ys+.32,zz,.197,.09,limestoneShade);cyl(u,ys+h-.13,zz,.186,.06,gild);
+     box(u,ys+h-.24,zz,.36,.19,.36,darkLacquer);
+    }
     if(i===bayCount)continue;
     const mx=u+spacing*.5;
     if((s===front.side||front.through)&&i===(bayCount-1)/2)continue;
+    if(artHall){
+     const f=zz+s*.068;
+     box(mx,ys+h*.586,f,spacing-.51,h*.49,.14,darkLacquer);
+     box(mx,ys+h*.611,f+s*.077,spacing-.65,h*.40,.038,artCourt.window);
+     box(mx,ys+h*.323,f+s*.075,spacing-.57,.095,.102,gild);
+     box(mx,ys+h*.246,f+s*.042,spacing-.55,.20,.095,amberWood);
+     continue;
+    }
     box(mx,ys+h*.56,zz-s*.10,spacing-.47,h*.59,.16,screen);
     for(const j of [-.25,.25])box(mx+spacing*j,ys+h*.56,zz-s*.194,.057,h*.56,.045,post);
     if((r.monument||lady)&&i%2===0){box(mx,ys+h*.20,zz-s*.055,spacing-.28,.10,.08,limestone);box(mx,ys+h*.86,zz-s*.035,spacing-.24,.23,.24,eave);}
     for(const j of [.28,.58,.82])box(mx,ys+h*j,zz-s*.205,spacing-.39,.064,.045,post);
    }
-   box(x,ys+h-.09,zz,w+.42,.23,.27,eave);
+   box(x,ys+h-.09,zz,w+.42,.23,.27,artHall?darkLacquer:eave);
+   if(artHall){
+    box(x,ys+h-.21,zz+s*.165,w+.52,.073,.065,gild);
+    for(const direction of [-1,1]){
+     const cx=x+direction*(front.through?2.45:3.62);
+     box(cx,ys+h-.283,zz+s*.15,.49,.25,.24,amberWood);
+     galleryLamp(cx,zz+s*.28,ys+h-.235);
+    }
+   }
   }
   if(r.monument){
    for(const s of [-1,1]){
@@ -417,7 +453,8 @@ export function renderGrounds(d){
    for(const s of [-1,1]){box(x,yy-.03,z+s*d*.527,w*1.065,.16,.28,eave);box(x+s*w*.527,yy-.03,z,.28,.16,d*1.065,eave);}
    cyl(x,yy+4.22,z,.27,.39,eave);cyl(x,yy+4.49,z,.13,.20,roofGold);
   }else{
-   roof(x,z,w,d,ys+h+.12,(north?3.48:r.monument?4.4:royal?2.45:1.55),royal||tower?roofGold:r.id===LADY_HALL_VISTA.pavilion?forecourtStone:lady?bracket:tile,0,!!r.monument||lady,true);
+   if(artHall)artCourtRoof(meshPaving,box,cyl,artCourt,darkLacquer,x,z,w,d,ys+h+.03,front.through?1.13:1.55);
+   else roof(x,z,w,d,ys+h+.12,(north?3.48:r.monument?4.4:royal?2.45:1.55),royal||tower?roofGold:r.id===LADY_HALL_VISTA.pavilion?forecourtStone:lady?bracket:tile,0,!!r.monument||lady,true);
    if(royal||tower){
     const level=ys+h+(north?3.61:r.monument?4.78:royal?1.87:1.27);
     if(r.monument)box(x,level-.92,z,w*.78,1.85,d*.68,panel);
@@ -450,7 +487,8 @@ export function renderGrounds(d){
   const {x,z,a,b,w,pavilion,carved:etched,L,trimStart,trimEnd}=trimGallery(source,cornerKits);
   if(L<.56)continue;
   const angle=Math.atan2(z-b,a-x),mx=(a+x)/2,mz=(b+z)/2;
-  drawGalleryRoof(galleryRunRoof({...source,x,z,a,b,L,trimStart,trimEnd}),etched?bracket:tile);
+  const eastApproach=etched&&mx>=284.8&&mx<=298&&mz>=-216&&mz<=-113.4;
+  drawGalleryRoof(galleryRunRoof({...source,x,z,a,b,L,trimStart,trimEnd}),eastApproach?artCourt.roof:etched?bracket:tile);
   box(mx,3.43,mz,L+(trimStart||trimEnd?0:.04),.16,w*2+.37,innerCeil,angle);
   if(etched)ladiesStyle.segment(x,z,a,b,w,3.35,{blush:(x%2)>1});
   else for(const q of courtGallerySections({x,z,a,b},grounds.courts))courtGallery.segment(q.x,q.z,q.a,q.b,w,3.349,q.id);
