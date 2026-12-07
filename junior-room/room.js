@@ -56,15 +56,39 @@
  const lunchStory=window.PT_LUNCH_STORY;
  const lunchReady=Boolean(lunchStory&&playing&&saved?.ladyHall?.done&&phase()==='complete');
  let lunch=lunchReady?saved.lunch??{phase:'waiting',beat:0}:null;
+ const dawnStory=window.PT_DAWN_STORY;
+ let dawn=lunch?.phase==='complete'?lunch.dawn??null:null;
+ const dawnModes={dawnDeparture:'departure',dawnBreakfast:'breakfast'};
+ function keepDawn(at,beat){
+  const row={phase:at,beat};
+  if(!store.saveDawn(row))return false;
+  dawn=row;return true;
+ }
+ function sleepAfterVisit(){
+  if(!dawnStory||lunch?.phase!=='complete'||dawn||state.pose!=='bed'||busy)return;
+  state.outfit='night';previewOutfit='night';save();
+  if(!keepDawn('departure',0))return;
+  busy=true;render();cinematic.start('dawnDeparture',0,true);
+ }
  const cinematic=window.PT_FIRST_NIGHT.create({
-  extra:lunchStory?{lunchRoom:lunchStory.room,recovery:lunchStory.recovery}:{},
-  titles:lunchStory?{lunchRoom:lunchStory.title,recovery:lunchStory.recoveryTitle}:{},finishLabels:{lunchRoom:'Выйти из покоев',recovery:'Остаться в покоях'},
+  extra:{...(lunchStory?{lunchRoom:lunchStory.room,recovery:lunchStory.recovery}:{}),...(dawnStory?{dawnDeparture:dawnStory.departure,dawnBreakfast:dawnStory.breakfast}:{})},
+  titles:{lunchRoom:lunchStory?.title,recovery:lunchStory?.recoveryTitle,dawnDeparture:'Рассвет · Отъезд Ка Мина',dawnBreakfast:'Завтрак у старшей жены'},finishLabels:{lunchRoom:'Выйти из покоев',recovery:'Остаться в покоях',dawnDeparture:'К завтраку',dawnBreakfast:'Вернуться в покои'},
   onStep(beat,mode){
+   if(dawnModes[mode]){keepDawn(dawnModes[mode],beat);return;}
    if(mode==='lunchRoom'||mode==='recovery'){lunch={phase:mode==='lunchRoom'?'waiting':'afterWalk',beat,revision:2};store.saveLunch(lunch);return;}
    state.firstNight.beat=beat;save();
   },
   onEnd(mode){
    busy=false;
+   if(mode==='dawnDeparture'){
+    state.pose='entry';state.outfit='visit';previewOutfit='visit';save();
+    if(keepDawn('breakfast',0)){busy=true;render();cinematic.start('dawnBreakfast',0);return;}
+    notice='Не удалось сохранить завтрак.';render(true);return;
+   }
+   if(mode==='dawnBreakfast'){
+    state.pose='entry';state.outfit='visit';previewOutfit='visit';save();
+    keepDawn('done',0);notice='Вернувшись в покои, Шин Хе берётся за сборник стихов.';render(true);return;
+   }
    if(mode==='recovery'){
     lunch={phase:'complete',beat:0,revision:2};store.saveLunch(lunch);render(true);return;
    }
@@ -256,6 +280,7 @@
    button('Отойти',reset);
   }else if(pose==='bed'){
    if(phase()==='sleep')button('Спать',sleep,{primary:true,disabled:busy});
+   else if(dawnStory&&lunch?.phase==='complete'&&!dawn)button('Спать',sleepAfterVisit,{primary:true,disabled:busy});
    else if(chapterBlocked())$('action-copy').textContent='Прежде чем уснуть, нужно переодеться и поужинать.';
    button('Встать',reset,{primary:phase()!=='sleep',disabled:busy});
   }
@@ -310,7 +335,9 @@
  document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
  addEventListener('pagehide',()=>save());
  save(true);render();
- if(['waiting','afterWalk'].includes(lunch?.phase)){
+ if(dawnStory&&['departure','breakfast'].includes(dawn?.phase)){
+  busy=true;render();cinematic.start(dawn.phase==='departure'?'dawnDeparture':'dawnBreakfast',dawn.beat);
+ }else if(['waiting','afterWalk'].includes(lunch?.phase)){
   store.saveLunch(lunch);busy=true;render();cinematic.start(lunch.phase==='waiting'?'lunchRoom':'recovery',lunch.beat);
  }else if(['evening','wake','report'].includes(phase()))beginScene(phase());
  else if(chapterBlocked())setTimeout(()=>cinematic.prefetch(phase()==='dress'?'evening':'wake'),450);

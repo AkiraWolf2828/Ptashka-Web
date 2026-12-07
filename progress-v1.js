@@ -54,6 +54,13 @@ window.PTASHKA_PROGRESS=(()=>{
   if(prior.ladyHall?.done!==true||!goodLunch(row))return false;
   try{localStorage.setItem(key,JSON.stringify({...prior,ladyHall:{...prior.ladyHall,lunch:row}}));return true;}catch{return false;}
  }
+ function saveDawn(row){
+  const {lunch,...prior}=read();
+  if(lunch?.phase!=='complete'||!['departure','breakfast','done'].includes(row?.phase)||!Number.isSafeInteger(row?.beat)||row.beat<0)return false;
+  try{
+   localStorage.setItem(key,JSON.stringify({...prior,ladyHall:{...prior.ladyHall,lunch:{...lunch,dawn:row}}}));return true;
+  }catch{return false;}
+ }
  const stages=[
   {id:'prologue',name:'Пролог · самое начало',place:'Первый кадр истории'},
   {id:'cabinet',name:'Первая аудиенция',place:'У порога кабинета Ка Мина'},
@@ -69,7 +76,9 @@ window.PTASHKA_PROGRESS=(()=>{
   {id:'firstMeal',name:'Первый обед · В личных покоях',place:'В личных покоях Ка Мина',frames:60},
   {id:'lunchTruth',name:'Первый обед · Ответ Шин Хе',place:'После вопроса Ка Мина о том, кто она',frames:24},
   {id:'lunchGarden',name:'Прогулка и прощание',place:'Сад при покоях Ка Мина',frames:43},
-  {id:'afterGarden',name:'В покоях после прогулки',place:'В комнате Шин Хе после прощания',frames:2}
+  {id:'afterGarden',name:'В покоях после прогулки',place:'В комнате Шин Хе после прощания',frames:2},
+  {id:'dawnDeparture',name:'Рассвет · Отъезд Ка Мина',place:'Двор у главных ворот',frames:12},
+  {id:'dawnBreakfast',name:'Завтрак · В покоях старшей жены',place:'У круглого стола',frames:22}
  ];
  const nightOrder=['dress','evening','dinner','sleep','wake','report','complete'];
  function chapterInfo(state){
@@ -87,7 +96,9 @@ window.PTASHKA_PROGRESS=(()=>{
    firstMeal:['meal','truth','garden','afterWalk','complete'].includes(state.lunch?.phase),
    lunchTruth:['truth','garden','afterWalk','complete'].includes(state.lunch?.phase),
    lunchGarden:['garden','afterWalk','complete'].includes(state.lunch?.phase),
-   afterGarden:['afterWalk','complete'].includes(state.lunch?.phase)
+   afterGarden:['afterWalk','complete'].includes(state.lunch?.phase),
+   dawnDeparture:['departure','breakfast','done'].includes(state.lunch?.dawn?.phase),
+   dawnBreakfast:['breakfast','done'].includes(state.lunch?.dawn?.phase)
   }};
  }
  function checkpoints(state=read()){
@@ -130,7 +141,8 @@ window.PTASHKA_PROGRESS=(()=>{
      const escort=oldWalk.escort?.done===true?oldWalk.escort:{version:1,next:4,s:389,waiting:false,done:true};
      next.walk={...oldWalk,escort,x:254.48,z:-105.65,yaw:Math.PI,pitch:-.03,layer:'ground',label:'Общая галерея младших наложниц'};
      const q=state.quarters??{};
-     const early=id==='quarters'||id==='evening',lunch=id==='lunchRoom'||id==='lunchPetition'||id==='firstMeal'||id==='lunchTruth'||id==='lunchGarden'||id==='afterGarden',going=lunch||id==='morning'||id==='ladyHall';
+     const dawn=['dawnDeparture','dawnBreakfast'].includes(id);
+     const early=id==='quarters'||id==='evening',lunch=id==='lunchRoom'||id==='lunchPetition'||id==='firstMeal'||id==='lunchTruth'||id==='lunchGarden'||id==='afterGarden',going=dawn||lunch||id==='morning'||id==='ladyHall';
      next.quarters={...(early?{tea:'full',servings:0,rests:0,groomed:false}:q),version:1,
       pose:id==='evening'?'wardrobe':id==='wake'?'bed':'entry',outfit:early?'black':going?'visit':'night',
       firstNight:{phase:id==='quarters'?'dress':going?'complete':id,beat:going?0:beat,fed:!early,wakeRevision:3,reportSeen:going}};
@@ -142,6 +154,11 @@ window.PTASHKA_PROGRESS=(()=>{
      if(id==='ladyHall'){
       next.walk={...oldWalk,escort,...(morningEscort?{morningEscort}:{}),x:262,z:-203.6,yaw:0,pitch:-.037,layer:'ground',label:'Чэнцянь-гун · у южных дверей'};
       next.ladyHall={version:1,revision:3,beat,done:false};next.active='ladyHall';href='../lady-hall/?resume=1&v=before-bow-67';
+     }
+     if(dawn){
+      next.ladyHall={version:1,revision:3,beat:0,done:true,lunch:{phase:'complete',beat:0,revision:2,
+        dawn:{phase:id==='dawnDeparture'?'departure':'breakfast',beat}}};
+      href='../junior-room/?resume=1&v=dawn-73';
      }
      if(lunch){
       next.ladyHall={version:1,revision:3,beat:0,done:true,lunch:{phase:id==='lunchRoom'?'waiting':id==='firstMeal'?'meal':id==='lunchTruth'?'truth':id==='lunchGarden'?'garden':id==='afterGarden'?'afterWalk':'petition',beat,revision:id==='firstMeal'?3:2}};
@@ -178,5 +195,5 @@ window.PTASHKA_PROGRESS=(()=>{
   location.replace(home);
  }
  showMenuOnRefresh();
- return Object.freeze({key,read,save,saveLunch,checkpoints,rewind});
+ return Object.freeze({key,read,save,saveLunch,saveDawn,checkpoints,rewind});
 })();
