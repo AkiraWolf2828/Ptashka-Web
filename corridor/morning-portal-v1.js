@@ -31,7 +31,7 @@
   const opened=await window.PTLadyHallDoor?.open();
   if(!opened){traveling=false;refresh();return;}
   if(!preview)try{sessionStorage.setItem('ptashka-lady-hall-entry','1');}catch{}
-  location.assign(preview?'../lady-hall/?preview=1&v=before-bow-67':'../lady-hall/?from=corridor&v=before-bow-67');
+  location.assign(preview?'../lady-hall/?preview=1&v=gate-exit-70':'../lady-hall/?from=corridor&v=gate-exit-70');
  }
  button.addEventListener('click',enter);
  addEventListener('keydown',e=>{if(e.code==='KeyE'&&!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey)enter(e);});

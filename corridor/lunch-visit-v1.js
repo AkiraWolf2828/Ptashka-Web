@@ -35,7 +35,7 @@
   if(goal.firstElementChild.textContent!==heading)goal.firstElementChild.textContent=heading;
   const line=phase==='afterWalk'?'Войди в свои покои.':phase==='garden'?'Шин Хе и Ка Мин вышли в сад.':['meal','truth'].includes(phase)?'Ка Мин принял Шин Хе в личных покоях. Продолжи сцену обеда.':
    ['journey','petition','pending'].includes(phase)?'Подойди к кабинету Ка Мина. Шин Хе попросит передать, что хочет разделить с ним обед.':
-    'Вернись в покои Шин Хе, в крыло младших наложниц.';
+    'Из двора Чэнцянь-гуна: пройди под павильоном и поверни налево к Длинной восточной улице. Дальше — в крыло младших наложниц.';
   if(message.textContent!==line)message.textContent=line;
   const title=phase==='garden'?'Продолжить прогулку ':['meal','truth'].includes(phase)?'Продолжить обед ':phase==='pending'?'Узнать ответ Ка Мина ':playable.includes(phase)?'Передать просьбу ':'Войти в кабинет ';
   if(label.nodeValue!==title)label.nodeValue=title;

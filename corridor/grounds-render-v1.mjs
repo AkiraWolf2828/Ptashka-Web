@@ -3,7 +3,7 @@ import {galleryRunRoof,galleryCornerRoof} from './gallery-roof-v1.mjs';
 import {grounds,sceneBox} from './grounds-v1.mjs';
 import {galleryJunctions,trimGallery} from './gallery-junction-v1.mjs';
 import {courtGalleryTheme,courtGallerySections} from './court-gallery-v1.mjs';
-import {hallFront,LADY_HALL_PORTAL,LADY_HALL_VISTA} from './hall-fronts-v1.mjs';
+import {hallFront,LADY_HALL_PORTAL,LADY_HALL_VISTA,LADY_COURT_GATE} from './hall-fronts-v1.mjs';
 import {buildVarietyWood} from './planting-study-core.mjs';
 import {attachGardenOrnament} from './garden-botanical-detail-v1.mjs';
 import {pavingRuns} from './paving-v1.mjs';
@@ -343,6 +343,20 @@ export function renderGrounds(d){
    box(x,1.67,front.z-1.42,3.07,3.34,.12,doorRecess);
    box(x,ys+h-.13,front.z,3.24,.28,.62,eave);
    door([front.x,front.z,front.side===1?0:Math.PI],{id:LADY_HALL_PORTAL});
+  }else if(front.through){
+   // The door at the end of the vista now opens into a roofed passage.
+   // Preserve the sides and roof silhouette, but leave the centre open
+   // through the podium, both facades and the court's south boundary.
+   const g=cv.exit,sideBase=(w+1.56-2*g.half)*.5,sideWall=(w-.95-2*g.half)*.5;
+   for(const side of [-1,1]){
+    box(x+side*(g.half+sideBase*.5),(ys+base)*.5-.04,z,sideBase,ys-base,d+1.55,foot);
+    box(x+side*(g.half+sideWall*.5),ys+h*.5,z,sideWall,h,d-.95,panel);
+   }
+   tiles([{x0:x-g.half,z0:front.z-.07,x1:x+g.half,z1:g.turnZ}],[],.012,forecourtStone);
+   door([x,front.z,Math.PI],{id:LADY_COURT_GATE,outer:true,open:true});
+   box(x,2.95,g.wallZ,2*g.half+.32,.31,.64,eave);
+   box(x,3.15,g.wallZ,2*g.half+.42,.12,.88,tile);
+   for(const side of [-1,1])guardModel([x,g.wallZ+.24,0,-1],side,{id:LADY_COURT_GATE,lateral:2.17,distance:.78});
   }else{
    // Non-story halls are still closed, with an architectural door and sill.
    box(x,(ys+base)*.5-.04,z,w+1.56,ys-base,d+1.55,foot);
@@ -366,7 +380,7 @@ export function renderGrounds(d){
     box(u,ys+.16,zz,.52,.31,.52,limestone);
     if(i===bayCount)continue;
     const mx=u+spacing*.5;
-    if(s===front.side&&i===(bayCount-1)/2)continue;
+    if((s===front.side||front.through)&&i===(bayCount-1)/2)continue;
     box(mx,ys+h*.56,zz-s*.10,spacing-.47,h*.59,.16,screen);
     for(const j of [-.25,.25])box(mx+spacing*j,ys+h*.56,zz-s*.194,.057,h*.56,.045,post);
     if((r.monument||lady)&&i%2===0){box(mx,ys+h*.20,zz-s*.055,spacing-.28,.10,.08,limestone);box(mx,ys+h*.86,zz-s*.035,spacing-.24,.23,.24,eave);}
@@ -572,6 +586,7 @@ export function renderGrounds(d){
   streetLamp(x,z);
  }
  for(const g of grounds.gates){
+  if(g.id===LADY_COURT_GATE)continue;
   if(g.monument==='umen'){
    const angle=g.axis==='x'?Math.PI/2:0;
    for(const side of [-1,1])for(const face of [-1,1])guardModel([g.x,g.z,angle,face],side,{...g,distance:g.axis==='x'?3.69:7.7});

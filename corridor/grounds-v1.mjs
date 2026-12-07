@@ -2,6 +2,7 @@ import {fitResidential,residenceAt} from './residential-blocks-v1.mjs';
 import {formalTerraces,bridgeElevation,bridgeAt,ritualExterior,ritualArea} from './formal-v1.mjs';
 import {serviceCourts,fitService,identifyService} from './service-v1.mjs';
 import {ladiesCourt,identifyLadies} from './ladies-v1.mjs';
+import {LADY_HALL_VISTA as hallVista,LADY_COURT_GATE} from './hall-fronts-v1.mjs';
 import {umen} from './umen-v1.mjs';
 import {patrol,patrolSite,patrolHeight} from './patrol-v1.mjs';
 import {shinEastScreen} from './shin-wing-v1.mjs';
@@ -85,7 +86,12 @@ function district(id,label,r,exits='sn',style='residence'){
  const west=()=>make('w',wZ,b.x0,wZ,'x',1),east=()=>make('e',eZ,b.x1,eZ,'x',-1);
  if(lady)exits+='we';
  edge(b.x0,b.z0,b.x1,b.z0,make('n',ns,ns,b.z0,'z',1));
- edge(b.x0,b.z1,b.x1,b.z1,make('s',ns,ns,b.z1,'z',-1));
+ if(id===hallVista.court){
+  const g=hallVista.exit;
+  edge(b.x0,b.z1,b.x1,b.z1,[{at:x,half:g.half}]);
+  gate(LADY_COURT_GATE,'Южный выход из двора Чэнцянь-гуна',x,g.gateZ,'z',0,true,true);
+  track([[x,g.gateZ-1],[x,g.turnZ],[g.streetX,g.turnZ]],1.37,'residence');
+ }else edge(b.x0,b.z1,b.x1,b.z1,make('s',ns,ns,b.z1,'z',-1));
  edge(b.x0,b.z0,b.x0,b.z1,west());
  edge(b.x1,b.z0,b.x1,b.z1,east());
  if(lady){
@@ -419,7 +425,11 @@ const transition=thresholds.flatMap(o=>o.line.slice(1).map(([x,z],i)=>{
  const [a,b]=o.line[i];
  return Math.abs(x-a)<.001?rect(x-1.19,Math.min(b,z)-.48,x+1.19,Math.max(b,z)+.48):rect(Math.min(a,x)-.48,z-1.19,Math.max(a,x)+.48,z+1.19);
 }));
-const closed=collisionWalls.map(w=>w.area).concat(halls.map(h=>h.b),formal.ritualObjects.map(({x,z,r})=>rect(x-r,z-r,x+r,z+r)),serviceProps.map(p=>p.b),ladiesDecor.benches.map(({x,z,w,d})=>rect(x-w/2,z-d/2,x+w/2,z+d/2)),rockeries.map(({x,z,r})=>rect(x-r*.65,z-r*.57,x+r*.65,z+r*.57)));
+// The roofed south passage is a real gatehouse, not a closed room.
+const solidHalls=halls.flatMap(h=>h.id!==hallVista.pavilion?[h.b]:[
+ {...h.b,x1:h.x-hallVista.exit.half},{...h.b,x0:h.x+hallVista.exit.half},
+]);
+const closed=collisionWalls.map(w=>w.area).concat(solidHalls,formal.ritualObjects.map(({x,z,r})=>rect(x-r,z-r,x+r,z+r)),serviceProps.map(p=>p.b),ladiesDecor.benches.map(({x,z,w,d})=>rect(x-w/2,z-d/2,x+w/2,z+d/2)),rockeries.map(({x,z,r})=>rect(x-r*.65,z-r*.57,x+r*.65,z+r*.57)));
 function index(boxes,size=30){
  const cells=new Map();
  for(const a of boxes)for(let x=Math.floor((a.x0-.22)/size);x<=Math.floor((a.x1+.22)/size);x++)for(let z=Math.floor((a.z0-.22)/size);z<=Math.floor((a.z1+.22)/size);z++){
