@@ -718,6 +718,7 @@ function start(){
    const anchor=[x,z,angle];door(anchor,{outer:true,open,...details});
    const rotX=Math.cos(angle),rotZ=-Math.sin(angle);
    for(const side of [-1,1])column(x+side*1.76*rotX,z+side*1.76*rotZ,4.03);
+   if(details.wingRoof)return;
    for(let j=-2;j<=2;j++){
     const far=j*.22;
     local(anchor,0,4.512-Math.abs(j)*.123,far,4.31+Math.abs(j)*.14,.122,.277,darkRoof);

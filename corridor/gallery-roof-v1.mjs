@@ -24,7 +24,8 @@ export function galleryRunRoof(r){
  for(let i=1;i<outer.length;i++){
   const [a,h]=outer[i-1],[b,k]=outer[i], u=len;len+=Math.hypot(b-a,k-h);
   const pts=drop=>[pos(t0,a,h,drop),pos(t0,b,k,drop),pos(t1,b,k,drop),pos(t1,a,h,drop)];
-  const uv=[[t0/2.5,u/2.5],[t0/2.5,len/2.5],[t1/2.5,len/2.5],[t1/2.5,u/2.5]];
+  const sx=r.craft?2.45:2.5,sy=r.craft?1.85:2.5;
+  const uv=[[t0/sx,u/sy],[t0/sx,len/sy],[t1/sx,len/sy],[t1/sx,u/sy]];
   put(d.top,pts(0),uv);put(d.underside,pts(THICK),uv,true);
   for(const [t,trim,reverse] of [[t0,r.trimStart,true],[t1,r.trimEnd,false]])if(!trim)
    put(d.fascia,[pos(t,a,h),pos(t,b,k),pos(t,b,k,THICK),pos(t,a,h,THICK)],[[a,h],[b,k],[b,k-THICK],[a,h-THICK]],reverse);

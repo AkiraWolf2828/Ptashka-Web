@@ -7,6 +7,7 @@ import {hallFront,LADY_HALL_PORTAL,LADY_HALL_VISTA,LADY_COURT_GATE} from './hall
 import {buildVarietyWood} from './planting-study-core.mjs';
 import {attachGardenOrnament} from './garden-botanical-detail-v1.mjs';
 import {AXIS_ROOFS,UMEN_LIONS,carvedGuardian,goldenBridgeLift} from './imperial-axis-art-v1.mjs';
+import {wingFamily,wingId,wingCourtAt,WING_TONES} from './wing-craft-v1.mjs';
 import {artCourtRoof} from './art-court-materials-v1.mjs';
 import {pavingRuns} from './paving-v1.mjs';
 import {BufferGeometry,DoubleSide,Float32BufferAttribute,Group} from 'three';
@@ -71,6 +72,20 @@ export function renderGrounds(d){
  const darkLacquer=surface('#503129',wood,.69,.08);
  const gild=surface('#a78352',wood,.65,.16);
  const limestoneShade=surface('#a6a399',stone,.86);
+ const wingMaterials=Object.fromEntries(Object.entries(WING_TONES).map(([id,t])=>{
+  const m={roof:surface(t.tile,artCourt.roof.map,id==='timber'?.92:.73,.065),ridge:surface(t.ridge,null,.76,.08),
+   wood:surface(t.wood,wood,.73,.06,{emissive:'#302220',emissiveIntensity:.13}),
+   frame:surface(t.frame,wood,.87),screen:surface(t.paper,artCourt.window.map,.91,0,{emissive:'#534c3b',emissiveIntensity:.16}),
+   trim:surface(t.trim,null,.73,.13),stone:surface(t.stone,stone,.90)};
+  finish.register('plain',Object.values(m));return [id,m];
+ }));
+ const trimAt=id=>wingMaterials[wingFamily(id)];
+ const galleryEndPanel=(x,z,a,b,w,m,start,end)=>{
+  // A low collar closes the gable rim without extending the walkable structure.
+  const r=Math.atan2(z-b,a-x);
+  for(const [active,cx,cz] of [[start,x,z],[end,a,b]])if(active)
+   box(cx,3.365,cz,.20,.18,2*w+.42,m.frame,r);
+ };
  const stoneJoints=surface('#51575a',stone,.95),paleEdging=surface('#79827f',stone,.92);
  tiles([cv.path],[],.011,stoneJoints);
  // Follow the existing return lane up to the women's covered passage.
@@ -357,6 +372,7 @@ export function renderGrounds(d){
   if(tower){box(x,3.36,z,w,6.73,d,wallEarth);box(x,.45,z,w+.32,.91,d+.32,foot);continue;}
   const central=r.id==='outer-middle',north=r.id==='outer-north',south=r.id==='outer-south';
   const h=central?5.8:north?7.4:r.monument?9.8:royal?5.1:tower?5:3.34;
+  const wing=trimAt(wingId(r.id));
   const front=hallFront(r),bayCount=front.bays,artHall=front.live||front.through,onAxis=AXIS_ROOFS.has(r.id)||central;
   if(front.live){
    // Cut the entrance through the podium and facing, not a door decal on a wall.
@@ -386,7 +402,7 @@ export function renderGrounds(d){
   }else{
    // Non-story halls are still closed, with an architectural door and sill.
    box(x,(ys+base)*.5-.04,z,w+1.56,ys-base,d+1.55,foot);
-   box(x,ys+h*.5,z,w-.95,h,d-.95,panel);
+   box(x,ys+h*.5,z,w-.95,h,d-.95,wing?.wood??panel);
    const pz=front.z+front.side*.027,W=front.width,T=h*.85;
    box(x,ys+T*.5,pz,W,T,.14,closedLeaf);
    for(const side of [-1,1]){
@@ -397,12 +413,24 @@ export function renderGrounds(d){
    box(x,ys+T*.998,pz,W+.24,.157,.259,eave);
    box(x,ys+.035,pz,W+.14,.105,.357,foot);
    box(x,ys+T*.5,pz+front.side*.103,.044,T,.063,post);
+   if(wing){
+    const l=pz+front.side*.145;
+    // Doors without an interior keep their closed silhouette. The sill,
+    // brass and transom now read as one assembled bay.
+    for(const side of [-1,1]){
+     box(x+side*(W*.5+.145),ys+T*.51,l,.16,T+.13,.103,wing.frame);
+     box(x+side*(W*.5+.145),ys+.16,l,.28,.31,.255,wing.stone);
+    }
+    box(x,ys+T+.23,l,W+.42,.28,.105,wing.frame);
+    box(x,ys+T+.237,l+front.side*.062,W+.15,.205,.048,wing.screen);
+    box(x,ys+T+.397,l,W+.47,.071,.11,wing.trim);
+   }
   }
   for(const s of [-1,1]){
    const zz=z+s*d*.497,spacing=(w-.8)/bayCount;
    for(let i=0;i<=bayCount;i++){
     const u=x+(i-bayCount*.5)*spacing;
-    cyl(u,ys+h*.49,zz,royal?.25:artHall?.174:.14,h,artHall?amberWood:onAxis?royalVermilion:post);
+    cyl(u,ys+h*.49,zz,royal?.25:artHall?.174:.14,h,artHall?amberWood:onAxis?royalVermilion:wing?.wood??post);
     box(u,ys+.16,zz,.52,.31,.52,limestone);
     if(artHall){
      cyl(u,ys+.32,zz,.197,.09,limestoneShade);cyl(u,ys+h-.13,zz,.186,.06,gild);
@@ -424,6 +452,14 @@ export function renderGrounds(d){
      box(mx,ys+h*.246,f+s*.042,spacing-.55,.20,.095,amberWood);
      continue;
     }
+    if(wing){
+     const f=zz+s*.082;
+     box(mx,ys+h*.52,f,spacing-.46,h*.76,.135,wing.frame);
+     box(mx,ys+h*.594,f+s*.077,spacing-.59,h*.51,.035,wing.screen);
+     box(mx,ys+h*.285,f+s*.071,spacing-.56,.098,.090,wing.trim);
+     box(mx,ys+h*.217,f+s*.082,spacing-.59,.115,.08,wing.wood);
+     continue;
+    }
     if(onAxis){
      const f=zz+s*.122;
      box(mx,ys+h*.475,f,spacing-.54,h*.78,.14,royalWood);
@@ -438,7 +474,14 @@ export function renderGrounds(d){
     if((r.monument||lady)&&i%2===0){box(mx,ys+h*.20,zz-s*.055,spacing-.28,.10,.08,limestone);box(mx,ys+h*.86,zz-s*.035,spacing-.24,.23,.24,eave);}
     for(const j of [.28,.58,.82])box(mx,ys+h*j,zz-s*.205,spacing-.39,.064,.045,post);
    }
-   box(x,ys+h-.09,zz,w+.42,.23,.27,artHall?darkLacquer:eave);
+   box(x,ys+h-.09,zz,w+.42,.23,.27,artHall?darkLacquer:wing?.frame??eave);
+   if(wing){
+    box(x,ys+h-.207,zz+s*.12,w+.54,.062,.109,wing.trim);
+    for(let i=0;i<bayCount;i++){
+     const px=x+(i-(bayCount-1)*.5)*spacing;
+     box(px,ys+h-.219,zz+s*.181,.27,.25,.30,wing.wood);
+    }
+   }
    if(artHall){
     box(x,ys+h-.21,zz+s*.165,w+.52,.073,.065,gild);
     for(const direction of [-1,1]){
@@ -481,6 +524,7 @@ export function renderGrounds(d){
    else if(r.id==='east-culture:principal')artCourtRoof(meshPaving,box,cyl,artCourt,darkLacquer,x,z,w,d,ys+h+.12,4.07,{gable:panel});
    else if(AXIS_ROOFS.has(r.id))artCourtRoof(meshPaving,box,cyl,artCourt.royal,courtRidge,x,z,w,d,ys+h+.12,north?3.48:4.4,{gable:panel});
    else if(artHall)artCourtRoof(meshPaving,box,cyl,artCourt,darkLacquer,x,z,w,d,ys+h+.03,front.through?1.13:1.55);
+   else if(wing)artCourtRoof(meshPaving,box,cyl,wing,wing.frame,x,z,w,d,ys+h+.13,lady?1.54:1.10,{gable:wing.wood});
    else roof(x,z,w,d,ys+h+.12,(north?3.48:r.monument?4.4:royal?2.45:1.55),royal||tower?roofGold:r.id===LADY_HALL_VISTA.pavilion?forecourtStone:lady?bracket:tile,0,!!r.monument||lady,true);
    if(royal||tower){
     const level=ys+h+(north?3.61:r.monument?4.78:royal?1.87:1.27);
@@ -502,14 +546,17 @@ export function renderGrounds(d){
  };
  for(const corner of cornerKits.values()){
   const {x,z,r,carved,arms}=corner;
-  drawGalleryRoof(galleryCornerRoof(corner),carved?bracket:tile);
+  const id=wingCourtAt(x,z,grounds.courts),wing=trimAt(id);
+  drawGalleryRoof(galleryCornerRoof(corner),wing?.roof??(carved?bracket:tile));
   box(x,3.43,z,2*r,.16,2*r,innerCeil);
-  if(carved)ladiesStyle.corner(x,z,r,arms);
+  if(wing)courtGallery.corner(x,z,r,arms,3.349,id);
+  else if(carved)ladiesStyle.corner(x,z,r,arms);
   else courtGallery.corner(x,z,r,arms,3.349,courtGalleryTheme(x,z,grounds.courts));
   for(const [sx,ix] of [[-1,0],[1,2]])for(const [sz,iz] of [[-1,3],[1,1]]){
    if(arms[ix]||arms[iz])continue;
    const a=x+sx*(r-.31),b=z+sz*(r-.31);
-   if(carved)ladiesStyle.column(a,b,3.36,z<-175);
+   if(wing){cyl(a,1.73,b,.137,3.4,wing.wood);box(a,.15,b,.37,.28,.37,wing.stone);}
+   else if(carved)ladiesStyle.column(a,b,3.36,z<-175);
    else{cyl(a,1.73,b,.112,3.4,post);box(a,.15,b,.32,.28,.32,foot);}
   }
  }
@@ -518,13 +565,16 @@ export function renderGrounds(d){
   if(L<.56)continue;
   const angle=Math.atan2(z-b,a-x),mx=(a+x)/2,mz=(b+z)/2;
   const eastApproach=etched&&mx>=284.8&&mx<=298&&mz>=-216&&mz<=-113.4;
-  drawGalleryRoof(galleryRunRoof({...source,x,z,a,b,L,trimStart,trimEnd}),eastApproach?artCourt.roof:etched?bracket:tile);
+  const id=wingCourtAt(mx,mz,grounds.courts),wing=trimAt(id);
+  drawGalleryRoof(galleryRunRoof({...source,x,z,a,b,L,trimStart,trimEnd,craft:!!wing}),wing?.roof??(eastApproach?artCourt.roof:etched?bracket:tile));
+  if(wing)galleryEndPanel(x,z,a,b,w,wing,!trimStart,!trimEnd);
   box(mx,3.43,mz,L+(trimStart||trimEnd?0:.04),.16,w*2+.37,innerCeil,angle);
-  if(etched)ladiesStyle.segment(x,z,a,b,w,3.35,{blush:(x%2)>1});
+  if(wing)courtGallery.segment(x,z,a,b,w,3.349,id,{bay:id==='west-palace-link'?3.52:2.9});
+  else if(etched)ladiesStyle.segment(x,z,a,b,w,3.35,{blush:(x%2)>1});
   else for(const q of courtGallerySections({x,z,a,b},grounds.courts))courtGallery.segment(q.x,q.z,q.a,q.b,w,3.349,q.id);
   for(const s of [-1,1]){
    const off=(w+.11)*s;
-   box(mx+Math.sin(angle)*off,3.31,mz+Math.cos(angle)*off,L+(trimStart||trimEnd?0:.23),.17,.22,etched?post:courtGallery.style(courtGalleryTheme(mx,mz,grounds.courts)).wood,angle);
+   box(mx+Math.sin(angle)*off,3.31,mz+Math.cos(angle)*off,L+(trimStart||trimEnd?0:.23),.17,.22,wing?.frame??(etched?post:courtGallery.style(courtGalleryTheme(mx,mz,grounds.courts)).wood),angle);
   }
   // A tiny terminal link is part of the overhead span, not a second
   // free-standing portico with doubled columns or a hanging lamp.
@@ -540,7 +590,13 @@ export function renderGrounds(d){
    for(const s of [-1,1]){
     const r=(w+.11)*s;
     const px=x+(a-x)*u+Math.sin(angle)*r,pz=z+(b-z)*u+Math.cos(angle)*r;
-    if(etched)ladiesStyle.column(px,pz,3.39,z< -175);
+    if(wing){
+     cyl(px,1.735,pz,.134,3.41,wing.wood);
+     box(px,.13,pz,.392,.25,.392,wing.stone);
+     box(px,.271,pz,.328,.075,.328,wing.frame);
+     box(px,3.14,pz,.315,.265,.315,wing.frame);
+     box(px,3.21,pz,.448,.100,.458,wing.trim);
+    }else if(etched)ladiesStyle.column(px,pz,3.39,z< -175);
     else{cyl(px,1.73,pz,.112,3.4,courtGallery.style(courtGalleryTheme(cx,cz,grounds.courts)).wood);box(px,.15,pz,.32,.28,.32,foot);}
    }
   }
@@ -681,7 +737,27 @@ export function renderGrounds(d){
    continue;
   }
   const angle=g.axis==='x'?Math.PI/2:0;
-  shutGate(g.x,g.z,angle,g.connected,{id:g.id,label:g.label,requires:g.requires||[]});
+  const wing=trimAt(wingId(g.id));
+  shutGate(g.x,g.z,angle,g.connected,{id:g.id,label:g.label,requires:g.requires||[],wingRoof:!!wing});
+  if(wing){
+   const cs=Math.cos(angle),sn=Math.sin(angle),X=(u,v)=>g.x+u*cs+v*sn,Z=(u,v)=>g.z-u*sn+v*cs;
+   const B=(u,y,v,w,h,d,m)=>box(X(u,v),y,Z(u,v),w,h,d,m,angle);
+   const C=(u,y,v,r,h,m)=>cyl(X(u,v),y,Z(u,v),r,h,m);
+   const roofDraw=(v,ix,m,uv,smooth)=>{
+    const points=[...v];for(let i=0;i<points.length;i+=3){points[i]=X(v[i],v[i+2]);points[i+2]=Z(v[i],v[i+2]);}
+    meshPaving(points,ix,m,uv,smooth);
+   };
+   artCourtRoof(roofDraw,B,C,wing,wing.frame,0,0,4.14,1.72,4.08,.63,{gable:wing.wood});
+   for(const s of [-1,1]){
+    B(0,3.91,s*.77,4.09,.32,.18,wing.frame);
+    B(0,3.94,s*.877,3.15,.202,.048,courtGallery.style(wingId(g.id)).fascia);
+    B(0,4.108,s*.824,4.23,.066,.094,wing.trim);
+    for(const q of [-1,1]){
+     B(q*1.65,3.65,s*.55,.39,.26,.36,wing.wood);
+     B(q*1.67,.27,s*.21,.34,.12,.39,wing.stone);
+    }
+   }
+  }
   if(g.id==='taihe-gate'||g.id==='inner-gate'){
    box(g.x,4.52,g.z,23.5,.27,5.6,eave);
    artCourtRoof(meshPaving,box,cyl,artCourt.royal,courtRidge,g.x,g.z,22.9,5.0,4.68,1.85,{gable:panel});
