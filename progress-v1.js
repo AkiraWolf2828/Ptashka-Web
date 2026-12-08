@@ -1,6 +1,17 @@
 'use strict';
 window.PTASHKA_PROGRESS=(()=>{
  const key='ptashka-progress-v1',legacyKey='ptashka-web-v02';
+ const authorKey='ptashka-author-mode-v1';
+ function isAuthor(){
+  try{return localStorage.getItem(authorKey)==='1';}catch{return false;}
+ }
+ function setAuthor(on){
+  try{
+   if(on===true)localStorage.setItem(authorKey,'1');
+   else localStorage.removeItem(authorKey);
+   return true;
+  }catch{return false;}
+ }
  const owner=globalThis.crypto?.randomUUID?.()??Math.random().toString(36).slice(2);
  const parts=['prologue','cabinet','walk','quarters','ladyHall'];
  const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
@@ -119,7 +130,9 @@ window.PTASHKA_PROGRESS=(()=>{
  }
  function checkpoints(state=read()){
   const info=chapterInfo(state);
-  return stages.map(stage=>({...stage,reached:!!info.ready[stage.id],played:stage.frames??1}));
+  const author=isAuthor();
+  return stages.filter(stage=>author||Boolean(state.active&&info.ready[stage.id]))
+   .map(stage=>({...stage,reached:!!info.ready[stage.id],played:author?(stage.frames??1):1}));
  }
  function clearStorySession(){
   for(const name of [
@@ -216,5 +229,5 @@ window.PTASHKA_PROGRESS=(()=>{
   location.replace(home);
  }
  showMenuOnRefresh();
- return Object.freeze({key,read,save,saveLunch,saveDawn,saveReturn,checkpoints,rewind});
+ return Object.freeze({key,read,save,saveLunch,saveDawn,saveReturn,checkpoints,rewind,authorKey,isAuthor,setAuthor});
 })();

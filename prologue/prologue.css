@@ -92,3 +92,6 @@ button:focus-visible,a:focus-visible{outline:2px solid #efcc96;outline-offset:3p
 #story-checkpoint .checkpoint-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:3px}
 #story-checkpoint button{min-height:44px}
 #story-checkpoint [hidden]{display:none!important}
+
+#author-tools{margin:12px auto 0;color:#e5c7a2;font:500 13px/1.5 system-ui}
+#leave-author-mode{margin-inline-start:.5em;min-height:44px;padding:.35em .8em}
