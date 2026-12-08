@@ -8,6 +8,7 @@ import {buildVarietyWood} from './planting-study-core.mjs';
 import {attachGardenOrnament} from './garden-botanical-detail-v1.mjs';
 import {AXIS_ROOFS,UMEN_LIONS,carvedGuardian,goldenBridgeLift} from './imperial-axis-art-v1.mjs';
 import {wingFamily,wingId,wingCourtAt,WING_TONES} from './wing-craft-v1.mjs';
+import {FAR_TONES,farFamily,farCourtAt,upperHallRoof,farHallRise,farPaving,farGalleryRuns} from './far-court-craft-v1.mjs';
 import {artCourtRoof} from './art-court-materials-v1.mjs';
 import {pavingRuns} from './paving-v1.mjs';
 import {BufferGeometry,DoubleSide,Float32BufferAttribute,Group} from 'three';
@@ -72,14 +73,32 @@ export function renderGrounds(d){
  const darkLacquer=surface('#503129',wood,.69,.08);
  const gild=surface('#a78352',wood,.65,.16);
  const limestoneShade=surface('#a6a399',stone,.86);
- const wingMaterials=Object.fromEntries(Object.entries(WING_TONES).map(([id,t])=>{
+ const wingMaterials=Object.fromEntries(Object.entries({...WING_TONES,...FAR_TONES}).map(([id,t])=>{
   const m={roof:surface(t.tile,artCourt.roof.map,id==='timber'?.92:.73,.065),ridge:surface(t.ridge,null,.76,.08),
    wood:surface(t.wood,wood,.73,.06,{emissive:'#302220',emissiveIntensity:.13}),
    frame:surface(t.frame,wood,.87),screen:surface(t.paper,artCourt.window.map,.91,0,{emissive:'#534c3b',emissiveIntensity:.16}),
    trim:surface(t.trim,null,.73,.13),stone:surface(t.stone,stone,.90)};
   finish.register('plain',Object.values(m));return [id,m];
  }));
- const trimAt=id=>wingMaterials[wingFamily(id)];
+ const trimAt=id=>wingMaterials[wingFamily(id)??farFamily(id)];
+ const detailCourtAt=(x,z)=>wingCourtAt(x,z,grounds.courts)??farCourtAt(x,z,grounds.courts);
+ const turnRoof=(x,z,angle,w,d,y,rise,finish)=>{
+  const cs=Math.cos(angle),sn=Math.sin(angle),X=(u,v)=>x+u*cs+v*sn,Z=(u,v)=>z-u*sn+v*cs;
+  const B=(u,y,v,w,h,d,m)=>box(X(u,v),y,Z(u,v),w,h,d,m,angle);
+  const C=(u,y,v,r,h,m)=>cyl(X(u,v),y,Z(u,v),r,h,m);
+  const mesh=(v,ix,m,uv,smooth)=>{
+   const coords=[...v];
+   for(let i=0;i<coords.length;i+=3){coords[i]=X(v[i],v[i+2]);coords[i+2]=Z(v[i],v[i+2]);}
+   meshPaving(coords,ix,m,uv,smooth);
+  };
+  artCourtRoof(mesh,B,C,finish,finish.ridge,0,0,w,d,y,rise,{gable:finish.wood});
+  return B;
+ };
+ const walkStone=surface('#a49986',artCourt.slabs.map,.95);
+ for(const {id,area} of farPaving){
+  const tone=FAR_TONES[farFamily(id)].stone;
+  tiles([area],openHoles,.014,surface(tone,artCourt.slabs.map,.89,.02));
+ }
  const galleryEndPanel=(x,z,a,b,w,m,start,end)=>{
   // A low collar closes the gable rim without extending the walkable structure.
   const r=Math.atan2(z-b,a-x);
@@ -302,6 +321,7 @@ export function renderGrounds(d){
  }
  // The watch route runs over the ground-level gates on a stone deck.
  const {level,segments,stairs,corners}=grounds.patrol;
+ const watch=trimAt('wall-watch');
  const ledge=surface('#a78369',stone,.91),cap=surface('#b7a08a',stone,.82);
  const trim=(x,z,a,b,y,w=.31)=>span(x,z,a,b,.128,w,y,cap);
  const sidePoint=(s,t,d)=>s.axis==='x'?[t,s.wall+s.inward*d]:[s.wall+s.inward*d,t];
@@ -335,6 +355,10 @@ export function renderGrounds(d){
   const {t,axis,inward,run,landing}=a,point=(off,d)=>sidePoint(a,t+off,d);
   const xlong=axis==='x';
   bg(landing,level/2-.022,level,wallEarth);
+  // Only painted stone at the actual stair foot; no artificial step or obstruction.
+  const pad=point(0,25.25);
+  tiles([{x0:pad[0]-(xlong?1.85:1.28),z0:pad[1]-(xlong?1.28:1.85),
+          x1:pad[0]+(xlong?1.85:1.28),z1:pad[1]+(xlong?1.28:1.85)}],openHoles,.023,walkStone);
   tiles([landing],[...segments.map(s=>s.b)],level+.012,paving);
   const N=58,tread=20/N,rise=level/N;
   for(let i=0;i<N;i++){
@@ -363,9 +387,13 @@ export function renderGrounds(d){
   for(const dx of [-2.11,2.11])for(const dz of [-2.11,2.11]){
    box(x+dx,level+.22,z+dz,.66,.42,.66,limestone);cyl(x+dx,level+1.85,z+dz,.21,3.37,post);
   }
-  box(x,level+3.46,z,5.25,.25,5.25,eave);
-  roof(x,z,5.98,5.52,level+3.65,1.33,roofGold,0,true);
-  roof(x,z,4.0,3.76,level+4.9,1.21,roofGold,Math.PI/2);
+  box(x,level+3.46,z,5.25,.25,5.25,watch.frame);
+  artCourtRoof(meshPaving,box,cyl,watch,watch.ridge,x,z,5.98,5.52,level+3.65,1.33,{gable:watch.wood});
+  turnRoof(x,z,Math.PI/2,4.0,3.76,level+4.9,1.21,watch);
+  for(const s of [-1,1]){
+   box(x,level+3.31,z+s*2.39,4.72,.23,.22,watch.frame);
+   box(x,level+3.35,z+s*2.52,4.74,.083,.086,watch.trim);
+  }
  }
  for(const r of grounds.halls){
   const {x,z,w,d,kind}=r,royal=kind==='royal',tower=kind==='tower',lady=kind==='ladies',base=r.base||0,ys=base+(royal?1.05:tower?3.5:lady?.43:.32);
@@ -491,6 +519,27 @@ export function renderGrounds(d){
     }
    }
   }
+  if(farFamily(wingId(r.id))&&wing&&!artHall){
+   // End walls from oblique approach: inset side bays, not false doors.
+   // Keep trim inside the footprint of the surrounding podium.
+   const run=d-.96,spacing=run/3;
+   for(const side of [-1,1]){
+    const face=x+side*(w*.5-.48);
+    for(let i=0;i<4;i++){
+     const v=z-run*.5+i*spacing;
+     box(face+side*.065,ys+h*.50,v,.17,h,.19,wing.frame);
+     box(face+side*.075,ys+.16,v,.24,.31,.25,wing.stone);
+    }
+    for(const k of [-1,0,1]){
+     const v=z+k*spacing;
+     box(face+side*.059,ys+h*.593,v,.115,h*.46,spacing-.30,wing.frame);
+     box(face+side*.125,ys+h*.606,v,.030,h*.384,spacing-.46,wing.screen);
+     box(face+side*.13,ys+h*.335,v,.10,.10,spacing-.32,wing.trim);
+    }
+    box(face+side*.093,ys+h-.14,z,.27,.25,run+.20,wing.frame);
+    box(face+side*.23,ys+h-.16,z,.07,.07,run+.21,wing.trim);
+   }
+  }
   if(r.monument){
    for(const s of [-1,1]){
     const zz=z+s*(d*.5+.15), y=ys+h-.52;
@@ -524,20 +573,19 @@ export function renderGrounds(d){
    else if(r.id==='east-culture:principal')artCourtRoof(meshPaving,box,cyl,artCourt,darkLacquer,x,z,w,d,ys+h+.12,4.07,{gable:panel});
    else if(AXIS_ROOFS.has(r.id))artCourtRoof(meshPaving,box,cyl,artCourt.royal,courtRidge,x,z,w,d,ys+h+.12,north?3.48:4.4,{gable:panel});
    else if(artHall)artCourtRoof(meshPaving,box,cyl,artCourt,darkLacquer,x,z,w,d,ys+h+.03,front.through?1.13:1.55);
-   else if(wing)artCourtRoof(meshPaving,box,cyl,wing,wing.frame,x,z,w,d,ys+h+.13,lady?1.54:1.10,{gable:wing.wood});
+   else if(wing)artCourtRoof(meshPaving,box,cyl,wing,farFamily(wingId(r.id))?wing.ridge:wing.frame,x,z,w,d,ys+h+.13,farFamily(wingId(r.id))?farHallRise(r.id,royal):lady?1.54:1.10,{gable:wing.wood});
    else roof(x,z,w,d,ys+h+.12,(north?3.48:r.monument?4.4:royal?2.45:1.55),royal||tower?roofGold:r.id===LADY_HALL_VISTA.pavilion?forecourtStone:lady?bracket:tile,0,!!r.monument||lady,true);
-   if(royal||tower){
+   if(upperHallRoof(r.id,kind)){
     const level=ys+h+(north?3.61:r.monument?4.78:royal?1.87:1.27);
     if(r.monument)box(x,level-.92,z,w*.78,1.85,d*.68,panel);
-    if(r.id==='west-culture:principal')artCourtRoof(meshPaving,box,cyl,artCourt.royal,courtRidge,x,z,w,d,ys+h+.12,4.07,{gable:panel});
-   else if(r.id==='east-culture:principal')artCourtRoof(meshPaving,box,cyl,artCourt,darkLacquer,x,z,w,d,ys+h+.12,4.07,{gable:panel});
-   else if(AXIS_ROOFS.has(r.id))artCourtRoof(meshPaving,box,cyl,artCourt.royal,courtRidge,x,z,w*.82,d*.72,level,north?2.57:3.25,{gable:panel});
+    if(AXIS_ROOFS.has(r.id))artCourtRoof(meshPaving,box,cyl,artCourt.royal,courtRidge,x,z,w*.82,d*.72,level,north?2.57:3.25,{gable:panel});
     else roof(x,z,w*.82,d*(r.monument?.72:.62),level,north?2.57:royal?3.25:1.64,roofGold,0,!!r.monument);
    }
   }
   if(royal)for(let j=0;j<4;j++)box(x,base+.105+(j*.198),z+d/2+1.4-j*.26,Math.min(w*.31,23),.24+j*.15,.36,limestone);
  }
- const cornerKits=galleryJunctions(grounds.galleries);
+ const decoratedGalleries=farGalleryRuns(grounds.galleries);
+ const cornerKits=galleryJunctions(decoratedGalleries);
  // One solid scaled roof per run plus one solid joint at each turn.
  // No thin one-sided triangles or mismatched stacked sloping boxes.
  const drawGalleryRoof=(faces,mat)=>{
@@ -546,7 +594,7 @@ export function renderGrounds(d){
  };
  for(const corner of cornerKits.values()){
   const {x,z,r,carved,arms}=corner;
-  const id=wingCourtAt(x,z,grounds.courts),wing=trimAt(id);
+  const id=detailCourtAt(x,z),wing=trimAt(id);
   drawGalleryRoof(galleryCornerRoof(corner),wing?.roof??(carved?bracket:tile));
   box(x,3.43,z,2*r,.16,2*r,innerCeil);
   if(wing)courtGallery.corner(x,z,r,arms,3.349,id);
@@ -560,12 +608,12 @@ export function renderGrounds(d){
    else{cyl(a,1.73,b,.112,3.4,post);box(a,.15,b,.32,.28,.32,foot);}
   }
  }
- for(const source of grounds.galleries){
+ for(const source of decoratedGalleries){
   const {x,z,a,b,w,pavilion,carved:etched,L,trimStart,trimEnd}=trimGallery(source,cornerKits);
   if(L<.56)continue;
   const angle=Math.atan2(z-b,a-x),mx=(a+x)/2,mz=(b+z)/2;
   const eastApproach=etched&&mx>=284.8&&mx<=298&&mz>=-216&&mz<=-113.4;
-  const id=wingCourtAt(mx,mz,grounds.courts),wing=trimAt(id);
+  const id=detailCourtAt(mx,mz),wing=trimAt(id);
   drawGalleryRoof(galleryRunRoof({...source,x,z,a,b,L,trimStart,trimEnd,craft:!!wing}),wing?.roof??(eastApproach?artCourt.roof:etched?bracket:tile));
   if(wing)galleryEndPanel(x,z,a,b,w,wing,!trimStart,!trimEnd);
   box(mx,3.43,mz,L+(trimStart||trimEnd?0:.04),.16,w*2+.37,innerCeil,angle);
@@ -740,14 +788,12 @@ export function renderGrounds(d){
   const wing=trimAt(wingId(g.id));
   shutGate(g.x,g.z,angle,g.connected,{id:g.id,label:g.label,requires:g.requires||[],wingRoof:!!wing});
   if(wing){
-   const cs=Math.cos(angle),sn=Math.sin(angle),X=(u,v)=>g.x+u*cs+v*sn,Z=(u,v)=>g.z-u*sn+v*cs;
-   const B=(u,y,v,w,h,d,m)=>box(X(u,v),y,Z(u,v),w,h,d,m,angle);
-   const C=(u,y,v,r,h,m)=>cyl(X(u,v),y,Z(u,v),r,h,m);
-   const roofDraw=(v,ix,m,uv,smooth)=>{
-    const points=[...v];for(let i=0;i<points.length;i+=3){points[i]=X(v[i],v[i+2]);points[i+2]=Z(v[i],v[i+2]);}
-    meshPaving(points,ix,m,uv,smooth);
-   };
-   artCourtRoof(roofDraw,B,C,wing,wing.frame,0,0,4.14,1.72,4.08,.63,{gable:wing.wood});
+   const distal=farFamily(wingId(g.id));
+   const B=turnRoof(g.x,g.z,angle,4.14,1.72,4.08,.63,distal?wing:{...wing,ridge:wing.frame});
+   if(distal){
+    const hw=g.axis==='x'?1.9:1.30,hd=g.axis==='x'?1.30:1.9;
+    tiles([{x0:g.x-hw,z0:g.z-hd,x1:g.x+hw,z1:g.z+hd}],openHoles,.025,walkStone);
+   }
    for(const s of [-1,1]){
     B(0,3.91,s*.77,4.09,.32,.18,wing.frame);
     B(0,3.94,s*.877,3.15,.202,.048,courtGallery.style(wingId(g.id)).fascia);
@@ -768,7 +814,12 @@ export function renderGrounds(d){
   }
   if(g.perimeter){
    const axis=g.axis==='x',span=axis?13:15;
-   roof(g.x,g.z,span,7.2,12.25,2.1,roofGold,angle);
+   const B=turnRoof(g.x,g.z,angle,span,7.2,12.25,2.1,watch);
+   for(const s of [-1,1]){
+    B(0,12.13,s*3.13,span+.18,.26,.23,watch.frame);
+    B(0,12.20,s*3.27,span+.21,.080,.098,watch.trim);
+    for(const q of [-1,1])B(q*(span*.34),11.98,s*2.71,.56,.47,.47,watch.wood);
+   }
    box(g.x,7.699,g.z,axis?5.55:span-.9,2.10,axis?span-.9:5.55,panel);
    for(const t of [-1,1])for(const q of [-1,1]){
     const x=g.x+(axis?q*2.83:t*5.28),z=g.z+(axis?t*5.28:q*2.83);
