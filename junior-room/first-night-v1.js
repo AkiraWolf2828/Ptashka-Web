@@ -57,6 +57,29 @@
   const chapterLabel=dialog.querySelector('.cine-chapter'),pictures=[...dialog.querySelectorAll('img')],speaker=dialog.querySelector('[data-cine-speaker]'),caption=dialog.querySelector('[data-cine-caption]'),next=dialog.querySelector('[data-cine-next]'),pause=dialog.querySelector('[data-cine-pause]'),meter=dialog.querySelector('progress');
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   let sequence='',i=0,active=-1,timer,paused=false,token=0,audio,soundBeat=-1;
+  let memoryImage,memoryBeat=-1;
+  function clearMemory(){memoryImage?.remove();memoryImage=null;}
+  function showMemory(path,stamp){
+   if(!path||memoryBeat===i||document.hidden)return;
+   const overlay=new Image();
+   overlay.alt='';overlay.className='cine-memory';
+   Object.assign(overlay.style,{zIndex:'1',opacity:'0',transition:'none'});
+   overlay.src=path;
+   overlay.decode().then(()=>{
+    if(stamp!==token||!dialog.open||document.hidden)return;
+    memoryBeat=i;memoryImage=overlay;pictures[0].parentElement.append(overlay);
+    const drift=pictures[active]?.getAnimations().find(animation=>animation.animationName==='cine-drift');
+    if(drift){
+     const follow=overlay.animate(drift.effect.getKeyframes(),drift.effect.getTiming());
+     follow.startTime=drift.startTime;
+    }
+    overlay.animate([
+     {opacity:0,offset:0},{opacity:0,offset:.20},
+     {opacity:.85,offset:.28},{opacity:.85,offset:.36},{opacity:0,offset:.45},
+     {opacity:0,offset:.54},{opacity:1,offset:.63},{opacity:1,offset:.84},{opacity:0,offset:1}
+    ],{duration:2700}).onfinish=()=>{if(memoryImage===overlay)clearMemory();};
+   },()=>{});
+  }
   const clear=()=>clearTimeout(timer);
   function armAudio(){
    try{audio??=new AudioContext();if(audio.state!=='running')audio.resume().catch(()=>{});}catch{}
@@ -80,7 +103,8 @@
   }
   function clock(ms){clear();if(!paused&&!document.hidden)timer=setTimeout(advance,ms);}
   function draw(){
-   clear();const stamp=++token,[kind,name,line,path,ms,cue,chapter]=scenes[sequence][i];
+   clear();const stamp=++token,[kind,name,line,base,ms,cue,chapter,memory]=scenes[sequence][i];
+   const reduced=motion.matches,path=(reduced&&memory)||base;
    next.setAttribute('aria-disabled','true');
    let visual;
    if(active<0||pictures[active].getAttribute('src')!==path){
@@ -95,25 +119,26 @@
     caption.textContent=kind==='speech'?'- '+line:line;
     meter.max=scenes[sequence].length;meter.value=i+1;
     next.textContent=i===scenes[sequence].length-1?(finishLabels[sequence]??(sequence==='report'?'Вернуться к Шин Хе':'Завершить сцену')):'Далее';
-    loadAhead(scenes[sequence][i+1]?.[3]||(sequence==='wake'?report[0][3]:null));sound(cue);if(i+1<scenes[sequence].length||!manualFinish.includes(sequence))clock(ms);
+    if(!reduced)showMemory(memory,stamp);loadAhead(scenes[sequence][i+1]?.[7]);loadAhead(scenes[sequence][i+1]?.[3]||(sequence==='wake'?report[0][3]:null));sound(cue);if(i+1<scenes[sequence].length||!manualFinish.includes(sequence))clock(ms);
    }
    if(visual){visual.decode().then(shown,shown);}else shown();
   }
   function advance(){
    if(!sequence||next.getAttribute('aria-disabled')==='true')return;
+   clearMemory();
    if(i+1<scenes[sequence].length){i++;onStep(i,sequence);draw();return;}
    const finished=sequence;sequence='';clear();token++;dialog.close();onEnd(finished);
   }
   pause.onclick=()=>{paused=!paused;pause.textContent=paused?'Автовоспроизведение':'Пауза';if(paused)clear();else draw();};
   next.onclick=()=>{if(sequence&&scenes[sequence][i+1]?.[5])armAudio();advance();};
-  document.addEventListener('visibilitychange',()=>{if(!sequence)return;if(document.hidden)clear();else if(!paused)draw();});
+  document.addEventListener('visibilitychange',()=>{if(!sequence)return;if(document.hidden){clear();clearMemory();}else if(!paused)draw();});
   dialog.addEventListener('cancel',e=>{e.preventDefault();if(!paused)pause.click();});
   return {
    prefetch(mode){loadAhead(scenes[mode]?.[0]?.[3]);},
    start(mode,index=0,userGesture=false){
     index=Math.max(0,Math.min(scenes[mode].length-1,index));
     if(userGesture&&scenes[mode].some(frame=>frame[5]))armAudio();
-    sequence=mode;i=index;active=-1;soundBeat=-1;paused=motion.matches;
+    clearMemory();memoryBeat=-1;sequence=mode;i=index;active=-1;soundBeat=-1;paused=motion.matches;
     delete dialog.dataset.visual;delete reading.dataset.kind;reading.hidden=true;kindLabel.textContent='';speaker.textContent='';caption.textContent='';next.textContent='Далее';pause.textContent=paused?'Автовоспроизведение':'Пауза';
     chapterLabel.textContent=titles[mode]?'ПТАШКА · '+titles[mode].toUpperCase():mode==='report'?'ПТАШКА · ДОКЛАД ИМПЕРАТОРУ':'ПТАШКА · ПОКОИ ШИН ХЕ';
    dialog.setAttribute('aria-label',titles[mode]??(mode==='report'?'Доклад императору':'Сюжетная сцена'));
