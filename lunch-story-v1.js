@@ -8,7 +8,9 @@
  ];
  const adjusted=new Set(['trust','sip','listen','reply','permission','weary','take-chopsticks','turn','bye-close','wolf','turn-alone']);
  const continuity=new Set(['take-chopsticks','turn-alone','wolf','sip','confess','shin-seated','smile','resolve','whisper','sip-late','shin-late','wolf-nod','wolf-thought','poison-pause']);
- const shot=n=>'../lunch-art/meal/'+n+'.webp?v='+(continuity.has(n)?'meal-continuity-72':adjusted.has(n)?'palace-art-71':'meal-69');
+ // Dialogue portraits look above the knee-height table. Serving and hand-action shots retain the original table.
+ const portrait=new Set(['confess','resolve','shin-seated','shin-late','smile','sip','sip-late','turn','turn-alone','wolf-nod','weary-portrait']);
+ const shot=n=>'../lunch-art/meal/'+n+'.webp?v='+(portrait.has(n)?'table-framing-81':continuity.has(n)?'meal-continuity-72':adjusted.has(n)?'palace-art-71':'meal-69');
  const ka='Ка Мин',roomLabel='Личные покои Ка Мина';
  const petition=[
   ['action',ka,'Закончив собрание с советниками, Ка Мин медленно идёт в свои личные покои. Между мраморными колоннами на пол ложатся причудливые тени.',shot('walk'),10300],
@@ -72,13 +74,13 @@
   ['thought',ka,'Всё, что у меня есть, можно потерять в одну секунду. Так живут императоры. Такова и моя жизнь.',shot('sip-late'),9600],
   ['action',ka,'На другом конце стола Шин Хе, внимательная, пылкая, упрямая до невозможного. Ка Мин смотрит, как аккуратно она накладывает еду, и не прерывает её, пока она не наелась.',shot('eating'),12900],
   ['action',ka,'Он отставляет чашу. В его взгляде тяжесть человека, которому давно знаком этот разговор.',shot('cup-down'),7500],
-  ['speech',ka,'На императорскую семью всегда ведётся охота.',shot('weary'),5800],
+  ['speech',ka,'На императорскую семью всегда ведётся охота.',shot('weary-portrait'),5800],
   ['speech',ka,'Мы как видимый свет на этом небесном своде. Свет привлекает не только поклонение, но и жажду уничтожить, отнять и поглотить.',shot('listen'),12100],
-  ['speech',ka,'Это не зависит от времени или от обстоятельств. Мы мишень, и наш долг всегда быть готовыми.',shot('weary'),9300],
+  ['speech',ka,'Это не зависит от времени или от обстоятельств. Мы мишень, и наш долг всегда быть готовыми.',shot('weary-portrait'),9300],
   ['action',ka,'Он складывает руки на столе. Его взгляд темнеет не от страха. Он знает, что для некоторых при дворе всё сводится к одному: убрать его с трона.',shot('weary'),11400],
   ['speech',ka,'Всё, что я имею, всегда подвергается опасности. И я не могу позволить себе забывать об этом.',shot('listen'),10200],
   ['speech',ka,'Но несмотря на всё это, я обещал тебе защиту. И я держу слово. Тебе не нужно беспокоиться за свою жизнь.',shot('trust'),11400],
-  ['speech',ka,'Я не позволю, чтобы кто-либо навредил тебе. Иначе кто я?',shot('weary'),8600],
+  ['speech',ka,'Я не позволю, чтобы кто-либо навредил тебе. Иначе кто я?',shot('weary-portrait'),8600],
   ['thought',ka,'С ней стоит говорить открыто. Иначе как мне заслужить доверие воина?',shot('trust'),7700],
   ['speech',ka,'Взамен я прошу, заметь, не приказываю, говорить о своих намерениях и желаниях. О себе.',shot('trust'),10500],
   ['speech',ka,'Для этого места ты моя наложница. Но за пределами дворца кем ты была? Кто ты и что движет тобой?',shot('trust'),11200],
