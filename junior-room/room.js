@@ -89,7 +89,7 @@
  const cinematic=window.PT_FIRST_NIGHT.create({
   manualFinish:Object.values(returnModes),
   extra:{...(lunchStory?{lunchRoom:lunchStory.room,recovery:lunchStory.recovery}:{}),...(dawnStory?{dawnDeparture:dawnStory.departure,dawnBreakfast:dawnStory.breakfast}:{}),...(returnFilm?Object.fromEntries(Object.entries(returnModes).map(([p,m])=>[m,returnFilm[p]])):{})},
-  titles:{lunchRoom:lunchStory?.title,recovery:lunchStory?.recoveryTitle,dawnDeparture:'Рассвет · Отъезд Ка Мина',dawnBreakfast:'Завтрак у старшей жены',returnLessons:'Дни отъезда · Уроки и северный рубеж',returnConflict:'День возвращения · Испытание Шин Хе',returnJourney:'Возвращение Ка Мина',returnReunion:'Встреча Шин Хе и Ка Мина'},finishLabels:{lunchRoom:'Выйти из покоев',recovery:'Остаться в покоях',dawnDeparture:'К завтраку',dawnBreakfast:'Вернуться в покои',returnLessons:'День возвращения',returnConflict:'Возвращение Ка Мина',returnJourney:'Встреча с Шин Хе',returnReunion:'Вернуться в покои'},
+  titles:{lunchRoom:lunchStory?.title,recovery:lunchStory?.recoveryTitle,dawnDeparture:'Рассвет · Отъезд Ка Мина',dawnBreakfast:'Завтрак у старшей жены',returnLessons:'Дни отъезда · Уроки и северный рубеж',returnConflict:'День возвращения · Испытание Шин Хе',returnJourney:'Возвращение Ка Мина',returnReunion:'Встреча Шин Хе и Ка Мина'},finishLabels:{lunchRoom:'Выйти из покоев',recovery:'Остаться в покоях',dawnDeparture:'К завтраку',dawnBreakfast:'Продолжить в покоях',returnLessons:'День возвращения',returnConflict:'Возвращение Ка Мина',returnJourney:'Встреча с Шин Хе',returnReunion:'Вернуться в покои'},
   onStep(beat,mode){
    if(modePhase[mode]){keepReturn(modePhase[mode],beat);return;}
    if(dawnModes[mode]){keepDawn(dawnModes[mode],beat);return;}
