@@ -79,7 +79,7 @@ window.PTASHKA_PROGRESS=(()=>{
  }
  const returnPhases=['lessons','conflict','returning','reunion','done'];
  const returnCheckpoints={palaceLessons:'lessons',palaceConflict:'conflict',emperorReturn:'returning',palaceReunion:'reunion'};
- const returnFrames={lessons:19,conflict:17,returning:7,reunion:6,done:1};
+ const returnFrames={lessons:19,conflict:17,returning:7,reunion:8,done:1};
  function saveReturn(row){
   const {lunch,...prior}=read();
   if(lunch?.phase!=='complete'||lunch.dawn?.phase!=='done'||!returnPhases.includes(row?.phase)||!Number.isSafeInteger(row?.beat)||row.beat<0||row.beat>=returnFrames[row.phase])return false;

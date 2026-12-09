@@ -1,7 +1,7 @@
 'use strict';
 (()=>{
  const ka='Ка Мин',shin='Шин Хе',lady='Леди целомудрия',luo='Генерал Ло Син';
- const beat=(kind,name,text,art,ms=8500)=>[kind,name,text,'../return-art/'+art+'.webp?v='+(art.startsWith('garden')?'night-garden-88':(['lesson','young','pendant','question','splash','splashAfter','rashReport','summonedBow','whiteRobe','defiantThought','rest'].includes(art)?'chamber-continuity-87':'return-74')),ms];
+ const beat=(kind,name,text,art,ms=8500)=>[kind,name,text,'../return-art/'+art+'.webp?v='+(art.startsWith('garden')?'night-garden-88':art.startsWith('embrace')?'embrace-reaction-89':(['lesson','young','pendant','question','splash','splashAfter','rashReport','summonedBow','whiteRobe','defiantThought','rest'].includes(art)?'chamber-continuity-87':'return-74')),ms];
  const lessons=[
   beat('action','Следующее утро','Служанки принесли воду для умывания. Следом вошла пожилая придворная дама. Она почтительно поклонилась: отныне ей поручено обучать новую наложницу дворцовому этикету.','mentor',10500),
   beat('action',shin,'На первом уроке Шин Хе внимательно смотрела, как складывает руки наставница. А потом снова сделала по-своему. Так начались дни, за которые она успела сорвать не один урок.','lesson',9500),
@@ -56,8 +56,10 @@
   beat('thought',shin,'Да, выкуси, тварюга!','summon',7000),
   beat('action',shin,'Собраться удалось не сразу. Почти через час она стояла перед Ка Мином: всё ещё сонная, с больной спиной. Она поклонилась ему с мягкой улыбкой.','bow',10500),
   beat('action',shin,'Она увидела, как он вымотан. Это состояние было ей слишком хорошо знакомо, и все слова, которые она могла бы сказать, показались лишними.','almost',9800),
-  beat('action',shin,'Шин Хе сделала несколько шагов к нему. Робко сомкнула руки за его спиной, прижалась щекой к груди и прикрыла глаза.','embrace',9800),
-  beat('speech',shin,'Я волновалась… Простите меня.','whisper',10000)
+  beat('action',shin,'Шин Хе сделала несколько шагов к нему. Робко сомкнула руки за его спиной и прижалась щекой к груди. Ка Мин застыл. На мгновение у него сбилось дыхание.','embraceStart',9800),
+  beat('speech',shin,'Я волновалась… Простите меня.','whisper',10000),
+  beat('thought',ka,'Значит, всё-таки сломалась? Или это было продуманное движение?','embraceDoubt',8500),
+  beat('action',ka,'Он сам её позвал. Его руки медленно потянулись к её спине, но тут Шин Хе едва заметно вздрогнула. Ка Мин почувствовал это и нахмурился.','embracePause',10500)
  ];
  window.PT_RETURN_STORY=Object.freeze({lessons,conflict,returning,reunion});
 })();
