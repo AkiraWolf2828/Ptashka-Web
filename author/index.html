@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ru" data-ptashka-author="1"><head><base href="../prologue/"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#100b0b"><title>Пташка · Режим автора</title>
-<link rel="stylesheet" href="prologue.css?v=separate-author-83"><script defer src="../progress-v1.js?v=embrace-reaction-89"></script><script defer src="prologue.js?v=separate-author-83"></script><style>.free-walk-link{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;color:#f1d0a1;text-decoration:none}.free-walk-link:focus-visible{outline:2px solid #eec284;outline-offset:3px}</style></head>
+<link rel="stylesheet" href="prologue.css?v=separate-author-83"><script defer src="../progress-v1.js?v=author-save-90"></script><script defer src="prologue.js?v=author-save-90"></script><style>.free-walk-link{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;color:#f1d0a1;text-decoration:none}.free-walk-link:focus-visible{outline:2px solid #eec284;outline-offset:3px}</style></head>
 <body>
 <main id="film" aria-label="Пташка: первая встреча">
  <section id="welcome" aria-labelledby="welcome-title">
@@ -17,7 +17,7 @@
    <p class="welcome-guide"><a class="free-walk-link" href="../corridor/?resume=1&amp;start=umen&amp;v=wall-vistas-16">Свободная прогулка по дворцу</a><br>Можно начать без пролога.</p>
    <p id="welcome-status" role="status">Около 6 минут · без звука · субтитры на экране</p>
    <section id="author-tools" aria-label="Инструменты автора">
-    <p>Проверка сцен: выбери любой эпизод и кадр. Переход изменяет сохранение в этом браузере.</p>
+    <p>Выбери любой эпизод и кадр. Прогресс проверки хранится в этой вкладке и не меняет обычное прохождение.</p>
     <button id="restart-entire-story" class="secondary" type="button" disabled>Перейти к сцене или кадру</button>
     <a id="leave-author-mode" href="../">Обычная игра</a>
    </section>
@@ -31,16 +31,16 @@
 
  <dialog id="story-checkpoint" aria-labelledby="checkpoint-title">
   <form id="checkpoint-form">
-   <h2 id="checkpoint-title">Куда вернуться?</h2>
+   <h2 id="checkpoint-title">Какой кадр открыть?</h2>
    <label for="checkpoint-scene">Эпизод</label>
    <select id="checkpoint-scene"></select>
    <label id="checkpoint-frame-label" for="checkpoint-frame" hidden>Кадр</label>
    <select id="checkpoint-frame" hidden></select>
    <p id="checkpoint-place"></p>
-   <p id="checkpoint-warning">События до выбранного момента сохранятся. Всё, что было после, нужно будет пройти заново.</p>
+   <p id="checkpoint-warning">Обычное прохождение не изменится.</p>
    <div class="checkpoint-actions">
     <button id="checkpoint-cancel" class="secondary" type="button">Отмена</button>
-    <button type="submit">Откатить прохождение</button>
+    <button type="submit">Открыть</button>
    </div>
   </form>
  </dialog>

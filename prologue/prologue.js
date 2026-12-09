@@ -332,8 +332,8 @@ if(restartEntire&&checkpointDialog&&progressStore?.checkpoints){
   }
   $('checkpoint-place').textContent=target?'Начнёшь здесь: '+target.place+'.':'';
   $('checkpoint-warning').textContent=target?.id==='prologue'
-   ?'Будет удалено всё прохождение в этом браузере.'
-   :target?.reached?'Пройденное до выбранного кадра сохранится. Всё после него нужно будет пройти заново.':'Эпизод ещё не открыт в текущем прохождении. Для проверки игра сразу перенесёт тебя к выбранной точке.';
+   ?'Проверка начнётся с пролога. Обычное прохождение не изменится.'
+   :'Кадр откроется в режиме автора. Обычное прохождение не изменится.';
  }
  restartEntire.disabled=false;
  restartEntire.onclick=()=>{
@@ -353,7 +353,7 @@ if(restartEntire&&checkpointDialog&&progressStore?.checkpoints){
   if(requested)return;
   const result=progressStore.rewind(pick.value,Number(frame.value));
   if(!result){
-   $('checkpoint-warning').textContent='Не удалось сбросить прохождение. Обнови меню и попробуй снова.';
+   $('checkpoint-warning').textContent='Не удалось открыть кадр. Обнови меню и попробуй снова.';
    return;
   }
   checkpointDialog.close();

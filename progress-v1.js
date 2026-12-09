@@ -1,7 +1,7 @@
 'use strict';
 window.PTASHKA_PROGRESS=(()=>{
  const key='ptashka-progress-v1',legacyKey='ptashka-web-v02';
- const legacyAuthorKey='ptashka-author-mode-v1',authorKey='ptashka-author-tab-v2';
+ const legacyAuthorKey='ptashka-author-mode-v1',authorKey='ptashka-author-tab-v3';
  const progressScript=document.currentScript;
  const home=progressScript?.src?new URL('.',progressScript.src):null;
  const route=home&&location.pathname.startsWith(home.pathname)
@@ -13,10 +13,22 @@ window.PTASHKA_PROGRESS=(()=>{
   try{localStorage.removeItem(legacyAuthorKey);}catch{}
   try{
    if(isAuthor())sessionStorage.setItem(authorKey,'1');
-   else sessionStorage.removeItem(authorKey);
+   else if(sessionStorage.getItem(authorKey)==='1'){
+    // Drop author-only navigation tickets, leaving the ordinary save alone.
+    clearStorySession();
+    sessionStorage.removeItem(authorKey);
+   }
   }catch{}
  }
  syncWelcomeMode();
+ // Lock the store for this document. Exiting to ordinary play cannot
+ // redirect an in-flight author write into the player's persistent save.
+ const preview=isAuthor()||readAuthorTab();
+ function readAuthorTab(){
+  try{return sessionStorage.getItem(authorKey)==='1';}catch{return false;}
+ }
+ const storyStorage=()=>preview?sessionStorage:localStorage;
+ const isPreview=()=>preview;
  const owner=globalThis.crypto?.randomUUID?.()??Math.random().toString(36).slice(2);
  const parts=['prologue','cabinet','walk','quarters','ladyHall'];
  const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
@@ -34,7 +46,7 @@ window.PTASHKA_PROGRESS=(()=>{
 
  function read(){
   let existing;
-  try{existing=JSON.parse(localStorage.getItem(key)||'null');}catch{}
+  try{existing=JSON.parse(storyStorage().getItem(key)||'null');}catch{}
   if(existing?.version===1){
    const out=empty();
    for(const p of parts)if(valid[p](existing[p]))out[p]=existing[p];
@@ -44,7 +56,7 @@ window.PTASHKA_PROGRESS=(()=>{
    return out;
   }
   try{
-   const state=JSON.parse(localStorage.getItem(legacyKey)||'null');
+   const state=JSON.parse(storyStorage().getItem(legacyKey)||'null');
    if(cabinet(state))return {...empty(),active:'cabinet',cabinet:{state,labels:false}};
   }catch{}
   return empty();
@@ -62,19 +74,19 @@ window.PTASHKA_PROGRESS=(()=>{
    if(part==='prologue')writing.prologue={...value,watched:Math.max(Number.isFinite(before.prologue?.watched)?before.prologue.watched:0,Number.isFinite(value.watched)?value.watched:value.time),watchedAll:before.prologue?.watchedAll===true||value.status==='complete'};
    if(part==='walk')writing.walk={...value,visited:[...new Set([...(Array.isArray(before.walk?.visited)?before.walk.visited.filter(v=>typeof v==='string'):[]),value.label].filter(Boolean))].slice(-60)};
    if(before.active===part&&before.owner===owner&&JSON.stringify(before[part])===JSON.stringify(writing[part]))return true;
-   localStorage.setItem(key,JSON.stringify(writing));return true;
+   storyStorage().setItem(key,JSON.stringify(writing));return true;
   }catch{return false;}
  }
  function saveLunch(row){
   const {lunch,...prior}=read();
   if(prior.ladyHall?.done!==true||!goodLunch(row))return false;
-  try{localStorage.setItem(key,JSON.stringify({...prior,ladyHall:{...prior.ladyHall,lunch:row}}));return true;}catch{return false;}
+  try{storyStorage().setItem(key,JSON.stringify({...prior,ladyHall:{...prior.ladyHall,lunch:row}}));return true;}catch{return false;}
  }
  function saveDawn(row){
   const {lunch,...prior}=read();
   if(lunch?.phase!=='complete'||!['departure','breakfast','done'].includes(row?.phase)||!Number.isSafeInteger(row?.beat)||row.beat<0)return false;
   try{
-   localStorage.setItem(key,JSON.stringify({...prior,ladyHall:{...prior.ladyHall,lunch:{...lunch,dawn:row}}}));return true;
+   storyStorage().setItem(key,JSON.stringify({...prior,ladyHall:{...prior.ladyHall,lunch:{...lunch,dawn:row}}}));return true;
   }catch{return false;}
  }
  const returnPhases=['lessons','conflict','returning','reunion','done'];
@@ -84,7 +96,7 @@ window.PTASHKA_PROGRESS=(()=>{
   const {lunch,...prior}=read();
   if(lunch?.phase!=='complete'||lunch.dawn?.phase!=='done'||!returnPhases.includes(row?.phase)||!Number.isSafeInteger(row?.beat)||row.beat<0||row.beat>=returnFrames[row.phase])return false;
   try{
-   localStorage.setItem(key,JSON.stringify({...prior,ladyHall:{...prior.ladyHall,lunch:{...lunch,returnChapter:row}}}));return true;
+   storyStorage().setItem(key,JSON.stringify({...prior,ladyHall:{...prior.ladyHall,lunch:{...lunch,returnChapter:row}}}));return true;
   }catch{return false;}
  }
  const stages=[
@@ -151,7 +163,7 @@ window.PTASHKA_PROGRESS=(()=>{
   try{
    if(id==='prologue'){
     clearStorySession();
-    for(const name of ['ptashka-immersive-intro-v1',legacyKey,key])localStorage.removeItem(name);
+    for(const name of ['ptashka-immersive-intro-v1',legacyKey,key])storyStorage().removeItem(name);
     return {start:true};
    }
    const next={version:1,owner,active:null};
@@ -208,11 +220,11 @@ window.PTASHKA_PROGRESS=(()=>{
      }
     }
    }
-   localStorage.setItem(key,JSON.stringify(next));
+   storyStorage().setItem(key,JSON.stringify(next));
    // Temporary tickets are not later story events; clear them after the
    // atomic replacement so unrelated storage is never reset.
    try{clearStorySession();}catch{}
-   if(id==='cabinet')try{localStorage.removeItem(legacyKey);localStorage.removeItem('ptashka-immersive-intro-v1');}catch{}
+   if(id==='cabinet')try{storyStorage().removeItem(legacyKey);storyStorage().removeItem('ptashka-immersive-intro-v1');}catch{}
    return {href};
   }catch{return null;}
  }
@@ -235,5 +247,5 @@ window.PTASHKA_PROGRESS=(()=>{
   location.replace(returnToAuthor?new URL('author/',home):home);
  }
  showMenuOnRefresh();
- return Object.freeze({key,read,save,saveLunch,saveDawn,saveReturn,checkpoints,rewind,authorKey,isAuthor,syncWelcomeMode});
+ return Object.freeze({key,read,save,saveLunch,saveDawn,saveReturn,checkpoints,rewind,authorKey,isAuthor,isPreview,syncWelcomeMode});
 })();
