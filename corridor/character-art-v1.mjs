@@ -9,8 +9,8 @@ export const characterCloseArt=Object.freeze({
  patrol:standard('patrol'),
  escort:'./textures/escort-close-v1/'
 });
-export const CHARACTER_DETAIL_IN=2.55;
-export const CHARACTER_DETAIL_OUT=2.90;
+export const CHARACTER_DETAIL_IN=4.25;
+export const CHARACTER_DETAIL_OUT=4.85;
 
 // Speaking NPCs draw the same 32 foot-aligned angles from detail sheets only
 // when nearby. The same one-frame rule applies at every distance.
