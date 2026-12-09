@@ -1,7 +1,7 @@
 'use strict';
 (()=>{
  const ka='Ка Мин',shin='Шин Хе',lady='Леди целомудрия';
- const shot=(kind,name,text,art,ms=8500)=>[kind,name,text,'../dawn-art/'+art+'.webp?v=dawn-73',ms];
+ const shot=(kind,name,text,art,ms=8500)=>[kind,name,text,'../dawn-art/'+art+'.webp?v='+(art==='breakfastLady'?'breakfast-framing-85':'dawn-73'),ms];
  const departure=[
   shot('action',ka,'Ночь. По дороге к кабинету Ка Мин останавливается в галерее. После обеда и прогулки ему всё ещё не даёт покоя один вопрос.','gallery'),
   shot('thought',ka,'Пак не позволил своей единственной дочери расти слабой. Но зачем он воспитал её воином, если теперь хочет оставить её среди шелковых занавесей?','gallery',10000),
