@@ -1,7 +1,7 @@
 'use strict';
 (()=>{
  const ka='Ка Мин',shin='Шин Хе',lady='Леди целомудрия',luo='Генерал Ло Син';
- const beat=(kind,name,text,art,ms=8500)=>[kind,name,text,'../return-art/'+art+'.webp?v='+(['lesson','young','pendant','question','splash','splashAfter','rashReport','summonedBow','whiteRobe','defiantThought','rest'].includes(art)?'chamber-continuity-87':'return-74'),ms];
+ const beat=(kind,name,text,art,ms=8500)=>[kind,name,text,'../return-art/'+art+'.webp?v='+(art.startsWith('garden')?'night-garden-88':(['lesson','young','pendant','question','splash','splashAfter','rashReport','summonedBow','whiteRobe','defiantThought','rest'].includes(art)?'chamber-continuity-87':'return-74')),ms];
  const lessons=[
   beat('action','Следующее утро','Служанки принесли воду для умывания. Следом вошла пожилая придворная дама. Она почтительно поклонилась: отныне ей поручено обучать новую наложницу дворцовому этикету.','mentor',10500),
   beat('action',shin,'На первом уроке Шин Хе внимательно смотрела, как складывает руки наставница. А потом снова сделала по-своему. Так начались дни, за которые она успела сорвать не один урок.','lesson',9500),
@@ -44,12 +44,12 @@
  ];
  const returning=[
   beat('action','Поздняя ночь','Ка Мин вернулся во дворец. После переговоров его раздражало всё, даже звук собственных шагов. Он пошёл через сад, где тени от фонарей ложились на мраморные мостики.','nightbridge',10700),
-  beat('action','Главный евнух','Евнух приблизился с докладом. Император молча поднял руку, не дав ему начать.','report',8100),
-  beat('speech',ka,'Позже.','report',6400),
+  beat('action','Главный евнух','Главный евнух догнал его у мраморного мостика и протянул свиток с докладом.','gardenApproach',8100),
+  beat('speech',ka,'Позже.','gardenLater',6400),
   beat('thought',ka,'Никого не хочу видеть. Ни жён с их улыбками, ни наложниц.','nightbridge',7700),
-  beat('action',ka,'Но уже через мгновение он вспомнил о Шин Хе. Он не знал, что взяло верх: усталость или желание услышать единственный голос, который сейчас мог его не раздражать.','remember',10800),
-  beat('action',ka,'Он велел позвать её первой.','report',7200),
-  beat('thought',ka,'Что ты скажешь мне, Шин Хе? Чем удивишь на этот раз?','remember',9300)
+  beat('action',ka,'Но уже через мгновение он вспомнил о Шин Хе. Он не знал, что взяло верх: усталость или желание услышать единственный голос, который сейчас мог его не раздражать.','gardenRemember',10800),
+  beat('action',ka,'Он остановил евнуха, прежде чем тот ушёл, и велел позвать Шин Хе первой.','gardenSummon',7200),
+  beat('thought',ka,'Что ты скажешь мне, Шин Хе? Чем удивишь на этот раз?','gardenRemember',9300)
  ];
  const reunion=[
   beat('action','Покои Шин Хе','Её разбудил евнух. Государь вернулся и первым пожелал видеть именно её.','summon',8700),
