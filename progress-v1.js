@@ -1,17 +1,22 @@
 'use strict';
 window.PTASHKA_PROGRESS=(()=>{
  const key='ptashka-progress-v1',legacyKey='ptashka-web-v02';
- const authorKey='ptashka-author-mode-v1';
- function isAuthor(){
-  try{return localStorage.getItem(authorKey)==='1';}catch{return false;}
- }
- function setAuthor(on){
+ const legacyAuthorKey='ptashka-author-mode-v1',authorKey='ptashka-author-tab-v2';
+ const progressScript=document.currentScript;
+ const home=progressScript?.src?new URL('.',progressScript.src):null;
+ const route=home&&location.pathname.startsWith(home.pathname)
+  ?location.pathname.slice(home.pathname.length).replace(/index\.html$/,''):'';
+ const authorRoute=route==='author/';
+ function isAuthor(){return authorRoute&&document.documentElement?.dataset.ptashkaAuthor==='1';}
+ function syncWelcomeMode(){
+  if(!['','prologue/','author/'].includes(route))return;
+  try{localStorage.removeItem(legacyAuthorKey);}catch{}
   try{
-   if(on===true)localStorage.setItem(authorKey,'1');
-   else localStorage.removeItem(authorKey);
-   return true;
-  }catch{return false;}
+   if(isAuthor())sessionStorage.setItem(authorKey,'1');
+   else sessionStorage.removeItem(authorKey);
+  }catch{}
  }
+ syncWelcomeMode();
  const owner=globalThis.crypto?.randomUUID?.()??Math.random().toString(36).slice(2);
  const parts=['prologue','cabinet','walk','quarters','ladyHall'];
  const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
@@ -129,10 +134,9 @@ window.PTASHKA_PROGRESS=(()=>{
   }};
  }
  function checkpoints(state=read()){
+  if(!isAuthor())return [];
   const info=chapterInfo(state);
-  const author=isAuthor();
-  return stages.filter(stage=>author||Boolean(state.active&&info.ready[stage.id]))
-   .map(stage=>({...stage,reached:!!info.ready[stage.id],played:author?(stage.frames??1):1}));
+  return stages.map(stage=>({...stage,reached:!!info.ready[stage.id],played:stage.frames??1}));
  }
  function clearStorySession(){
   for(const name of [
@@ -226,8 +230,10 @@ window.PTASHKA_PROGRESS=(()=>{
   const q=url.searchParams;
   if(q.has('preview')||q.get('morning-visit')==='preview'||q.get('first-night')==='preview'||
     q.get('imperial-report')==='preview'||q.get('from')==='escort-preview')return;
-  location.replace(home);
+  let returnToAuthor=false;
+  try{returnToAuthor=sessionStorage.getItem(authorKey)==='1';}catch{}
+  location.replace(returnToAuthor?new URL('author/',home):home);
  }
  showMenuOnRefresh();
- return Object.freeze({key,read,save,saveLunch,saveDawn,saveReturn,checkpoints,rewind,authorKey,isAuthor,setAuthor});
+ return Object.freeze({key,read,save,saveLunch,saveDawn,saveReturn,checkpoints,rewind,authorKey,isAuthor,syncWelcomeMode});
 })();

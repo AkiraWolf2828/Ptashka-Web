@@ -255,22 +255,14 @@ document.addEventListener('visibilitychange',()=>{
 });
 addEventListener('pagehide',()=>saveFilm());
 
-// The author link opts this browser in; it does not change the story save.
-const authorURL=new URL(location.href);
-if(authorURL.searchParams.get('author')==='1'&&progressStore?.setAuthor?.(true)){
- authorURL.searchParams.delete('author');
- history.replaceState(history.state,'',authorURL);
-}
 const restartEntire=$('restart-entire-story'), checkpointDialog=$('story-checkpoint');
-const authorTools=$('author-tools'), leaveAuthor=$('leave-author-mode');
 const welcome=$('welcome'), start=$('start-story'), resumeStory=$('continue-story'), place=$('continue-place'), welcomeStatus=$('welcome-status');
 function refreshWelcome(){
  if(requested)return;
  const state=progressStore?.read(),selected=state?.active;
  place.hidden=resumeStory.hidden=!selected;
  const author=progressStore?.isAuthor?.()===true;
- if(restartEntire)restartEntire.hidden=!author&&!selected;
- if(authorTools)authorTools.hidden=!author;
+ if(restartEntire)restartEntire.hidden=!author;
  start.classList.toggle('secondary',Boolean(selected));
  start.textContent=selected?'Смотреть с начала':'Начать историю';
  if(selected==='prologue')place.textContent=state.prologue.status==='playing'?'Продолжить пролог с сохранённого места':'Продолжить с конца пролога';
@@ -292,17 +284,11 @@ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 let requested=false;
 start.disabled=false;
 refreshWelcome();
-addEventListener('pageshow',refreshWelcome);
+addEventListener('pageshow',()=>{progressStore?.syncWelcomeMode?.();refreshWelcome();});
 addEventListener('storage',e=>{
  if(e.key!==null&&e.key!==progressStore?.key&&e.key!==progressStore?.authorKey)return;
  if(checkpointDialog?.open)checkpointDialog.close();
  refreshWelcome();
-});
-leaveAuthor?.addEventListener('click',()=>{
- if(progressStore?.setAuthor?.(false)){
-  refreshWelcome();
-  (resumeStory.hidden?start:resumeStory).focus();
- }
 });
 async function openFilm(record){
  if(requested)return;
@@ -351,7 +337,7 @@ if(restartEntire&&checkpointDialog&&progressStore?.checkpoints){
  }
  restartEntire.disabled=false;
  restartEntire.onclick=()=>{
-  if(requested)return;
+  if(requested||!progressStore.isAuthor())return;
   list=progressStore.checkpoints();
   if(!list.length)return;
   pick.replaceChildren(...list.map(x=>new Option(x.name+(x.reached?'':' · быстрый переход'),x.id)));

@@ -95,3 +95,5 @@ button:focus-visible,a:focus-visible{outline:2px solid #efcc96;outline-offset:3p
 
 #author-tools{margin:12px auto 0;color:#e5c7a2;font:500 13px/1.5 system-ui}
 #leave-author-mode{margin-inline-start:.5em;min-height:44px;padding:.35em .8em}
+
+#author-tools{border-top:1px solid #a87c526e;padding-top:1em}#author-tools p{margin:0 auto .6em;max-width:38ch}#leave-author-mode{display:inline-flex;align-items:center;color:#f1d0a1}
